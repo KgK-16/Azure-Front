@@ -28,7 +28,7 @@ namespace AirFront.Combat
 
         public int Step(PilotCommand input,bool enabled,out Round type)
         {
-            type=input.gatling ? Round.HE20 : input.highExplosive ? Round.HE203 : Round.AP203;
+            type=input.gatling ? Round.APDS20 : input.highExplosive ? Round.HE203 : Round.AP203;
             if(status.left>0) status.left--;
             if(status.right>0) status.right--;
             if(status.delay>0) status.delay--;

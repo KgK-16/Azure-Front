@@ -35,6 +35,7 @@ namespace AirFront.Combat
         {
             public int owner, ticks;
             public Round type;
+            public float drag;
             public Vector3 p,v;
         }
 
@@ -47,6 +48,7 @@ namespace AirFront.Combat
 
         public readonly CombatFrame frame = new();
         readonly List<Shell> shells = new(256);
+        public int ActiveShellCount => shells.Count;
         readonly List<Trace> bursts = new(64);
         readonly Dictionary<Collider,Part> parts = new();
         readonly Battery[] weapons = {new(),new()};
@@ -91,7 +93,8 @@ namespace AirFront.Combat
             {
                 runs[id]=ship.run;
                 weapons[id].Reset(command.trigger);
-                shells.RemoveAll(s=>s.owner==id);
+                for(int i=shells.Count-1;i>=0;i--)
+                    if(shells[i].owner==id) RemoveShell(i);
                 return;
             }
             int barrel=weapons[id].Step(command,ship.hullHp>0,out Round round);
@@ -102,12 +105,20 @@ namespace AirFront.Combat
             Vector3 forward=ship.rotation*GunMount.Direction(angles);
             Vector3 muzzle=ship.position+arm;
             Vector3 inherited=ship.velocity+Vector3.Cross(ship.angularVelocity,arm);
-            shells.Add(new Shell {owner=id,type=round,p=muzzle,v=inherited+forward*Ammunition.For(round).speed});
+            var ammo=Ammunition.For(round);
+            shells.Add(new Shell {owner=id,type=round,p=muzzle,v=inherited+forward*ammo.speed,drag=ammo.drag});
             bursts.Add(new Trace {a=muzzle,b=forward,kind=3,size=barrel==2?0.36f:1});
+        }
+
+        void RemoveShell(int index)
+        {
+            shells[index]=shells[shells.Count-1];
+            shells.RemoveAt(shells.Count-1);
         }
 
         public void Step()
         {
+            Vector3 gravity=Physics.gravity;
             frame.traces.Clear();
             for(int i=0;i<repair.Length;i++)
                 if(repair[i]>0 && --repair[i]==0) frame.hp[i]=Plates.MaxHp;
@@ -115,16 +126,13 @@ namespace AirFront.Combat
             {
                 Shell s=shells[i];
                 Vector3 start=s.p;
-                bool alive=Travel(ref s);
+                bool alive=Travel(ref s,gravity);
                 s.ticks++;
                 // Ограничена передача визуальных следов. Физика продолжается за их пределами.
-                if(s.ticks<=80 || s.type!=Round.HE20)
+                if(s.ticks<=80 || s.type!=Round.APDS20)
                     frame.traces.Add(new Trace {a=start,b=s.p,kind=(int)s.type,size=1});
                 if(!alive || s.ticks>=12000 || Mathf.Max(Mathf.Abs(s.p.x),Mathf.Abs(s.p.z))>37500)
-                {
-                    shells[i]=shells[shells.Count-1];
-                    shells.RemoveAt(shells.Count-1);
-                }
+                    RemoveShell(i);
                 else shells[i]=s;
             }
             for(int i=bursts.Count-1;i>=0;i--)
@@ -137,10 +145,10 @@ namespace AirFront.Combat
             for(int i=0;i<2;i++) frame.guns[i]=weapons[i].status;
         }
 
-        bool Travel(ref Shell s)
+        bool Travel(ref Shell s,Vector3 gravity)
         {
             Vector3 from=s.p;
-            Ballistics.Move(ref s.p,ref s.v,Dt);
+            Ballistics.Move(ref s.p,ref s.v,Dt,gravity,s.drag);
             Vector3 path=s.p-from;
             float distance=path.magnitude;
             if(distance<0.00001f) return true;
@@ -158,7 +166,7 @@ namespace AirFront.Combat
             }
             if(index<0 && !water) return true;
             s.p=from+direction*best;
-            bool small=s.type==Round.HE20;
+            bool small=s.type==Round.APDS20;
             bursts.Add(new Trace {a=s.p,b=Vector3.up,kind=index<0?5:4,size=small?0.48f:1});
             Ammunition ammo=Ammunition.For(s.type);
             if(index<0)

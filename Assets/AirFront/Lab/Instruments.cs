@@ -32,7 +32,7 @@ namespace AirFront.Lab
         void Weapons(float x, PilotCommand pilot, GunStatus gun, int hp)
         {
             Rect(x,110,284,140,Ink);
-            Label(x+20,120,pilot.gatling ? "ПВО    /    20 мм    ОФ" :
+            Label(x+20,120,pilot.gatling ? "ПВО    /    20 мм    APDS" :
                 "ГК    /    2 × 203 мм    "+(pilot.highExplosive?"ОФ":"ББ"),17,Teal,true);
             if(pilot.gatling)
                 Label(x+20,151,$"50 выстр./с     •     Выпущено  {gun.smallShots}",15,Color.white);

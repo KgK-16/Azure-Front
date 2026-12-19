@@ -1,6 +1,8 @@
 using AirFront.Combat;
 using AirFront.Flight;
 using UnityEngine;
+using System.Globalization;
+using System.IO;
 
 namespace AirFront.Editor
 {
@@ -11,11 +13,49 @@ namespace AirFront.Editor
             if(!ok) throw new System.Exception("FAIL "+test);
         }
 
+        // Таблица независима от симуляции. Между шагами измеряем пересечение плоскости дальности.
+        static void CheckTrajectories()
+        {
+            string path=Path.Combine(Application.dataPath,"../Docs/Ballistics.csv");
+            string[] lines=File.ReadAllLines(path);
+            Require(lines.Length==16,"15 trajectory samples");
+            var seen=new System.Collections.Generic.HashSet<string>();
+            for(int i=1;i<lines.Length;i++)
+            {
+                string[] cells=lines[i].Split(';');
+                float Value(int n)=>float.Parse(cells[n],CultureInfo.InvariantCulture);
+                var round=cells[0] switch {
+                    "203_AP"=>Round.AP203, "203_HE"=>Round.HE203, "20_APDS"=>Round.APDS20,
+                    _=>throw new System.Exception(lines[i])};
+                var ammo=Ammunition.For(round);
+                float distance=Value(1);
+                Require(seen.Add(cells[0]+"/"+cells[1]),"unique sample");
+                Vector3 p=Vector3.zero, v=Vector3.forward*ammo.speed;
+                float time=0;
+                for(int tick=0;p.z<distance && tick<1000;tick++)
+                {
+                    Vector3 from=p, previous=v;
+                    Ballistics.Move(ref p,ref v,FireRange.Dt,Physics.gravity,ammo.drag);
+                    if(p.z<distance) continue;
+                    float f=(distance-from.z)/(p.z-from.z);
+                    time=(tick+f)*FireRange.Dt;
+                    p=Vector3.Lerp(from,p,f);
+                    v=Vector3.Lerp(previous,v,f);
+                    break;
+                }
+                Debug.Log(System.FormattableString.Invariant($"[AF TRAJ] {cells[0]} {distance} {time:F4} {-p.y:F4} {v.magnitude:F4}"));
+                Require(Mathf.Abs(p.z-distance)<0.002f && Mathf.Abs(time-Value(2))<0.0051f &&
+                    Mathf.Abs(-p.y-Value(3))<0.025f && Mathf.Abs(v.magnitude-Value(4))<0.55f,
+                    "trajectory "+lines[i]);
+            }
+        }
+
         public static void Run(PhysicsScene scene,SpearSetup setup)
         {
             Require(Mathf.Abs(Time.fixedDeltaTime-FireRange.Dt)<1e-6f,"50 Hz");
-            var rounds=new[]{Round.AP203,Round.HE203,Round.HE20,Round.ReferenceAP120};
-            int[] damage={300,500,5,80}, grade={4,2,1,3}, speed={900,900,1200,0};
+            CheckTrajectories();
+            var rounds=new[]{Round.AP203,Round.HE203,Round.APDS20,Round.ReferenceAP120};
+            int[] damage={300,500,5,80}, grade={4,2,1,3}, speed={900,900,1113,0};
             for(int i=0;i<rounds.Length;i++)
             {
                 var ammo=Ammunition.For(rounds[i]);
@@ -41,7 +81,7 @@ namespace AirFront.Editor
             gun.Reset(0);
             Require(gun.Step(new PilotCommand {trigger=1},true,out _)==0,"short click");
             Vector3 p=Vector3.zero,velocity=Vector3.forward*900;
-            for(int i=0;i<50;i++) Ballistics.Move(ref p,ref velocity,FireRange.Dt);
+            for(int i=0;i<50;i++) Ballistics.Move(ref p,ref velocity,FireRange.Dt,Physics.gravity,0);
             Require(Mathf.Abs(p.z-900)<0.001f && Mathf.Abs(p.y-Physics.gravity.y/2)<0.001f,"gravity");
             Debug.Log("[AF CHECK] ammo, 96 armour cases, alternating barrels, 50 Hz, gravity");
 

@@ -12,7 +12,7 @@ namespace AirFront.Network
     public sealed class LocalLink : IDisposable
     {
         [Serializable] struct Request { public int tick; public PilotCommand input; }
-        [Serializable] struct Snapshot { public int tick; public FlightState host, guest; public CombatFrame combat; }
+        [Serializable] internal struct Snapshot { public int tick; public FlightState host, guest; public CombatFrame combat; }
 
         readonly IPEndPoint server = new(IPAddress.Loopback, 39127);
         readonly UdpClient socket;
@@ -39,6 +39,12 @@ namespace AirFront.Network
 
         void Send(IPEndPoint address, object message)
         {
+            byte[] data = Encode(message);
+            socket.Send(data, data.Length, address);
+        }
+
+        internal static byte[] Encode(object message)
+        {
             byte[] data = Encoding.UTF8.GetBytes(JsonUtility.ToJson(message));
             if (data.Length > 65000 && message is Snapshot snapshot)
             {
@@ -46,7 +52,7 @@ namespace AirFront.Network
                 snapshot.combat = new CombatFrame { guns=frame.guns, hp=frame.hp };
                 data = Encoding.UTF8.GetBytes(JsonUtility.ToJson(snapshot));
             }
-            socket.Send(data, data.Length, address);
+            return data;
         }
 
         // При потере пакета новое состояние заменяет предыдущее. Старые кадры игнорируются.

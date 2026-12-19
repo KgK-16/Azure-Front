@@ -77,6 +77,13 @@ namespace AirFront.Lab
                     weapons.BindPlate(i,box);
                 }
                 Physics.SyncTransforms();
+                if(headless && Array.IndexOf(args,"-afBench")>=0)
+                {
+                    enabled=false;
+                    try { ShootingBench.Run(setup,view); Application.Quit(0); }
+                    catch(Exception ex) { Debug.LogException(ex); Application.Quit(1); }
+                    return;
+                }
             }
             if (!headless)
             {
