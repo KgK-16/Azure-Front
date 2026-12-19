@@ -7,13 +7,16 @@ namespace AirFront.Flight
     {
         public readonly Vector3 Axis;
         public readonly float Offset, Length, Radius, YawRate, ElevationRate, Ceiling;
-        public static readonly GunMount Main = new(new(0,7.56f,-1.68f),4.3f,11.1f,0.315f,20,40,45);
+        public const float HalfSpacing = 0.96f;
+        readonly bool twin;
+        public static readonly GunMount Main = new(new(0,7.56f,-1.68f),4.3f,11.1f,0.475f,20,40,45,true);
         public static readonly GunMount Defence = new(new(0,14.4f,-26.02f),1.75f,5.75f,0.345f,60,80,90);
         public static float SightRadius(float length) => 0.65f * length;
 
-        GunMount(Vector3 axis,float offset,float length,float radius,float yaw,float pitch,float max)
+        GunMount(Vector3 axis,float offset,float length,float radius,float yaw,float pitch,float max,bool twin=false)
         {
             Axis = axis; Offset = offset; Length = length; Radius = radius;
+            this.twin = twin;
             YawRate = yaw; ElevationRate = pitch; Ceiling = max;
         }
 
@@ -39,8 +42,15 @@ namespace AirFront.Flight
 
         public float Floor(float yaw)
         {
+            if (twin)
+                return Mathf.Max(BarrelFloor(yaw,-HalfSpacing),BarrelFloor(yaw,HalfSpacing));
+            return BarrelFloor(yaw,0);
+        }
+
+        float BarrelFloor(float yaw,float lateral)
+        {
             Vector3 flat = Quaternion.Euler(0,yaw,0) * Vector3.forward;
-            Vector3 pivot = Axis + Offset * flat;
+            Vector3 pivot = Axis + Offset * flat + Vector3.Cross(Vector3.up,flat)*lateral;
             float floor = -90;
             foreach (var box in Deck)
             {
@@ -66,6 +76,9 @@ namespace AirFront.Flight
         }
 
         public Vector3 Joint(float yaw) => Axis + Quaternion.Euler(0,yaw,0)*Vector3.forward*Offset;
+        public Vector3 Muzzle(Vector2 angles,int barrel) =>
+            Joint(angles.x) + Direction(angles)*Length +
+            Quaternion.Euler(0,angles.x,0)*Vector3.right*(barrel==2?0:barrel==0?-HalfSpacing:HalfSpacing);
         public static Vector3 Direction(Vector2 angles) =>
             Quaternion.Euler(-angles.y,angles.x,0)*Vector3.forward;
 

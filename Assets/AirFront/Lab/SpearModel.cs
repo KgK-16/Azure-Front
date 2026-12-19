@@ -58,18 +58,37 @@ namespace AirFront.Lab
             for (int row = 0; row < 4; row++)
             for (int col = 0; col < 4; col++)
                 Box($"Cell {4 * row + col + 1:00}", 217 + row * 30, 294, (col - 1.5f) * 2.4f, 2.1f, 0.6f, 2.65f, Steel);
-            Box("120 mm ring", 633, 320, 0, 8.6f, 0.82f, 8.6f, Dark, PrimitiveType.Cylinder);
+            Box("203 mm ring", 633, 320, 0, 8.6f, 0.82f, 8.6f, Dark, PrimitiveType.Cylinder);
             mainBase = Pivot(root,"Main traverse",GunMount.Main.Axis);
-            Loft("120 mm", "6E838C", (568,282,285,3.7f), (584,282,314,4.1f), (665,287,317,4.1f), (683,295,316,3.2f)).SetParent(mainBase,true);
-            MainBarrel = Barrel(mainBase,GunMount.Main,out mainJoint);
-            art.Part(mainJoint,"Mantlet",Vector3.forward*1.35f,new Vector3(1.2f,1.55f,1.2f),Steel,PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90,0,0);
+            Loft("Twin 203 mm", "6E838C", (568,282,285,3.7f), (584,282,314,4.1f), (665,287,317,4.1f), (683,295,316,3.2f)).SetParent(mainBase,true);
+            mainJoint = Pivot(mainBase,"Elevation",Vector3.forward*GunMount.Main.Offset);
+            MainBarrel = Pivot(mainJoint,"Common sight",Vector3.zero);
+            MainBarrel.localRotation = Quaternion.Euler(90,0,0);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var axis = Pivot(mainJoint,"203 mm",Vector3.right*(side*GunMount.HalfSpacing));
+                Barrel(axis,GunMount.Main);
+                art.Part(axis,"Mantlet",Vector3.forward*1.35f,new Vector3(1.4f,1.55f,1.4f),Steel,PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90,0,0);
+                art.Part(axis,"Muzzle ring",Vector3.forward*(GunMount.Main.Length-0.36f),new Vector3(0.95f,0.35f,0.95f),Steel,PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90,0,0);
+            }
             Box("Radome", 478, 208, 0, 5, 3.65f, 5, White, PrimitiveType.Capsule);
             Box("Radar base", 478, 242, 0, 6, 0.44f, 6, Dark, PrimitiveType.Cylinder);
             Box("CIWS base", 387, 242, 0, 4.9f, 0.43f, 4.9f, Dark, PrimitiveType.Cylinder);
             defenceBase = Pivot(root,"CIWS traverse",GunMount.Defence.Axis);
             art.Part(defenceBase,"CIWS",Vector3.zero,new Vector3(3.4f,2.2f,4.4f),Hull);
             art.Part(defenceBase,"CIWS sight",new Vector3(0,1.25f,-1.4f),new Vector3(2.9f,0.53f,2.8f),Steel).localRotation = Quaternion.Euler(-22,0,0);
-            DefenceBarrel = Barrel(defenceBase,GunMount.Defence,out defenceJoint);
+            defenceJoint = Pivot(defenceBase,"Elevation",Vector3.forward*GunMount.Defence.Offset);
+            DefenceBarrel = Pivot(defenceJoint,"20 mm Gatling",Vector3.zero);
+            DefenceBarrel.localRotation=Quaternion.Euler(90,0,0);
+            float length=GunMount.Defence.Length;
+            for(int i=0;i<6;i++)
+            {
+                var radial=Quaternion.Euler(0,60*i,0)*Vector3.right*0.215f;
+                art.Part(DefenceBarrel,"Tube",radial+Vector3.up*(length/2),
+                    new Vector3(0.165f,length/2,0.165f),Dark,PrimitiveType.Cylinder);
+            }
+            foreach(float y in new[]{0.9f,length*0.6f,length-0.44f})
+                art.Part(DefenceBarrel,"Band",Vector3.up*y,new Vector3(0.69f,0.16f,0.69f),Steel,PrimitiveType.Cylinder);
         }
 
         static Transform Pivot(Transform parent,string name,Vector3 position)
@@ -80,9 +99,8 @@ namespace AirFront.Lab
             return joint;
         }
 
-        Transform Barrel(Transform mount,GunMount gun,out Transform joint)
+        Transform Barrel(Transform joint,GunMount gun)
         {
-            joint = Pivot(mount,"Elevation",Vector3.forward*gun.Offset);
             var barrel = art.Part(joint,"Barrel",Vector3.forward*(gun.Length/2),
                 new Vector3(gun.Radius*2,gun.Length/2,gun.Radius*2),Dark,PrimitiveType.Cylinder);
             barrel.localRotation = Quaternion.Euler(90,0,0);
@@ -115,8 +133,13 @@ namespace AirFront.Lab
             plumes[index] = art.Part(frame, "Thrust", Vector3.back * 9, Vector3.one, "FF846A", PrimitiveType.Sphere);
         }
 
-        public void Show(FlightState state)
+        float rotor, lastShots;
+
+        public void Show(FlightState state,int shots)
         {
+            if(shots!=lastShots) rotor=Time.time+0.04f;
+            if(Time.time<rotor) DefenceBarrel.Rotate(0,3000*Time.deltaTime,0);
+            lastShots=shots;
             mainBase.localRotation = Quaternion.Euler(0,state.mainGun.x,0);
             mainJoint.localRotation = Quaternion.Euler(-state.mainGun.y,0,0);
             defenceBase.localRotation = Quaternion.Euler(0,state.defenceGun.x,0);

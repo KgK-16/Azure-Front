@@ -16,6 +16,7 @@ namespace AirFront.Flight
         [Min(1)] public float chamberNewton = 42000000; // предел одной камеры
         [Min(0)] public float axialDrag = 2771.91f; // Н / (м/с)²
         [Min(1)] public int engineHp = 100;
+        [Min(1)] public int hullHp = 1500; // временная прочность для стенда
         public float initialAltitude = 210;
         public Vector3 rightAft = new(13.5f, -1.0f, -22.5f);
         public Vector3 rightMid = new(12.9f, -6, -0.5f);

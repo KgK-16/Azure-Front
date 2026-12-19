@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using AirFront.Flight;
+using AirFront.Combat;
 using UnityEngine;
 
 namespace AirFront.Network
@@ -11,7 +12,7 @@ namespace AirFront.Network
     public sealed class LocalLink : IDisposable
     {
         [Serializable] struct Request { public int tick; public PilotCommand input; }
-        [Serializable] struct Snapshot { public int tick; public FlightState host, guest; }
+        [Serializable] struct Snapshot { public int tick; public FlightState host, guest; public CombatFrame combat; }
 
         readonly IPEndPoint server = new(IPAddress.Loopback, 39127);
         readonly UdpClient socket;
@@ -30,20 +31,26 @@ namespace AirFront.Network
         public void SendInput(PilotCommand input) =>
             Send(server, new Request { tick = ++sent, input = input });
 
-        public void SendState(FlightState host, FlightState other)
+        public void SendState(FlightState host, FlightState other, CombatFrame combat)
         {
             if (guest != null && Connected)
-                Send(guest, new Snapshot { tick = ++sent, host = host, guest = other });
+                Send(guest, new Snapshot { tick = ++sent, host = host, guest = other, combat = combat });
         }
 
         void Send(IPEndPoint address, object message)
         {
             byte[] data = Encoding.UTF8.GetBytes(JsonUtility.ToJson(message));
+            if (data.Length > 65000 && message is Snapshot snapshot)
+            {
+                var frame = snapshot.combat;
+                snapshot.combat = new CombatFrame { guns=frame.guns, hp=frame.hp };
+                data = Encoding.UTF8.GetBytes(JsonUtility.ToJson(snapshot));
+            }
             socket.Send(data, data.Length, address);
         }
 
         // При потере пакета новое состояние заменяет предыдущее. Старые кадры игнорируются.
-        public void Poll(ref PilotCommand remote, FlightState[] view)
+        public void Poll(ref PilotCommand remote, FlightState[] view, ref CombatFrame combat)
         {
             for (int n = 0; n < 32 && socket.Available > 0; n++)
             {
@@ -51,7 +58,7 @@ namespace AirFront.Network
                 byte[] data;
                 try { data = socket.Receive(ref from); }
                 catch (SocketException) { break; }
-                if (data.Length > 4096) continue;
+                if (data.Length > (IsClient ? 65000 : 4096)) continue;
                 string json = Encoding.UTF8.GetString(data);
                 try
                 {
@@ -60,6 +67,8 @@ namespace AirFront.Network
                         if (!server.Equals(from)) continue;
                         var state = JsonUtility.FromJson<Snapshot>(json);
                         if (state.tick <= received && Connected) continue;
+                        if (state.combat?.guns?.Length!=2 || state.combat.hp?.Length!=6 || state.combat.traces==null) continue;
+                        combat = state.combat;
                         received = state.tick;
                         view[0] = state.host;
                         view[1] = state.guest;

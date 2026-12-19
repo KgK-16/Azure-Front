@@ -1,4 +1,5 @@
 using AirFront.Flight;
+using AirFront.Combat;
 using UnityEngine;
 
 namespace AirFront.Lab
@@ -26,7 +27,34 @@ namespace AirFront.Lab
             GUI.color = Color.white;
         }
 
-        public void Draw(FlightState s, string mode, bool help, SpearSetup ship, bool freeLook)
+        static string Reload(int ticks) => ticks==0 ? "ГОТОВ" : $"{ticks*FireRange.Dt:F1} с";
+
+        void Weapons(float x, PilotCommand pilot, GunStatus gun, int hp)
+        {
+            Rect(x,110,284,140,Ink);
+            Label(x+20,120,pilot.gatling ? "ПВО    /    20 мм    ОФ" :
+                "ГК    /    2 × 203 мм    "+(pilot.highExplosive?"ОФ":"ББ"),17,Teal,true);
+            if(pilot.gatling)
+                Label(x+20,151,$"50 выстр./с     •     Выпущено  {gun.smallShots}",15,Color.white);
+            else
+            {
+                Label(x+20,151,"Л   "+Reload(gun.left),15,gun.next==0?Teal:Dim,true);
+                Label(x+151,151,"П   "+Reload(gun.right),15,gun.next==1?Teal:Dim,true);
+            }
+            Label(x+20,181,hp==0?"КОРПУС РАЗРУШЕН   /   R":$"Корпус   {hp} HP",15,hp==0?Red:Color.white,true);
+            if(!pilot.gatling && gun.delay>0 && hp>0)
+                Label(x+165,181,$"Огонь   {gun.delay*FireRange.Dt:F1} с",14,Dim);
+            Label(x+20,215,"ЛКМ  Огонь     F  ГК / ПВО     B  ББ / ОФ",13,Dim,true);
+            if(gun.reportTicks<=0) return;
+            Rect(x,256,284,70,Ink);
+            string target=gun.target<6?"ЩИТ "+gun.target:gun.target==6?"КОРПУС":"ТУРБИНА "+(gun.target-6);
+            Label(x+20,264,$"{target}    /    БРОНЯ {gun.armour}",14,Dim,true);
+            bool hit=gun.result==Result.Penetrated;
+            string result=hit?$"−{gun.damage} HP":gun.result==Result.Ricochet?"Рикошет":"Непробитие";
+            Label(x+20,290,$"{result}    •    Осталось {gun.remaining}",15,hit?Teal:Red,true);
+        }
+
+        public void Draw(FlightState s, string mode, bool help, SpearSetup ship, PilotCommand pilot, GunStatus gun)
         {
             style ??= new GUIStyle(GUI.skin.label) {
                 font = Font.CreateDynamicFontFromOSFont("Segoe UI", 18), padding = new RectOffset()
@@ -39,12 +67,13 @@ namespace AirFront.Lab
             Rect(26,24,4,80,Teal);
             Label(49,33,"AIR FRONT    /    КОПЬЁ",22,Color.white,true);
             Label(49,69,"01    •    " + mode,14,Teal,true);
-            if (freeLook)
+            if (pilot.freeLook)
             {
                 Rect(26,108,333,35,Ink);
                 Label(49,114,"СВОБОДНЫЙ ОБЗОР   •   ОРУДИЯ ЗАКРЕПЛЕНЫ",13,Teal,true);
             }
             float x = w - 310;
+            Weapons(x,pilot,gun,s.hullHp);
             Rect(x,24,284,80,Ink);
             Label(x+20,34,"ИНСТРУКТОР",14,Dim,true);
             Label(x+20,57,s.assist ? "Стабилизация" : "Ручной режим",22,s.assist ? Teal : Red,true);
@@ -59,8 +88,8 @@ namespace AirFront.Lab
                 Rect(26,h-212,380,183,Ink);
                 Label(44,h-199,"ПКМ   Удерживать для свободного обзора",14,Teal,true);
                 Label(44,h-174,"Стрелки    Поворот сопел       Esc    Выход",16,Color.white);
-                Label(44,h-147,"W / S    Тяга       A / D    Курс       Q / E    Крен",16,Color.white);
-                Label(44,h-120,"Shift / Ctrl    Высота       I    Инструктор",16,Color.white);
+                Label(44,h-147,"W / S    Высота       A / D    Курс       Q / E    Крен",15,Color.white);
+                Label(44,h-120,"Shift / Ctrl    Тяга       I    Инструктор",16,Color.white);
                 Label(44,h-93,"1–4    Отказ двигателя       R    Сброс",16,Color.white);
                 Label(44,h-66,"Мышь   Обзор    C   Шкала    V   Борт    H   Скрыть",15,Dim);
             }

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using AirFront.Flight;
 using AirFront.Network;
+using AirFront.Combat;
 
 namespace AirFront.Lab
 {
@@ -18,6 +19,9 @@ namespace AirFront.Lab
         readonly SpearModel[] art = new SpearModel[2];
         readonly Transform[] roots = new Transform[2];
         TestRange range;
+        FireRange weapons;
+        CombatFrame combat = new();
+        GunneryView effects;
         NavigationSphere navigation;
         bool showCompass = true;
         Instruments hud;
@@ -61,10 +65,23 @@ namespace AirFront.Lab
                 var ground = new GameObject("Sea level").AddComponent<BoxCollider>();
                 ground.size = new Vector3(80000, 10, 80000);
                 ground.center = Vector3.down * 5;
+                weapons = new FireRange(Physics.defaultPhysicsScene,ships,setup);
+                combat = weapons.frame;
+                for(int i=0;i<count;i++) weapons.BindShip(i,roots[i]);
+                for(int i=0;i<6;i++)
+                {
+                    var box=new GameObject("Armour "+i).AddComponent<BoxCollider>();
+                    box.transform.SetPositionAndRotation(Plates.Position(i),Plates.Rotation(i));
+                    box.size=Plates.Size;
+                    box.isTrigger=true;
+                    weapons.BindPlate(i,box);
+                }
+                Physics.SyncTransforms();
             }
             if (!headless)
             {
                 range = new TestRange(shapes);
+                effects = new GunneryView(shapes,range.Camera);
                 navigation = new NavigationSphere(setup.length);
                 hud = new Instruments();
                 if (probe == null && Application.isFocused) GrabMouse();
@@ -77,21 +94,25 @@ namespace AirFront.Lab
             if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();
             if (k != null && k.hKey.wasPressedThisFrame) help = !help;
             if (k != null && k.cKey.wasPressedThisFrame) showCompass = !showCompass;
-            if (probe != null) probe.Update(ref pilot, view, local, link, range, art[local],roots[local],setup.length);
+            if (probe != null) probe.Update(ref pilot, view, local, link, range, art[local],roots[local],setup.length,combat);
             else if (Application.isFocused) PilotKeys.Read(ref pilot);
             else { pilot.ReleaseAxes(); pilot.freeLook = false; }
         }
 
         void FixedUpdate()
         {
-            link?.Poll(ref guest, view);
+            link?.Poll(ref guest, view, ref combat);
             if (local == 1) { link.SendInput(pilot); return; }
             for (int i = 0; i < count; i++)
             {
                 ships[i].Step(i == 0 ? pilot : guest, Time.fixedDeltaTime);
                 view[i] = ships[i].Read();
+                weapons.Fire(i,i==0?pilot:guest,view[i]);
             }
-            if (++ticks % 2 == 0) link?.SendState(view[0], view[1]);
+            Physics.SyncTransforms();
+            weapons.Step();
+            for(int i=0;i<count;i++) view[i]=ships[i].Read();
+            if (++ticks % 2 == 0) link?.SendState(view[0], view[1],combat);
         }
 
         void LateUpdate()
@@ -106,9 +127,10 @@ namespace AirFront.Lab
                         Vector3.Lerp(roots[i].position, view[i].position, blend),
                         Quaternion.Slerp(roots[i].rotation, view[i].rotation, blend));
                 }
-                art[i].Show(view[i]);
+                art[i].Show(view[i],combat.guns[i].smallShots);
             }
             range.Follow(roots[local], probe == null);
+            effects.Draw(combat,local);
             pilot.sight = range.Camera.transform.forward;
             navigation.Draw(roots[local],art[local],view[local],showCompass && !range.Profile);
         }
@@ -118,7 +140,7 @@ namespace AirFront.Lab
             if (hud == null) return;
             string mode = link == null ? "ЛОКАЛЬНЫЙ ПОЛЁТ" :
                 (local == 1 ? "КЛИЕНТ" : "ХОСТ") + (link.Connected ? "   /   2 ПИЛОТА" : "   /   ОЖИДАНИЕ");
-            if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup, pilot.freeLook);
+            if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup, pilot,combat.guns[local]);
         }
 
         void GrabMouse()
@@ -137,6 +159,7 @@ namespace AirFront.Lab
         void OnDestroy()
         {
             navigation?.Dispose();
+            effects?.Dispose();
             link?.Dispose();
             if (range != null && probe == null) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         }

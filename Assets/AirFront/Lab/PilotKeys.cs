@@ -9,12 +9,17 @@ namespace AirFront.Lab
 
         public static void Read(ref PilotCommand input, Keyboard keyboard = null, Mouse mouse = null)
         {
-            input.freeLook = (mouse ?? Mouse.current)?.rightButton.isPressed == true;
+            var m = mouse ?? Mouse.current;
+            input.freeLook = m?.rightButton.isPressed == true;
+            input.firing = m?.leftButton.isPressed == true;
+            if (m?.leftButton.wasPressedThisFrame == true) input.trigger++;
             var k = keyboard ?? Keyboard.current;
             if (k == null) { input.ReleaseAxes(); return; }
-            input.throttle = Axis(k.wKey.isPressed, k.sKey.isPressed);
+            input.throttle = Axis(k.shiftKey.isPressed, k.ctrlKey.isPressed);
             input.yaw = Axis(k.dKey.isPressed, k.aKey.isPressed);
-            input.climb = Axis(k.shiftKey.isPressed, k.ctrlKey.isPressed);
+            input.climb = Axis(k.wKey.isPressed, k.sKey.isPressed);
+            if (k.fKey.wasPressedThisFrame) input.gatling = !input.gatling;
+            if (k.bKey.wasPressedThisFrame) { input.highExplosive = !input.highExplosive; input.gatling = false; }
             input.roll = Axis(k.eKey.isPressed, k.qKey.isPressed);
             input.tilt = Axis(k.downArrowKey.isPressed, k.upArrowKey.isPressed);
             input.swivel = Axis(k.rightArrowKey.isPressed, k.leftArrowKey.isPressed);

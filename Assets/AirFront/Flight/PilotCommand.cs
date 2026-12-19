@@ -11,14 +11,21 @@ namespace AirFront.Flight
         public int reset, instructor, failures; // маска отказов с последнего сброса
         public UnityEngine.Vector3 sight; // мировой луч из центра кадра
         public bool freeLook;
+        public bool firing, gatling, highExplosive;
+        public int trigger;
 
-        public void ReleaseAxes() => throttle = yaw = climb = roll = tilt = swivel = 0;
+        public void ReleaseAxes()
+        {
+            throttle = yaw = climb = roll = tilt = swivel = 0;
+            firing = false;
+        }
     }
 
     [Serializable]
     public struct FlightState
     {
-        public UnityEngine.Vector3 position, velocity;
+        public UnityEngine.Vector3 position, velocity, angularVelocity;
+        public int hullHp;
         public UnityEngine.Quaternion rotation;
         public float throttle, heading, altitude, lift;
         public UnityEngine.Vector4 enginePower, engineHp;

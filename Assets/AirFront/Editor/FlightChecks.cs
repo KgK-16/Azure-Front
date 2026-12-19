@@ -59,6 +59,7 @@ namespace AirFront.Editor
             try
             {
                 var sim = scene.GetPhysicsScene();
+                CombatChecks.Run(sim,setup);
                 CheckMount(GunMount.Main,20,40,45);
                 CheckMount(GunMount.Defence,60,80,90);
                 float yaw = 125, pitch = 20;

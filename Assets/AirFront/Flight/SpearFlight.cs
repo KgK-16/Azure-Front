@@ -32,7 +32,7 @@ namespace AirFront.Flight
             body.linearVelocity = body.angularVelocity = Vector3.zero;
             state = new FlightState {
                 altitude = start.y, assist = true, run = run,
-                engineHp = Vector4.one * setup.engineHp,
+                engineHp = Vector4.one * setup.engineHp, hullHp = setup.hullHp,
                 mainGun = new Vector2(0,10), defenceGun = new Vector2(180,30)
             };
             elapsedTicks = 0; // обе пары на старте горизонтальны
@@ -43,7 +43,15 @@ namespace AirFront.Flight
             state.position = body.position;
             state.rotation = body.rotation;
             state.velocity = body.linearVelocity;
+            state.angularVelocity = body.angularVelocity;
             return state;
+        }
+
+        public int Hit(int damage, int engine)
+        {
+            if (engine < 0) return state.hullHp = Mathf.Max(0,state.hullHp-damage);
+            state.engineHp[engine] = Mathf.Max(0,state.engineHp[engine]-damage);
+            return (int)state.engineHp[engine];
         }
 
         public void Step(PilotCommand input, float dt)
@@ -61,6 +69,13 @@ namespace AirFront.Flight
                 if (input.instructor != previous.instructor) state.assist = !state.assist;
             }
             previous = input;
+            if (state.hullHp == 0)
+            {
+                state.lift = state.throttle = 0;
+                state.enginePower = Vector4.zero;
+                ApplyDrag();
+                return;
+            }
             // Камера смотрит через центр корабля. Дальнее пересечение находится в одном
             // радиусе от центра по лучу камеры. Обе установки получают одну и ту же точку.
             // При свободном обзоре удерживаем именно углы приводов в системе корпуса.
