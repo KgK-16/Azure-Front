@@ -1,0 +1,119 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using AirFront.Flight;
+using AirFront.Network;
+
+namespace AirFront.Lab
+{
+    public sealed class FlightLab : MonoBehaviour
+    {
+        public SpearSetup setup;
+        public Material finish;
+
+        LocalLink link;
+        PilotCommand pilot, guest;
+        readonly FlightState[] view = new FlightState[2];
+        readonly SpearFlight[] ships = new SpearFlight[2];
+        readonly SpearModel[] art = new SpearModel[2];
+        readonly Transform[] roots = new Transform[2];
+        TestRange range;
+        Instruments hud;
+        int count, ticks, local;
+        bool help = true;
+        bool headless;
+        LabProbe probe;
+
+        void Start()
+        {
+            Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 100;
+            var args = Environment.GetCommandLineArgs();
+            bool client = Array.IndexOf(args, "-afClient") >= 0;
+            if (client || Array.IndexOf(args, "-afHost") >= 0) link = new LocalLink(client);
+            local = client ? 1 : 0;
+            count = link == null ? 1 : 2;
+            headless = Application.isBatchMode;
+            if (Array.IndexOf(args, "-afProbe") >= 0) probe = new LabProbe();
+            var shapes = new Shapes(finish);
+            for (int i = 0; i < count; i++)
+            {
+                var obj = new GameObject("Spear " + (i + 1));
+                roots[i] = obj.transform;
+                roots[i].position = new Vector3(i * 140, setup.initialAltitude, i * 75);
+                view[i].position = roots[i].position;
+                view[i].rotation = Quaternion.identity;
+                if (!client)
+                {
+                    obj.AddComponent<BoxCollider>().size = new Vector3(15, 10, setup.length);
+                    var rb = obj.AddComponent<Rigidbody>();
+                    rb.interpolation = RigidbodyInterpolation.Interpolate;
+                    ships[i] = new SpearFlight(rb, setup);
+                    view[i] = ships[i].Read();
+                }
+                if (!headless) art[i] = new SpearModel(roots[i], shapes, setup);
+            }
+            if (!client)
+            {
+                var ground = new GameObject("Sea level").AddComponent<BoxCollider>();
+                ground.size = new Vector3(80000, 10, 80000);
+                ground.center = Vector3.down * 5;
+            }
+            if (!headless)
+            {
+                range = new TestRange(shapes);
+                hud = new Instruments();
+            }
+        }
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();
+            if (k != null && k.hKey.wasPressedThisFrame) help = !help;
+            if (probe != null) probe.Update(ref pilot, view, local, link, range);
+            else if (Application.isFocused) PilotKeys.Read(ref pilot);
+            else pilot.ReleaseAxes();
+        }
+
+        void FixedUpdate()
+        {
+            link?.Poll(ref guest, view);
+            if (local == 1) { link.SendInput(pilot); return; }
+            for (int i = 0; i < count; i++)
+            {
+                ships[i].Step(i == 0 ? pilot : guest, Time.fixedDeltaTime);
+                view[i] = ships[i].Read();
+            }
+            if (++ticks % 2 == 0) link?.SendState(view[0], view[1]);
+        }
+
+        void LateUpdate()
+        {
+            if (headless) return;
+            for (int i = 0; i < count; i++)
+            {
+                if (local == 1)
+                {
+                    float blend = 1 - Mathf.Exp(-25 * Time.deltaTime);
+                    roots[i].SetPositionAndRotation(
+                        Vector3.Lerp(roots[i].position, view[i].position, blend),
+                        Quaternion.Slerp(roots[i].rotation, view[i].rotation, blend));
+                }
+                art[i].Show(view[i]);
+            }
+            range.Follow(roots[local]);
+        }
+
+        void OnGUI()
+        {
+            if (hud == null) return;
+            string mode = link == null ? "ЛОКАЛЬНЫЙ ПОЛЁТ" :
+                (local == 1 ? "КЛИЕНТ" : "ХОСТ") + (link.Connected ? "   /   2 ПИЛОТА" : "   /   ОЖИДАНИЕ");
+            if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup);
+        }
+
+        void OnDestroy() => link?.Dispose();
+    }
+}

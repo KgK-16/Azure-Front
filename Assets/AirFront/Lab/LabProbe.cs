@@ -1,0 +1,115 @@
+using AirFront.Network;
+using AirFront.Flight;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace AirFront.Lab
+{
+    // Только при запуске с -afProbe. Тестовые нажатия проходят через PilotKeys.
+    public sealed class LabProbe
+    {
+        readonly Keyboard keyboard;
+        readonly string shots = System.IO.Path.Combine(Application.temporaryCachePath, "LabProbe");
+        float start = -1;
+        float resetSeen = -1;
+        int stage;
+        bool passed;
+        public bool HideHud { get; private set; }
+
+        public LabProbe()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.EnableDevice(keyboard);
+            Debug.Log($"[AF PROBE] {Screen.width} x {Screen.height}, keyboard {keyboard.enabled}");
+        }
+
+        void Capture(string name)
+        {
+            System.IO.Directory.CreateDirectory(shots);
+            Camera camera = Camera.main;
+            var previous = RenderTexture.active;
+            var target = RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
+            camera.targetTexture = target;
+            camera.Render();
+            camera.targetTexture = null;
+            string path = System.IO.Path.Combine(shots, name + "-camera.png");
+            RenderTexture.active = target;
+            var pixels = new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            System.IO.File.WriteAllBytes(path,pixels.EncodeToPNG());
+            Debug.Log("[AF PROBE] saved " + path);
+            Object.Destroy(pixels);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(target);
+        }
+
+        public void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, TestRange range)
+        {
+            if (Time.realtimeSinceStartup > 50) { Debug.LogError("[AF PROBE] timeout"); Application.Quit(2); return; }
+            if (link != null && !link.Connected && stage == 0 && resetSeen < 0) return;
+            if (start < 0) start = Time.time;
+            float t = Time.time - start;
+            if (link != null && local == 0)
+            {
+                if (view[1].engineHp.y == 0 && view[1].velocity.z > 1 && view[0].engineHp.y > 0) passed = true;
+                if (passed && view[1].run > 0 && view[1].engineHp.y > 0 && resetSeen < 0) resetSeen = t;
+                if (resetSeen >= 0 && t - resetSeen > 2.2f) Finish(true);
+                return;
+            }
+
+            PilotKeys.Read(ref input, keyboard);
+            if (stage == 0 && t > 0.3f)
+            {
+                if (range != null) Capture("oblique");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                stage++;
+            }
+            else if (stage == 1 && t > 2.8f)
+            {
+                if (range != null) { HideHud = true; range.Profile = true; }
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit2));
+                stage++;
+            }
+            else if (stage == 2 && t > 3.3f)
+            {
+                if (range != null) Capture("profile");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                stage++;
+            }
+            else if (stage == 3 && t > 3.9f)
+            {
+                if (range != null) { HideHud = false; range.Profile = false; }
+                var s = view[local];
+                passed = s.engineHp.y == 0 && s.engineHp.x > 0 && s.velocity.z > 1 && s.enginePower.y == 0;
+                Debug.Log($"[AF PROBE] speed {s.velocity.z:F2} m/s, HP {s.engineHp}");
+                stage++;
+            }
+            else if (stage == 4 && t > 4.5f)
+            {
+                if (range != null) Capture("failure");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+                stage++;
+            }
+            else if (stage == 5 && t > 4.8f)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                stage++;
+            }
+            else if (stage == 6 && t > 5.7f)
+            {
+                var s = view[local];
+                Debug.Log($"[AF PROBE] run {s.run} speed {s.velocity.magnitude:F3} HP {s.engineHp}");
+                Finish(passed && s.run == 1 && s.velocity.magnitude < 0.1f && s.engineHp.y > 0);
+            }
+        }
+
+        void Finish(bool ok)
+        {
+            Debug.Log("[AF PROBE] " + (ok ? "PASS" : "FAIL"));
+            Application.Quit(ok ? 0 : 1);
+        }
+    }
+}
