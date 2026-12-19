@@ -15,6 +15,40 @@ namespace AirFront.Editor
             Debug.Log("[AF CHECK] " + description);
         }
 
+        static void CheckMount(GunMount mount,float yawRate,float pitchRate,float ceiling)
+        {
+            const float dt=0.02f;
+            // Меряем скорость над свободным бортом. Прямо перед ПВО находится радар.
+            Vector3 aft=mount.Axis+new Vector3(0,40,-50);
+            Vector2 a=mount.Step(new Vector2(90,0),aft,dt);
+            Check(Mathf.Abs(a.x-90-yawRate*dt)<0.001f && Mathf.Abs(a.y-pitchRate*dt)<0.001f, $"traverse {yawRate}, lift {pitchRate} deg/s");
+            for(int i=0;i<200;i++) a=mount.Step(a,mount.Axis+Vector3.up*70,dt);
+            Check(Mathf.Abs(a.y-ceiling)<0.01f,$"upper stop {a.y:F2}");
+            float min=0, max=-90;
+            for(int i=0;i<360;i+=2)
+            {
+                var target=NavigationSphere.Bearing(i)*70+Vector3.down*50;
+                for(int j=0;j<7;j++)
+                {
+                    var b=mount.Step(a,target,dt);
+                    CheckTravel(a,b);
+                    a=b;
+                }
+                min=Mathf.Min(min,a.y); max=Mathf.Max(max,mount.Floor(a.x));
+            }
+            Check(min<0 && max>0,$"clearance, min {min:F2}, raised limit {max:F2}");
+            Vector3 point = new Vector3(0.8f,0.6f,0)*71.5f;
+            for(int i=0;i<650;i++) a=mount.Step(a,point,dt);
+            var hit = NavigationSphere.Exit(mount.Joint(a.x),GunMount.Direction(a),71.5f);
+            Check(Vector3.Distance(hit,point)<0.005f,$"convergence error {Vector3.Distance(hit,point):F5} m");
+            void CheckTravel(Vector2 before,Vector2 after)
+            {
+                if(Mathf.Abs(Mathf.DeltaAngle(before.x,after.x))>yawRate*dt+0.001f ||
+                   Mathf.Abs(after.y-before.y)>pitchRate*dt+0.001f || after.y+0.001f<mount.Floor(after.x))
+                    throw new System.Exception($"Mount limit {before} -> {after}");
+            }
+        }
+
         public static void Run()
         {
             if (!Application.isBatchMode) throw new System.Exception("Run in a separate Unity batch process.");
@@ -25,6 +59,8 @@ namespace AirFront.Editor
             try
             {
                 var sim = scene.GetPhysicsScene();
+                CheckMount(GunMount.Main,20,40,45);
+                CheckMount(GunMount.Defence,60,80,90);
                 float yaw = 125, pitch = 20;
                 var eye = TestRange.Orbit(ref yaw, ref pitch, Vector2.zero);
                 Check(TestRange.Orbit(ref yaw, ref pitch, Vector2.up*10).y < eye.y, "inverted orbit");

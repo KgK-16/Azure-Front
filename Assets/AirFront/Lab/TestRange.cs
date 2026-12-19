@@ -72,6 +72,13 @@ namespace AirFront.Lab
             return Quaternion.Euler(-pitch, yaw, 0) * Vector3.forward;
         }
 
+        internal void SetOrbit(float bearing,float height,float zoom)
+        {
+            azimuth=bearing;
+            elevation=height;
+            distance=zoom;
+        }
+
         public void Follow(Transform root, bool interactive)
         {
             var mouse = interactive && Application.isFocused ? Mouse.current : null;

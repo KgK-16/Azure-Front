@@ -48,7 +48,8 @@ namespace AirFront.Lab
             RenderTexture.ReleaseTemporary(target);
         }
 
-        public void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, TestRange range)
+        public void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, TestRange range,
+            SpearModel model,Transform ship,float length)
         {
             if (Time.realtimeSinceStartup > 50) { Debug.LogError("[AF PROBE] timeout"); Application.Quit(2); return; }
             if (link != null && !link.Connected && stage == 0 && resetSeen < 0) return;
@@ -56,13 +57,15 @@ namespace AirFront.Lab
             float t = Time.time - start;
             if (link != null && local == 0)
             {
-                if (view[1].engineHp.y == 0 && view[1].velocity.z > 1 && view[0].engineHp.y > 0) passed = true;
+                if (view[1].engineHp.y == 0 && view[1].velocity.z > 1 && view[0].engineHp.y > 0 &&
+                    view[1].mainGun.x>15 && view[1].defenceGun.x<130) passed = true;
                 if (passed && view[1].run > 0 && view[1].engineHp.y > 0 && resetSeen < 0) resetSeen = t;
                 if (resetSeen >= 0 && t - resetSeen > 2.2f) Finish(true);
                 return;
             }
 
             PilotKeys.Read(ref input, keyboard);
+            if (local == 1) input.sight = new Vector3(0.8f,0.6f,0);
             if (stage == 0 && t > 0.3f)
             {
                 if (range != null)
@@ -97,6 +100,11 @@ namespace AirFront.Lab
                 if (range != null) { HideHud = false; range.Profile = false; }
                 var s = view[local];
                 passed = s.engineHp.y == 0 && s.engineHp.x > 0 && s.velocity.z > 1 && s.enginePower.y == 0;
+                if (local == 1)
+                {
+                    Debug.Log($"[AF PROBE] replicated mounts {s.mainGun} {s.defenceGun}");
+                    passed &= s.mainGun.x>15 && s.defenceGun.x<130;
+                }
                 Debug.Log($"[AF PROBE] speed {s.velocity.z:F2} m/s, HP {s.engineHp}");
                 stage++;
             }
@@ -115,7 +123,28 @@ namespace AirFront.Lab
             {
                 var s = view[local];
                 Debug.Log($"[AF PROBE] run {s.run} speed {s.velocity.magnitude:F3} HP {s.engineHp}");
-                Finish(passed && cameraPassed && s.run == 1 && s.velocity.magnitude < 0.1f && s.engineHp.y > 0);
+                passed &= cameraPassed && s.run == 1 && s.velocity.magnitude < 0.1f && s.engineHp.y > 0;
+                if (range == null) { Finish(passed); return; }
+                range.SetOrbit(237,-24,248);
+                stage++;
+            }
+            else if (stage == 7 && t > 11)
+            {
+                float radius=GunMount.SightRadius(length);
+                Vector3 centerRay=range.Camera.transform.forward*radius;
+                float Miss(Transform tube) => Vector3.Distance(centerRay,
+                    NavigationSphere.Exit(tube.position-ship.position,tube.up,radius));
+                float main=Miss(model.MainBarrel), defence=Miss(model.DefenceBarrel);
+                Debug.Log($"[AF PROBE] aim errors {main:F5}, {defence:F5} m");
+                Capture("aligned");
+                range.SetOrbit(118,23,232);
+                passed &= main<0.005f && defence<0.005f;
+                stage++;
+            }
+            else if (stage == 8 && t > 12.35f)
+            {
+                Capture("tracking");
+                Finish(passed);
             }
         }
 

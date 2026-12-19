@@ -1,129 +1,115 @@
+using System.Collections.Generic;
 using AirFront.Flight;
 using UnityEngine;
 
 namespace AirFront.Lab
 {
-    // Одна мировая сфера. Азимут 000° = +Z, 090° = +X, высота положительна вверх.
+    // Мировая ориентация. Точки сетки лежат на сфере, камера не разворачивает знаки.
     public sealed class NavigationSphere : System.IDisposable
     {
-        readonly Camera cam;
-        readonly CompassInk ink;
         readonly float radius;
-        Vector3 center;
-        float px;
-        static readonly Color32 White = new(244,251,255,255), Target = new(76,255,215,255),
-            Path = new(67,255,105,255), Gun = new(222,198,255,255);
-        static readonly string[] Labels = {"С 000","030","060","В 090","120","150","Ю 180","210","240","З 270","300","330"};
+        readonly GameObject globe;
+        readonly Mesh mesh = new() { name = "HUD sphere" };
+        readonly Material material;
+        readonly Texture2D texture;
+        readonly List<Vector3> vertices = new(2048);
+        readonly List<Vector2> uv = new(2048);
+        readonly List<int> indices = new(8192);
+        int belt, beltFaces;
 
-        public NavigationSphere(Camera camera, float length)
+        public NavigationSphere(float length)
         {
-            cam = camera;
-            ink = new CompassInk(camera);
-            radius = length * 0.65f;
+            radius = GunMount.SightRadius(length);
+            globe = new GameObject("Navigation sphere",typeof(MeshFilter),typeof(MeshRenderer));
+            texture = CompassInk.Make();
+            material = new Material(Resources.Load<Shader>("AirFrontCompass")) {mainTexture=texture};
+            globe.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = globe.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.allowOcclusionWhenDynamic = false;
+            mesh.MarkDynamic();
+            for(int i=0;i<12;i++)
+            {
+                int start=vertices.Count;
+                for(int y=0;y<=2;y++)
+                for(int x=0;x<=30;x++)
+                {
+                    float longitude = 30*i + 15 - x;
+                    float lat = (y-1)*2.5f*Mathf.Deg2Rad;
+                    vertices.Add(radius*(Bearing(longitude)*Mathf.Cos(lat)+Vector3.up*Mathf.Sin(lat)));
+                    uv.Add(CompassInk.UV(i,x/30f,y/2f));
+                }
+                Connect(start,30,2);
+            }
+            belt = vertices.Count;
+            beltFaces = indices.Count;
         }
 
         public static Vector3 Bearing(float angle) => Quaternion.Euler(0,angle,0) * Vector3.forward;
         public static Vector3 Surface(Vector3 origin,float r,Vector3 direction) => origin + r * direction.normalized;
-        Vector2 At(Vector3 direction, float factor = 1) =>
-            cam.WorldToScreenPoint(Surface(center, radius * factor, direction));
+
+        // Точка выхода луча ствола из сферы. Учитывается смещение орудия от центра.
+        public static Vector3 Exit(Vector3 offset,Vector3 direction,float r)
+        {
+            float dot = Vector3.Dot(offset,direction);
+            float length = Mathf.Sqrt(Mathf.Max(0,dot*dot + r*r - offset.sqrMagnitude)) - dot;
+            return offset + direction*length;
+        }
+
+        void Connect(int start,int width,int height)
+        {
+            for(int y=0;y<height;y++)
+            for(int x=0;x<width;x++)
+            {
+                int a=start+y*(width+1)+x, b=a+width+1;
+                indices.Add(a); indices.Add(b); indices.Add(b+1);
+                indices.Add(a); indices.Add(b+1); indices.Add(a+1);
+            }
+        }
+
+        void Mark(Vector3 d, int tile)
+        {
+            d.Normalize();
+            Vector3 right=Vector3.Cross(d, Vector3.up);
+            if(right.sqrMagnitude < 0.00001f) right=Vector3.left;
+            else right.Normalize();
+            Vector3 up=Vector3.Cross(right,d);
+            int start=vertices.Count;
+            const int n=6;
+            for(int y=0;y<=n;y++)
+            for(int x=0;x<=n;x++)
+            {
+                float u=(float)x/n, v=(float)y/n;
+                Vector3 point=d+0.155f*((u-0.5f)*right+(v-0.5f)*up);
+                vertices.Add(Surface(Vector3.zero,radius,point));
+                uv.Add(CompassInk.UV(tile,u,v));
+            }
+            Connect(start,n,n);
+        }
 
         public void Draw(Transform ship, SpearModel model, FlightState state, bool visible)
         {
-            center = ship.position;
-            px = Mathf.Max(0.85f, Mathf.Min(cam.pixelHeight/900f,cam.pixelWidth/1440f));
-            ink.Begin(px);
-            if (visible)
-            {
-                Vector3 nose = ship.forward;
-                Vector3 course = Bearing(state.heading);
-                Ring(nose, course);
-                Cross(model.MainBarrel.up,"120 мм");
-                Cross(model.DefenceBarrel.up,"ПВО");
-                Heading(nose,course);
-                if (state.velocity.sqrMagnitude > 0.01f) Velocity(state.velocity.normalized);
-            }
-            ink.End();
+            if (globe.activeSelf!=visible) globe.SetActive(visible);
+            if (!visible) return;
+            globe.transform.position = ship.position;
+            vertices.RemoveRange(belt,vertices.Count-belt);
+            uv.RemoveRange(belt,uv.Count-belt);
+            indices.RemoveRange(beltFaces,indices.Count-beltFaces);
+            Mark(ship.forward,CompassInk.Nose);
+            Mark(Bearing(state.heading),CompassInk.Course);
+            if (state.velocity.sqrMagnitude>0.01f) Mark(state.velocity,CompassInk.Speed);
+            Mark(Exit(model.MainBarrel.position-ship.position,model.MainBarrel.up,radius),CompassInk.Main);
+            Mark(Exit(model.DefenceBarrel.position-ship.position,model.DefenceBarrel.up,radius),CompassInk.Defence);
+            mesh.Clear();
+            mesh.SetVertices(vertices); mesh.SetUVs(0,uv); mesh.SetTriangles(indices,0,false);
+            mesh.bounds = new Bounds(Vector3.zero,Vector3.one*radius*2);
         }
 
-        void Ring(Vector3 nose,Vector3 course)
+        public void Dispose()
         {
-            Vector2 previous = At(Vector3.forward);
-            Vector2 last = new(-999,-999);
-            for (int i=1; i<=180; i++)
-            {
-                Vector3 d = Bearing(i*2);
-                Vector2 p = At(d);
-                bool far = Vector3.Dot(cam.transform.forward,d) > 0;
-                Color32 color = new(255,192,50,far ? (byte)155 : (byte)255);
-                Arc(previous,p,d,color);
-                previous = p;
-                if (i%5 != 0) continue;
-                bool major = i%15 == 0;
-                Vector2 outwards = (At(d,1.04f)-p).normalized;
-                ink.Line(p,p+outwards*(major ? 11 : 5)*px,(major ? 2 : 1)*px,color);
-                if (!major) continue;
-                Vector2 label = p + outwards * 32 * px;
-                Vector2 diamond = At(course) + (At(course,1.04f)-At(course)).normalized*25*px;
-                if ((label-diamond).magnitude < 39*px) label += outwards*39*px;
-                if ((label-last).magnitude < 45*px || (label-At(nose)).magnitude < 24*px) continue;
-                ink.Label(label, Labels[(i/15)%12], i == 180 ? Target : White);
-                last = label;
-            }
+            Object.Destroy(globe); Object.Destroy(mesh);
+            Object.Destroy(material); Object.Destroy(texture);
         }
-
-        void Arc(Vector2 a,Vector2 b,Vector3 d,Color32 color)
-        {
-            float w = (2.1f - 1.05f * Vector3.Dot(cam.transform.forward,d))*px;
-            Vector2 pad = (b-a).normalized * (0.32f*px);
-            ink.Stroke(a-pad,b+pad,w+1.6f*px,new Color32(9,24,44,138));
-            ink.Stroke(a-pad,b+pad,w,color);
-        }
-
-        void Heading(Vector3 nose,Vector3 course)
-        {
-            // Отдельные дорожки для совпадающих курсов и вектора скорости.
-            Vector2 p = At(nose);
-            Vector2 f = (p-At(nose,0.87f)).normalized;
-            Vector2 side = Vector2.Perpendicular(f)*px;
-            Vector2 tip = p-f*13*px;
-            ink.Line(tip-f*24*px,tip,3*px,White);
-            ink.Line(tip,tip-f*10*px+side*7,3*px,White);
-            ink.Line(tip,tip-f*10*px-side*7,3*px,White);
-            p = At(course);
-            f = (At(course,1.04f)-p).normalized;
-            side = Vector2.Perpendicular(f)*px;
-            Vector2 a = p+f*14*px, b = p+f*36*px, m = (a+b)/2;
-            ink.Line(a,m+side*8,2.7f*px,Target);
-            ink.Line(a,m-side*8,2.7f*px,Target);
-            ink.Line(b,m+side*8,2.7f*px,Target);
-            ink.Line(b,m-side*8,2.7f*px,Target);
-        }
-
-        void Cross(Vector3 direction,string name)
-        {
-            Vector2 p = At(direction);
-            for (int i=0; i<4; i++)
-            {
-                Vector2 arm = (Vector2)(Quaternion.Euler(0,0,i*90)*Vector3.up)*px;
-                ink.Line(p+arm*3,p+arm*10,2*px,Gun);
-            }
-            ink.Label(p+Vector2.right*(name.Length > 3 ? 46 : 34)*px,name,Gun);
-        }
-
-        void Velocity(Vector3 v)
-        {
-            Vector2 p = At(v);
-            ink.Stroke(p-Vector2.right*2*px,p+Vector2.right*2*px,4*px,Path);
-            for (int i=0; i<24; i++)
-            {
-                float t = i*Mathf.PI/12, t1 = (i+1)*Mathf.PI/12;
-                ink.Line(p+new Vector2(Mathf.Cos(t),Mathf.Sin(t))*8*px,
-                         p+new Vector2(Mathf.Cos(t1),Mathf.Sin(t1))*8*px,2.8f*px,Path);
-            }
-            ink.Line(p-Vector2.right*19*px,p-Vector2.right*9*px,2.8f*px,Path);
-            ink.Line(p+Vector2.right*19*px,p+Vector2.right*9*px,2.8f*px,Path);
-            ink.Line(p+Vector2.up*9*px,p+Vector2.up*16*px,2.8f*px,Path);
-        }
-        public void Dispose() => ink.Dispose();
     }
 }

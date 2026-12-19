@@ -65,7 +65,7 @@ namespace AirFront.Lab
             if (!headless)
             {
                 range = new TestRange(shapes);
-                navigation = new NavigationSphere(range.Camera,setup.length);
+                navigation = new NavigationSphere(setup.length);
                 hud = new Instruments();
                 if (probe == null && Application.isFocused) GrabMouse();
             }
@@ -77,7 +77,7 @@ namespace AirFront.Lab
             if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();
             if (k != null && k.hKey.wasPressedThisFrame) help = !help;
             if (k != null && k.cKey.wasPressedThisFrame) showCompass = !showCompass;
-            if (probe != null) probe.Update(ref pilot, view, local, link, range);
+            if (probe != null) probe.Update(ref pilot, view, local, link, range, art[local],roots[local],setup.length);
             else if (Application.isFocused) PilotKeys.Read(ref pilot);
             else pilot.ReleaseAxes();
         }
@@ -109,6 +109,7 @@ namespace AirFront.Lab
                 art[i].Show(view[i]);
             }
             range.Follow(roots[local], probe == null);
+            pilot.sight = range.Camera.transform.forward;
             navigation.Draw(roots[local],art[local],view[local],showCompass && !range.Profile);
         }
 

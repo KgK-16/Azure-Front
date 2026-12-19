@@ -32,7 +32,8 @@ namespace AirFront.Flight
             body.linearVelocity = body.angularVelocity = Vector3.zero;
             state = new FlightState {
                 altitude = start.y, assist = true, run = run,
-                engineHp = Vector4.one * setup.engineHp
+                engineHp = Vector4.one * setup.engineHp,
+                mainGun = new Vector2(0,10), defenceGun = new Vector2(180,30)
             };
             elapsedTicks = 0; // обе пары на старте горизонтальны
         }
@@ -60,6 +61,14 @@ namespace AirFront.Flight
                 if (input.instructor != previous.instructor) state.assist = !state.assist;
             }
             previous = input;
+            // Камера смотрит через центр корабля. Дальнее пересечение находится в одном
+            // радиусе от центра по лучу камеры. Обе установки получают одну и ту же точку.
+            if (input.sight.sqrMagnitude > 0.9f && input.sight.sqrMagnitude < 1.1f)
+            {
+                var target = Quaternion.Inverse(body.rotation) * input.sight.normalized * GunMount.SightRadius(setup.length);
+                state.mainGun = GunMount.Main.Step(state.mainGun,target,dt);
+                state.defenceGun = GunMount.Defence.Step(state.defenceGun,target,dt);
+            }
             // Секундомер только наблюдает за движением. Скорость не задаётся по времени.
             if (!state.cruiseReached && (input.throttle > 0 || elapsedTicks > 0))
             {
