@@ -33,10 +33,10 @@ namespace AirFront.Combat
     {
         struct Shell
         {
-            public int owner, ticks;
-            public Round type;
-            public float drag;
             public Vector3 p,v;
+            public ushort ticks;
+            public byte owner;
+            public Round type;
         }
 
         readonly struct Part
@@ -54,7 +54,11 @@ namespace AirFront.Combat
         readonly Battery[] weapons = {new(),new()};
         readonly int[] runs = new int[2];
         readonly int[] repair = new int[6];
-        readonly RaycastHit[] hits = new RaycastHit[24];
+        RaycastHit[] hits = new RaycastHit[24];
+        readonly TargetGrid grid = new();
+        internal bool ForceAllCasts { get; set; }
+        internal int CastsThisStep { get; private set; }
+        internal static int ShellBytes => System.Runtime.InteropServices.Marshal.SizeOf<Shell>();
         readonly SpearFlight[] ships;
         readonly PhysicsScene scene;
         readonly Transform[,] engines=new Transform[2,4];
@@ -106,7 +110,7 @@ namespace AirFront.Combat
             Vector3 muzzle=ship.position+arm;
             Vector3 inherited=ship.velocity+Vector3.Cross(ship.angularVelocity,arm);
             var ammo=Ammunition.For(round);
-            shells.Add(new Shell {owner=id,type=round,p=muzzle,v=inherited+forward*ammo.speed,drag=ammo.drag});
+            shells.Add(new Shell {owner=(byte)id,type=round,p=muzzle,v=inherited+forward*ammo.speed});
             bursts.Add(new Trace {a=muzzle,b=forward,kind=3,size=barrel==2?0.36f:1});
         }
 
@@ -122,6 +126,14 @@ namespace AirFront.Combat
             frame.traces.Clear();
             for(int i=0;i<repair.Length;i++)
                 if(repair[i]>0 && --repair[i]==0) frame.hp[i]=Plates.MaxHp;
+            CastsThisStep=0;
+            if(shells.Count>0 && !ForceAllCasts)
+            {
+                grid.Clear();
+                foreach(var pair in parts)
+                    if(pair.Key.enabled && pair.Key.gameObject.activeInHierarchy)
+                        grid.Mark(pair.Key.bounds);
+            }
             for(int i=shells.Count-1;i>=0;i--)
             {
                 Shell s=shells[i];
@@ -145,18 +157,44 @@ namespace AirFront.Combat
             for(int i=0;i<2;i++) frame.guns[i]=weapons[i].status;
         }
 
+        int Sweep(Vector3 from,Vector3 halfSize,Vector3 direction,Quaternion rotation,float distance)
+        {
+            CastsThisStep++;
+            while(true)
+            {
+                int count=scene.BoxCast(from,halfSize,direction,hits,rotation,distance,~0,QueryTriggerInteraction.Collide);
+                if(count<hits.Length) return count;
+                // При переполнении Unity может вернуть произвольное подмножество поверхностей.
+                Array.Resize(ref hits,hits.Length*2);
+            }
+        }
+
         bool Travel(ref Shell s,Vector3 gravity)
         {
+            ref readonly Ammunition ammo=ref Ammunition.For(s.type);
             Vector3 from=s.p;
-            Ballistics.Move(ref s.p,ref s.v,Dt,gravity,s.drag);
+            Ballistics.Move(ref s.p,ref s.v,Dt,gravity,ammo.drag);
             Vector3 path=s.p-from;
+            bool objects=ForceAllCasts || grid.MayHit(from,path,ammo.radius);
+            if(!objects && from.y>ammo.radius && s.p.y>ammo.radius) return true;
             float distance=path.magnitude;
             if(distance<0.00001f) return true;
             Vector3 direction=path/distance;
-            bool water=s.p.y<=0;
-            float best=water ? Mathf.Max(0,-from.y/direction.y) : distance;
+            var up=Mathf.Abs(direction.y)>0.99999f ? Vector3.forward : Vector3.up;
+            Quaternion rotation=Quaternion.LookRotation(direction,up);
+            Vector3 half=ammo.halfSize;
+            float best=distance;
+            bool water=false;
+            if(from.y<=ammo.radius || s.p.y<=ammo.radius)
+            {
+                // Высота проекции повёрнутого объёма на мировую вертикаль.
+                Vector3 axis=Quaternion.Inverse(rotation)*Vector3.up;
+                float height=Mathf.Abs(axis.x)*half.x+Mathf.Abs(axis.y)*half.y+Mathf.Abs(axis.z)*half.z;
+                water=from.y<=height || s.p.y<=height;
+                if(water) best=from.y<=height?0:Mathf.Min(distance,(from.y-height)/-direction.y);
+            }
             int index=-1;
-            int n=scene.Raycast(from,direction,hits,best,~0,QueryTriggerInteraction.Collide);
+            int n=objects?Sweep(from,half,direction,rotation,best):0;
             for(int j=0;j<n;j++)
             {
                 if(hits[j].distance>best || !parts.TryGetValue(hits[j].collider,out var p) ||
@@ -165,10 +203,20 @@ namespace AirFront.Combat
                 best=hits[j].distance;
             }
             if(index<0 && !water) return true;
-            s.p=from+direction*best;
+
+            Vector3 center=from+direction*best;
+            Vector3 contact;
+            if(index<0) contact=new Vector3(center.x,0,center.z);
+            else
+            {
+                var h=hits[index];
+                // При начальном пересечении BoxCast может вернуть нулевую точку контакта.
+                contact=h.distance<=0 || Vector3.Dot(direction,h.normal)<-0.99999f
+                    ? h.collider.ClosestPoint(center) : h.point;
+            }
+            s.p=contact;
             bool small=s.type==Round.APDS20;
-            bursts.Add(new Trace {a=s.p,b=Vector3.up,kind=index<0?5:4,size=small?0.48f:1});
-            Ammunition ammo=Ammunition.For(s.type);
+            bursts.Add(new Trace {a=contact,b=Vector3.up,kind=index<0?5:4,size=small?0.48f:1});
             if(index<0)
             {
                 Blast(s,ammo,null);
@@ -180,8 +228,9 @@ namespace AirFront.Combat
             if(outcome!=Result.Ricochet) Blast(s,ammo,hit.collider);
             Apply(s.owner,target,ammo,outcome);
             if(outcome!=Result.Ricochet) return false;
-            s.p+=hit.normal*0.02f;
             s.v=Vector3.Reflect(s.v,hit.normal);
+            // Оставляем центр со стороны прилёта с зазором для поворота призмы.
+            s.p=center+hit.normal*0.006f;
             return true;
         }
 

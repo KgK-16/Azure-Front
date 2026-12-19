@@ -14,9 +14,9 @@ namespace AirFront.Editor
         }
 
         // Таблица независима от симуляции. Между шагами измеряем пересечение плоскости дальности.
-        static void CheckTrajectories()
+        static void CheckTrajectories(bool reference)
         {
-            string path=Path.Combine(Application.dataPath,"../Docs/Ballistics.csv");
+            string path=Path.Combine(Application.dataPath,reference?"../Docs/Ballistics-reference.csv":"../Docs/Ballistics.csv");
             string[] lines=File.ReadAllLines(path);
             Require(lines.Length==16,"15 trajectory samples");
             var seen=new System.Collections.Generic.HashSet<string>();
@@ -30,7 +30,8 @@ namespace AirFront.Editor
                 var ammo=Ammunition.For(round);
                 float distance=Value(1);
                 Require(seen.Add(cells[0]+"/"+cells[1]),"unique sample");
-                Vector3 p=Vector3.zero, v=Vector3.forward*ammo.speed;
+                float speed=reference?(round==Round.APDS20?1113:900):ammo.speed;
+                Vector3 p=Vector3.zero, v=Vector3.forward*speed;
                 float time=0;
                 for(int tick=0;p.z<distance && tick<1000;tick++)
                 {
@@ -43,7 +44,7 @@ namespace AirFront.Editor
                     v=Vector3.Lerp(previous,v,f);
                     break;
                 }
-                Debug.Log(System.FormattableString.Invariant($"[AF TRAJ] {cells[0]} {distance} {time:F4} {-p.y:F4} {v.magnitude:F4}"));
+                if(!reference) Debug.Log(System.FormattableString.Invariant($"[AF TRAJ] {cells[0]} {distance} {time:F4} {-p.y:F4} {v.magnitude:F4}"));
                 Require(Mathf.Abs(p.z-distance)<0.002f && Mathf.Abs(time-Value(2))<0.0051f &&
                     Mathf.Abs(-p.y-Value(3))<0.025f && Mathf.Abs(v.magnitude-Value(4))<0.55f,
                     "trajectory "+lines[i]);
@@ -53,9 +54,11 @@ namespace AirFront.Editor
         public static void Run(PhysicsScene scene,SpearSetup setup)
         {
             Require(Mathf.Abs(Time.fixedDeltaTime-FireRange.Dt)<1e-6f,"50 Hz");
-            CheckTrajectories();
+            CheckTrajectories(true);
+            CheckTrajectories(false);
+            PrismChecks.Run(scene,setup);
             var rounds=new[]{Round.AP203,Round.HE203,Round.APDS20,Round.ReferenceAP120};
-            int[] damage={300,500,5,80}, grade={4,2,1,3}, speed={900,900,1113,0};
+            int[] damage={300,500,5,80}, grade={4,2,1,3}, speed={800,800,1000,0};
             for(int i=0;i<rounds.Length;i++)
             {
                 var ammo=Ammunition.For(rounds[i]);

@@ -266,7 +266,7 @@ namespace AirFront.Lab
                 range.SetOrbit(115,9,306);
                 stage++;
             }
-            else if(stage==25 && t>32.53f)
+            else if(stage==25 && t>32.64f)
             {
                 Capture("pair");
                 Debug.Log($"[AF PROBE] blast {held.mainGun} plates 1 and 2 HP {combat.hp[1]} {combat.hp[2]}");
