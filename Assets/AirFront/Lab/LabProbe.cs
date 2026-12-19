@@ -10,6 +10,8 @@ namespace AirFront.Lab
     public sealed class LabProbe
     {
         readonly Keyboard keyboard;
+        readonly Mouse mouse;
+        FlightState held;
         readonly string shots = System.IO.Path.Combine(Application.temporaryCachePath, "LabProbe");
         float start = -1;
         float resetSeen = -1;
@@ -24,6 +26,8 @@ namespace AirFront.Lab
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             keyboard = InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keyboard);
+            mouse = InputSystem.AddDevice<Mouse>();
+            InputSystem.EnableDevice(mouse);
             Debug.Log($"[AF PROBE] {Screen.width} x {Screen.height}, keyboard {keyboard.enabled}");
         }
 
@@ -64,7 +68,7 @@ namespace AirFront.Lab
                 return;
             }
 
-            PilotKeys.Read(ref input, keyboard);
+            PilotKeys.Read(ref input, keyboard, mouse);
             if (local == 1) input.sight = new Vector3(0.8f,0.6f,0);
             if (stage == 0 && t > 0.3f)
             {
@@ -78,6 +82,7 @@ namespace AirFront.Lab
             }
             else if (stage == 1 && t > 2.8f)
             {
+                if(local == 1) InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right));
                 if (range != null)
                 {
                     float drift = Vector3.Angle(initialView, range.Camera.transform.forward);
@@ -91,6 +96,7 @@ namespace AirFront.Lab
             }
             else if (stage == 2 && t > 3.3f)
             {
+                if(local == 1) held = view[local];
                 if (range != null) Capture("profile");
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 stage++;
@@ -104,6 +110,8 @@ namespace AirFront.Lab
                 {
                     Debug.Log($"[AF PROBE] replicated mounts {s.mainGun} {s.defenceGun}");
                     passed &= s.mainGun.x>15 && s.defenceGun.x<130;
+                    passed &= input.freeLook && held.mainGun==s.mainGun && held.defenceGun==s.defenceGun;
+                    InputSystem.QueueStateEvent(mouse,new MouseState());
                 }
                 Debug.Log($"[AF PROBE] speed {s.velocity.z:F2} m/s, HP {s.engineHp}");
                 stage++;
@@ -144,6 +152,38 @@ namespace AirFront.Lab
             else if (stage == 8 && t > 12.35f)
             {
                 Capture("tracking");
+                InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right));
+                stage++;
+            }
+            else if (stage == 9 && t > 12.65f)
+            {
+                held=view[local];
+                passed &= input.freeLook;
+                range.SetOrbit(118,-90,336);
+                stage++;
+            }
+            else if (stage == 10 && t > 13.25f)
+            {
+                Capture("under");
+                passed &= range.Camera.transform.forward.y>0.999f;
+                range.SetOrbit(118,90,336);
+                stage++;
+            }
+            else if (stage == 11 && t > 13.85f)
+            {
+                Capture("over");
+                var s=view[local];
+                bool fixedGuns = held.mainGun==s.mainGun && held.defenceGun==s.defenceGun;
+                Debug.Log($"[AF PROBE] free look at both poles, mounts held {fixedGuns}");
+                passed &= fixedGuns && range.Camera.transform.forward.y< -0.999f;
+                range.SetOrbit(237,-24,248);
+                InputSystem.QueueStateEvent(mouse,new MouseState());
+                stage++;
+            }
+            else if (stage == 12 && t > 14.5f)
+            {
+                var s=view[local];
+                passed &= !input.freeLook && held.mainGun!=s.mainGun && held.defenceGun!=s.defenceGun;
                 Finish(passed);
             }
         }

@@ -7,8 +7,9 @@ namespace AirFront.Lab
     {
         static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
 
-        public static void Read(ref PilotCommand input, Keyboard keyboard = null)
+        public static void Read(ref PilotCommand input, Keyboard keyboard = null, Mouse mouse = null)
         {
+            input.freeLook = (mouse ?? Mouse.current)?.rightButton.isPressed == true;
             var k = keyboard ?? Keyboard.current;
             if (k == null) { input.ReleaseAxes(); return; }
             input.throttle = Axis(k.wKey.isPressed, k.sKey.isPressed);

@@ -8,6 +8,7 @@ namespace AirFront.Lab
     public sealed class TestRange
     {
         readonly Camera cam;
+        readonly Renderer sea;
         public Camera Camera => cam;
         float azimuth = 125, elevation = 15, distance = 336;
         public bool Profile;
@@ -36,7 +37,8 @@ namespace AirFront.Lab
             sun.transform.rotation = Quaternion.Euler(38,-52,0);
             sun.shadows = LightShadows.Soft;
             var water = art.Part(null, "Sea", Vector3.down, new Vector3(80000,2,80000), "38788C");
-            water.GetComponent<Renderer>().sharedMaterial = new Material(Resources.Load<Shader>("AirFrontSea"));
+            sea = water.GetComponent<Renderer>();
+            sea.sharedMaterial = new Material(Resources.Load<Shader>("AirFrontSea"));
             var rng = new System.Random(75);
             for (int j = -2; j < 20; j++)
             {
@@ -65,11 +67,12 @@ namespace AirFront.Lab
         }
 
         // Мировая орбита: угол не зависит от ориентации корабля.
-        public static Vector3 Orbit(ref float yaw, ref float pitch, Vector2 delta)
+        public static Quaternion Orbit(ref float yaw, ref float pitch, Vector2 delta)
         {
             yaw = Mathf.Repeat(yaw + delta.x * 0.18f, 360f);
-            pitch = Mathf.Clamp(pitch - delta.y * 0.16f, -87, 87);
-            return Quaternion.Euler(-pitch, yaw, 0) * Vector3.forward;
+            pitch = Mathf.Repeat(pitch - delta.y * 0.16f, 360f);
+            // Сохраняем локальный верх камеры при проходе через зенит и надир.
+            return Quaternion.Euler(pitch, yaw + 180f, 0);
         }
 
         internal void SetOrbit(float bearing,float height,float zoom)
@@ -87,17 +90,13 @@ namespace AirFront.Lab
             if (mouse != null) distance = Mathf.Clamp(distance * Mathf.Exp(-mouse.scroll.y.ReadValue() * 0.00082f), 95, 560);
             cam.orthographic = Profile;
             cam.orthographicSize = 64 / cam.aspect;
-            var offset = Profile
-                ? Quaternion.Euler(0,root.eulerAngles.y,0) * Vector3.right
+            var rotation = Profile
+                ? Quaternion.Euler(0,root.eulerAngles.y - 90,0)
                 : Orbit(ref azimuth, ref elevation, delta);
-            if (root.position.y + offset.y*distance < 2)
-            {
-                elevation = Mathf.Asin(Mathf.Clamp((2-root.position.y)/distance,-1,1))*Mathf.Rad2Deg;
-                offset = Orbit(ref azimuth, ref elevation, Vector2.zero);
-            }
-            var eye = root.position + offset * distance;
-            cam.transform.position = eye;
-            cam.transform.LookAt(root.position, Vector3.up);
+            var eye = root.position - rotation * Vector3.forward * distance;
+            cam.transform.SetPositionAndRotation(eye, rotation);
+            // Обратная сторона водной поверхности не должна закрывать корабль снизу.
+            sea.enabled = eye.y > 0;
         }
     }
 }

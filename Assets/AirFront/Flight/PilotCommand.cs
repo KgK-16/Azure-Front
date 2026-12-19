@@ -10,6 +10,7 @@ namespace AirFront.Flight
         public int tilt, swivel; // ручная проверка подвески
         public int reset, instructor, failures; // маска отказов с последнего сброса
         public UnityEngine.Vector3 sight; // мировой луч из центра кадра
+        public bool freeLook;
 
         public void ReleaseAxes() => throttle = yaw = climb = roll = tilt = swivel = 0;
     }

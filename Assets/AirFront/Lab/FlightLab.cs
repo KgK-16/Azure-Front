@@ -79,7 +79,7 @@ namespace AirFront.Lab
             if (k != null && k.cKey.wasPressedThisFrame) showCompass = !showCompass;
             if (probe != null) probe.Update(ref pilot, view, local, link, range, art[local],roots[local],setup.length);
             else if (Application.isFocused) PilotKeys.Read(ref pilot);
-            else pilot.ReleaseAxes();
+            else { pilot.ReleaseAxes(); pilot.freeLook = false; }
         }
 
         void FixedUpdate()
@@ -118,7 +118,7 @@ namespace AirFront.Lab
             if (hud == null) return;
             string mode = link == null ? "ЛОКАЛЬНЫЙ ПОЛЁТ" :
                 (local == 1 ? "КЛИЕНТ" : "ХОСТ") + (link.Connected ? "   /   2 ПИЛОТА" : "   /   ОЖИДАНИЕ");
-            if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup);
+            if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup, pilot.freeLook);
         }
 
         void GrabMouse()

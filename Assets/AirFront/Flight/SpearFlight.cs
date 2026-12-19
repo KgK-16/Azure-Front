@@ -63,7 +63,8 @@ namespace AirFront.Flight
             previous = input;
             // Камера смотрит через центр корабля. Дальнее пересечение находится в одном
             // радиусе от центра по лучу камеры. Обе установки получают одну и ту же точку.
-            if (input.sight.sqrMagnitude > 0.9f && input.sight.sqrMagnitude < 1.1f)
+            // При свободном обзоре удерживаем именно углы приводов в системе корпуса.
+            if (!input.freeLook && input.sight.sqrMagnitude > 0.9f && input.sight.sqrMagnitude < 1.1f)
             {
                 var target = Quaternion.Inverse(body.rotation) * input.sight.normalized * GunMount.SightRadius(setup.length);
                 state.mainGun = GunMount.Main.Step(state.mainGun,target,dt);

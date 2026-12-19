@@ -63,7 +63,19 @@ namespace AirFront.Editor
                 CheckMount(GunMount.Defence,60,80,90);
                 float yaw = 125, pitch = 20;
                 var eye = TestRange.Orbit(ref yaw, ref pitch, Vector2.zero);
-                Check(TestRange.Orbit(ref yaw, ref pitch, Vector2.up*10).y < eye.y, "inverted orbit");
+                var raised = TestRange.Orbit(ref yaw, ref pitch, Vector2.up*10);
+                Check((raised*Vector3.forward).y > (eye*Vector3.forward).y, "inverted orbit");
+                pitch=0;
+                var start = TestRange.Orbit(ref yaw,ref pitch,Vector2.zero);
+                var last = start;
+                for(int i=1;i<=360;i++)
+                {
+                    var q = TestRange.Orbit(ref yaw,ref pitch,Vector2.down*6.25f);
+                    if (Quaternion.Angle(last,q)>1.01f) throw new System.Exception("Orbit flip at "+i);
+                    if(i==90 || i==270) Check(Vector3.Dot(q*Vector3.forward,i==90?Vector3.down:Vector3.up)>0.99999f,"pole "+i);
+                    last=q;
+                }
+                Check(Quaternion.Angle(last,start)<0.05f,"continuous 360 degree orbit");
                 Check(Vector3.Distance(NavigationSphere.Bearing(90),Vector3.right)<0.001f, "east = 090");
                 Vector3 marker = NavigationSphere.Surface(Vector3.zero, 63, new Vector3(3,4,0));
                 Check(Mathf.Abs(marker.magnitude-63)<0.001f && marker.y>50, "3D velocity on sphere");
@@ -89,6 +101,23 @@ namespace AirFront.Editor
                 var hover = Tick(300);
                 Check(hover.tilt == Vector4.zero && hover.swivel == Vector4.zero, "horizontal start");
                 Check(Mathf.Abs(hover.position.y - setup.initialAltitude) < 0.05f, $"hover {hover.position.y:F3} m");
+                cmd.sight=Vector3.right;
+                var locked=Tick(15);
+                cmd.freeLook=true;
+                cmd.yaw=1;
+                cmd.sight=Vector3.left;
+                var watched=Tick(125);
+                Check(watched.mainGun==locked.mainGun && watched.defenceGun==locked.defenceGun &&
+                      Quaternion.Angle(watched.rotation,locked.rotation)>0.1f,"hold both mounts during turn");
+                cmd.freeLook=false;
+                var resumed=Tick(1);
+                Check(resumed.mainGun!=locked.mainGun && resumed.defenceGun!=locked.defenceGun &&
+                      Mathf.Abs(Mathf.DeltaAngle(resumed.mainGun.x,locked.mainGun.x))<0.401f &&
+                      Mathf.Abs(Mathf.DeltaAngle(resumed.defenceGun.x,locked.defenceGun.x))<1.201f,"release at drive rates");
+                cmd = new PilotCommand {reset=-1};
+                Tick(2);
+                cmd=default;
+                Tick(1);
                 cmd.throttle = 1;
                 var before = Tick(1999);
                 var cruise = Tick(1);
