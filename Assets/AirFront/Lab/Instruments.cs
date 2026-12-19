@@ -47,7 +47,10 @@ namespace AirFront.Lab
             Label(x+20,215,"ЛКМ  Огонь     F  ГК / ПВО     B  ББ / ОФ",13,Dim,true);
             if(gun.reportTicks<=0) return;
             Rect(x,256,284,70,Ink);
-            string target=gun.target<6?"ЩИТ "+gun.target:gun.target==6?"КОРПУС":"ТУРБИНА "+(gun.target-6);
+            string target=gun.target switch {
+                <6 => "ЩИТ "+gun.target, 6 => "КОРПУС", 11 => "РАКЕТА", 12 => "БОМБА",
+                _ => "ТУРБИНА "+(gun.target-6)
+            };
             Label(x+20,264,$"{target}    /    БРОНЯ {gun.armour}",14,Dim,true);
             bool hit=gun.result==Result.Penetrated;
             string result=hit?$"−{gun.damage} HP":gun.result==Result.Ricochet?"Рикошет":"Непробитие";

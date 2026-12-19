@@ -11,22 +11,22 @@ namespace AirFront.Combat
         // Сопротивление сохранено по исходным замерам Docs/Ballistics-reference.csv.
         const float Drag203=0.00004538f, Drag20=0.00032466f;
         public readonly float speed, drag, blastRadius;
-        public readonly Vector3 halfSize;
-        public readonly float radius;
-        Ammunition(int damage,int penetration,float speed,float drag,float width,float length,float blastRadius=0)
+        public readonly ushort lifeTicks;
+        Ammunition(int damage,int penetration,float speed,float drag,ushort lifeTicks,float blastRadius=0)
         {
             this.damage=damage; this.penetration=penetration; this.speed=speed;
             this.drag=drag; this.blastRadius=blastRadius;
-            halfSize=new Vector3(width,width,length)*0.5f;
-            radius=halfSize.magnitude;
+            this.lifeTicks=lifeTicks;
         }
 
-        // В порядке Round. Размеры в метрах. У APDS моделируется сердечник после отделения поддона.
+        // Один раз рассчитано по длине горизонтальной эталонной траектории до 40 и 3 км.
+        // Проверка в SegmentChecks. В бою сравниваем только возраст с лимитом.
+        const ushort Life203=4304, Life20=254;
         static readonly Ammunition[] Profiles = {
-            new(300,4,800,Drag203,0.203f,0.914f),
-            new(500,2,800,Drag203,0.203f,0.878f,18),
-            new(5,1,1000,Drag20,0.01275f,0.065f),
-            new(80,3,0,0,0,0) // только эталон сравнения урона
+            new(300,4,800,Drag203,Life203),
+            new(500,2,800,Drag203,Life203,18),
+            new(5,1,1000,Drag20,Life20),
+            new(80,3,0,0,0) // только эталон сравнения урона
         };
 
         public static ref readonly Ammunition For(Round round) => ref Profiles[(int)round];

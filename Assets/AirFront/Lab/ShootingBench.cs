@@ -53,49 +53,52 @@ namespace AirFront.Lab
             }
 
             // Дождаться выхода на постоянное число пуль до замера.
-            int warm=altitude==210?650:2200;
+            const int warm=300;
             for(int i=0;i<warm;i++) Tick();
             int active=0;
             foreach(var group in groups) active+=group.ActiveShellCount;
+            int expected=count*(Ammunition.For(Round.APDS20).lifeTicks-1);
+            if(active!=expected) throw new Exception($"Lifetime cap {active} != {expected}");
             const int samples=300;
-            var durations=new double[samples];
+            var durations=new double[3,samples];
+            var casts=new int[3];
             var timer=new Watch();
             GC.Collect();
-            for(int i=0;i<samples;i++)
+            // Три серии по 100 шагов с чередованием очерёдности режимов.
+            for(int series=0;series<3;series++)
+            for(int order=0;order<3;order++)
             {
-                timer.Restart();
-                Tick();
-                timer.Stop();
-                durations[i]=timer.ElapsedTicks*1000d/Watch.Frequency;
-            }
-            int after=0;
-            foreach(var group in groups) after+=group.ActiveShellCount;
-            if(active!=after || active==0) throw new Exception($"Unsteady load {active} -> {after}");
-            Array.Sort(durations);
-            int casts=0;
-            foreach(var group in groups) casts+=group.CastsThisStep;
-            Debug.Log($"[AF BENCH] guns={count} h={altitude} active={active} casts={casts} median={durations[150]:F4}ms p95={durations[284]:F4}ms");
-            if(count==20)
-            {
-                foreach(var group in groups) group.ForceAllCasts=true;
-                for(int i=0;i<samples;i++)
+                int mode=(order+series)%3;
+                foreach(var group in groups) group.Search=(ContactSearch)mode;
+                for(int i=0;i<10;i++) Tick();
+                for(int i=0;i<100;i++)
                 {
                     timer.Restart();
                     Tick();
                     timer.Stop();
-                    durations[i]=timer.ElapsedTicks*1000d/Watch.Frequency;
+                    durations[mode,series*100+i]=timer.ElapsedTicks*1000d/Watch.Frequency;
                 }
-                Array.Sort(durations);
-                int all=0;
-                foreach(var group in groups) all+=group.ActiveShellCount;
-                if(all!=active) throw new Exception("Grid and direct sweeps disagree");
-                Debug.Log($"[AF BENCH] direct h={altitude} active={all} median={durations[150]:F4}ms p95={durations[284]:F4}ms");
+                int after=0;
+                casts[mode]=0;
+                foreach(var group in groups)
+                {
+                    after+=group.ActiveShellCount;
+                    casts[mode]+=group.CastsThisStep;
+                }
+                if(after!=active) throw new Exception($"Unsteady load {active} -> {after}");
+            }
+            var sorted=new double[samples];
+            for(int mode=0;mode<3;mode++)
+            {
+                for(int i=0;i<samples;i++) sorted[i]=durations[mode,i];
+                Array.Sort(sorted);
+                Debug.Log($"[AF BENCH] {(ContactSearch)mode} guns={count} h={altitude} active={active} rays={casts[mode]} median={sorted[150]:F4}ms p95={sorted[284]:F4}ms");
             }
             targets.SetActive(false);
             UnityEngine.Object.Destroy(targets);
             if(count>2) return;
 
-            var snapshot=new LocalLink.Snapshot{tick=warm+samples,host=shooters[0],guest=shooters[count-1],combat=groups[0].frame};
+            var snapshot=new LocalLink.Snapshot{tick=warm+990,host=shooters[0],guest=shooters[count-1],combat=groups[0].frame};
             LocalLink.Encode(snapshot);
             timer.Restart();
             int size=0;

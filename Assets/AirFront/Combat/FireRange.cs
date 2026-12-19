@@ -5,9 +5,21 @@ using UnityEngine;
 
 namespace AirFront.Combat
 {
+    public enum ContactSearch { Grid, Direct, Nearby }
+    public enum OrdnanceKind { Missile, Bomb }
+
+    // Движение объёмной цели задаёт её собственная система. Здесь нужны только коллайдер и HP.
+    public sealed class OrdnanceTarget
+    {
+        public readonly OrdnanceKind kind;
+        public int Hp { get; internal set; }
+        internal OrdnanceTarget(OrdnanceKind kind,int hp) { this.kind=kind; Hp=hp; }
+    }
+
     [Serializable]
     public struct Trace
     {
+        public const int Ricochet=7;
         public Vector3 a,b;
         public int kind; // 0 ББ, 1 ОФ, 2 ПВО, 3 вспышка, 4 попадание, 5 вода, 6 взрыв
         public float size;
@@ -42,8 +54,9 @@ namespace AirFront.Combat
         readonly struct Part
         {
             public readonly int ship, engine, armour;
-            public Part(int ship,int engine,int armour)
-            { this.ship=ship; this.engine=engine; this.armour=armour; }
+            public readonly OrdnanceTarget ordnance;
+            public Part(int ship,int engine,int armour,OrdnanceTarget ordnance=null)
+            { this.ship=ship; this.engine=engine; this.armour=armour; this.ordnance=ordnance; }
         }
 
         public readonly CombatFrame frame = new();
@@ -56,7 +69,8 @@ namespace AirFront.Combat
         readonly int[] repair = new int[6];
         RaycastHit[] hits = new RaycastHit[24];
         readonly TargetGrid grid = new();
-        internal bool ForceAllCasts { get; set; }
+        readonly Collider[] nearby=new Collider[1];
+        public ContactSearch Search { get; set; }=ContactSearch.Grid;
         internal int CastsThisStep { get; private set; }
         internal static int ShellBytes => System.Runtime.InteropServices.Marshal.SizeOf<Shell>();
         readonly SpearFlight[] ships;
@@ -72,6 +86,21 @@ namespace AirFront.Combat
         }
 
         public void BindPlate(int id, Collider shape) => parts.Add(shape,new Part(-1,-1,id));
+
+        public OrdnanceTarget BindOrdnance(Collider shape,OrdnanceKind kind,int hp,int armour=0)
+        {
+            if(hp<=0) throw new ArgumentOutOfRangeException(nameof(hp));
+            var target=new OrdnanceTarget(kind,hp);
+            parts.Add(shape,new Part(-1,-1,armour,target));
+            return target;
+        }
+
+        public void UnbindOrdnance(Collider shape)
+        {
+            if(parts.TryGetValue(shape,out var part) && part.ordnance!=null) parts.Remove(shape);
+        }
+
+        bool Inactive(Part p) => p.ordnance!=null ? p.ordnance.Hp<=0 : p.ship<0 && frame.hp[p.armour]==0;
 
         public void BindShip(int id, Transform root)
         {
@@ -127,23 +156,24 @@ namespace AirFront.Combat
             for(int i=0;i<repair.Length;i++)
                 if(repair[i]>0 && --repair[i]==0) frame.hp[i]=Plates.MaxHp;
             CastsThisStep=0;
-            if(shells.Count>0 && !ForceAllCasts)
+            if(shells.Count>0 && Search==ContactSearch.Grid)
             {
                 grid.Clear();
                 foreach(var pair in parts)
-                    if(pair.Key.enabled && pair.Key.gameObject.activeInHierarchy)
+                    if(!Inactive(pair.Value) && pair.Key.enabled && pair.Key.gameObject.activeInHierarchy)
                         grid.Mark(pair.Key.bounds);
             }
             for(int i=shells.Count-1;i>=0;i--)
             {
                 Shell s=shells[i];
                 Vector3 start=s.p;
-                bool alive=Travel(ref s,gravity);
+                ref readonly Ammunition ammo=ref Ammunition.For(s.type);
+                bool alive=Travel(ref s,gravity,in ammo);
                 s.ticks++;
                 // Ограничена передача визуальных следов. Физика продолжается за их пределами.
                 if(s.ticks<=80 || s.type!=Round.APDS20)
                     frame.traces.Add(new Trace {a=start,b=s.p,kind=(int)s.type,size=1});
-                if(!alive || s.ticks>=12000 || Mathf.Max(Mathf.Abs(s.p.x),Mathf.Abs(s.p.z))>37500)
+                if(!alive || s.ticks>=ammo.lifeTicks)
                     RemoveShell(i);
                 else shells[i]=s;
             }
@@ -151,72 +181,68 @@ namespace AirFront.Combat
             {
                 var fx=bursts[i];
                 frame.traces.Add(fx);
-                fx.size-=fx.kind==3?0.18f:0.105f;
+                if(fx.kind==Trace.Ricochet)
+                {
+                    // Только визуальный след на 0,4 с. Нет проверок столкновений и повторного урона.
+                    Vector3 stride=fx.b-fx.a;
+                    fx.a=fx.b;
+                    fx.b+=stride;
+                    fx.size-=0.05f;
+                }
+                else fx.size-=fx.kind==3?0.18f:0.105f;
                 if(fx.size<=0) bursts.RemoveAt(i); else bursts[i]=fx;
             }
             for(int i=0;i<2;i++) frame.guns[i]=weapons[i].status;
         }
 
-        int Sweep(Vector3 from,Vector3 halfSize,Vector3 direction,Quaternion rotation,float distance)
+        int Cast(Vector3 from,Vector3 direction,float distance)
         {
             CastsThisStep++;
             while(true)
             {
-                int count=scene.BoxCast(from,halfSize,direction,hits,rotation,distance,~0,QueryTriggerInteraction.Collide);
+                int count=scene.Raycast(from,direction,hits,distance,~0,QueryTriggerInteraction.Collide);
                 if(count<hits.Length) return count;
                 // При переполнении Unity может вернуть произвольное подмножество поверхностей.
                 Array.Resize(ref hits,hits.Length*2);
             }
         }
 
-        bool Travel(ref Shell s,Vector3 gravity)
+        bool MayHit(Vector3 from,Vector3 path)
         {
-            ref readonly Ammunition ammo=ref Ammunition.For(s.type);
+            if(Search==ContactSearch.Grid) return grid.MayHit(from,path);
+            if(Search==ContactSearch.Direct) return true;
+            // Запрос соседей охватывает весь отрезок, включая оба конца.
+            return scene.OverlapSphere(from+path*0.5f,path.magnitude*0.5f+0.001f,
+                nearby,~0,QueryTriggerInteraction.Collide)>0;
+        }
+
+        bool Travel(ref Shell s,Vector3 gravity,in Ammunition ammo)
+        {
             Vector3 from=s.p;
             Ballistics.Move(ref s.p,ref s.v,Dt,gravity,ammo.drag);
             Vector3 path=s.p-from;
-            bool objects=ForceAllCasts || grid.MayHit(from,path,ammo.radius);
-            if(!objects && from.y>ammo.radius && s.p.y>ammo.radius) return true;
+            bool objects=MayHit(from,path);
+            bool water=s.p.y<=0 || from.y<=0;
+            if(!objects && !water) return true;
             float distance=path.magnitude;
-            if(distance<0.00001f) return true;
+            if(distance<0.00001f) return !water;
             Vector3 direction=path/distance;
-            var up=Mathf.Abs(direction.y)>0.99999f ? Vector3.forward : Vector3.up;
-            Quaternion rotation=Quaternion.LookRotation(direction,up);
-            Vector3 half=ammo.halfSize;
-            float best=distance;
-            bool water=false;
-            if(from.y<=ammo.radius || s.p.y<=ammo.radius)
-            {
-                // Высота проекции повёрнутого объёма на мировую вертикаль.
-                Vector3 axis=Quaternion.Inverse(rotation)*Vector3.up;
-                float height=Mathf.Abs(axis.x)*half.x+Mathf.Abs(axis.y)*half.y+Mathf.Abs(axis.z)*half.z;
-                water=from.y<=height || s.p.y<=height;
-                if(water) best=from.y<=height?0:Mathf.Min(distance,(from.y-height)/-direction.y);
-            }
+            float best=water?(from.y<=0?0:Mathf.Min(distance,from.y/-direction.y)):distance;
             int index=-1;
-            int n=objects?Sweep(from,half,direction,rotation,best):0;
+            int n=objects && best>0?Cast(from,direction,best):0;
             for(int j=0;j<n;j++)
             {
                 if(hits[j].distance>best || !parts.TryGetValue(hits[j].collider,out var p) ||
-                   (p.ship==s.owner && s.ticks<4) || (p.ship<0 && frame.hp[p.armour]==0)) continue;
+                   (p.ship==s.owner && s.ticks<4) || Inactive(p)) continue;
                 index=j;
                 best=hits[j].distance;
             }
             if(index<0 && !water) return true;
 
-            Vector3 center=from+direction*best;
-            Vector3 contact;
-            if(index<0) contact=new Vector3(center.x,0,center.z);
-            else
-            {
-                var h=hits[index];
-                // При начальном пересечении BoxCast может вернуть нулевую точку контакта.
-                contact=h.distance<=0 || Vector3.Dot(direction,h.normal)<-0.99999f
-                    ? h.collider.ClosestPoint(center) : h.point;
-            }
-            s.p=contact;
+            s.p=index<0?from+direction*best:hits[index].point;
+            if(index<0) s.p.y=0;
             bool small=s.type==Round.APDS20;
-            bursts.Add(new Trace {a=contact,b=Vector3.up,kind=index<0?5:4,size=small?0.48f:1});
+            bursts.Add(new Trace {a=s.p,b=Vector3.up,kind=index<0?5:4,size=small?0.48f:1});
             if(index<0)
             {
                 Blast(s,ammo,null);
@@ -225,13 +251,14 @@ namespace AirFront.Combat
             var hit=hits[index];
             Part target=parts[hit.collider];
             var outcome=ammo.Resolve(target.armour,s.v,hit.normal);
-            if(outcome!=Result.Ricochet) Blast(s,ammo,hit.collider);
+            if(outcome==Result.Ricochet)
+            {
+                Vector3 reflected=Vector3.Reflect(s.v,hit.normal)*Dt;
+                bursts.Add(new Trace {a=s.p,b=s.p+reflected,kind=Trace.Ricochet,size=1});
+            }
+            else Blast(s,ammo,hit.collider);
             Apply(s.owner,target,ammo,outcome);
-            if(outcome!=Result.Ricochet) return false;
-            s.v=Vector3.Reflect(s.v,hit.normal);
-            // Оставляем центр со стороны прилёта с зазором для поворота призмы.
-            s.p=center+hit.normal*0.006f;
-            return true;
+            return false;
         }
 
         void Blast(Shell shell,Ammunition ammo,Collider direct)
@@ -242,7 +269,7 @@ namespace AirFront.Combat
             foreach(var pair in parts)
             {
                 Part part=pair.Value;
-                if(pair.Key==direct || (part.ship<0 && frame.hp[part.armour]==0)) continue;
+                if(pair.Key==direct || Inactive(part) || !pair.Key.enabled || !pair.Key.gameObject.activeInHierarchy) continue;
                 Vector3 delta=pair.Key.ClosestPoint(shell.p)-shell.p;
                 if(delta.sqrMagnitude<=ammo.blastRadius*ammo.blastRadius)
                     Apply(shell.owner,part,ammo,ammo.penetration>=part.armour?Result.Penetrated:Result.Blocked);
@@ -253,14 +280,17 @@ namespace AirFront.Combat
         {
             int damage=outcome==Result.Penetrated?ammo.damage:0;
             int remaining;
-            if(target.ship<0)
+            if(target.ordnance!=null)
+                remaining=target.ordnance.Hp=Mathf.Max(0,target.ordnance.Hp-damage);
+            else if(target.ship<0)
             {
                 int plate=target.armour;
                 remaining=frame.hp[plate]=Mathf.Max(0,frame.hp[plate]-damage);
                 if(remaining==0) repair[plate]=250;
             }
             else remaining=ships[target.ship].Hit(damage,target.engine);
-            int targetId=target.ship<0?target.armour:target.engine<0?6:7+target.engine;
+            int targetId=target.ordnance!=null ? (target.ordnance.kind==OrdnanceKind.Missile?11:12)
+                : target.ship<0?target.armour:target.engine<0?6:7+target.engine;
             weapons[owner].Report(outcome,targetId,target.armour,damage,remaining);
         }
     }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AirFront.Combat
 {
-    // Консервативная сетка. Совпадение хешей разных ячеек добавляет лишний BoxCast,
+    // Консервативная сетка. Совпадение хешей разных ячеек добавляет лишний Raycast,
     // но никогда не исключает занятую ячейку. На снаряд ничего не выделяется.
     sealed class TargetGrid
     {
@@ -41,11 +41,10 @@ namespace AirFront.Combat
                 marks[Index(x,y,z)]=epoch;
         }
 
-        public bool MayHit(Vector3 start,Vector3 path,float radius)
+        public bool MayHit(Vector3 start,Vector3 path)
         {
-            // Если призма может выйти за запас за один шаг, проверяем без отсечения.
-            float safe=Margin-radius;
-            if(safe<=0 || path.sqrMagnitude>=safe*safe) return true;
+            // Если отрезок длиннее запаса, проверяем без отсечения.
+            if(path.sqrMagnitude>=Margin*Margin) return true;
             if(start.y<min.y || start.y>max.y || start.x<min.x || start.x>max.x ||
                start.z<min.z || start.z>max.z) return false;
             return marks[Index(Cell(start.x),Cell(start.y),Cell(start.z))]==epoch;

@@ -56,7 +56,7 @@ namespace AirFront.Editor
             Require(Mathf.Abs(Time.fixedDeltaTime-FireRange.Dt)<1e-6f,"50 Hz");
             CheckTrajectories(true);
             CheckTrajectories(false);
-            PrismChecks.Run(scene,setup);
+            SegmentChecks.Run(scene,setup);
             var rounds=new[]{Round.AP203,Round.HE203,Round.APDS20,Round.ReferenceAP120};
             int[] damage={300,500,5,80}, grade={4,2,1,3}, speed={800,800,1000,0};
             for(int i=0;i<rounds.Length;i++)

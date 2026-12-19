@@ -114,13 +114,14 @@ namespace AirFront.Lab
                 Vector3 p=fx.a;
                 float size=fx.size;
                 Color orange=new(1,0.21f,0.012f,1);
-                if(fx.kind<=2)
+                if(fx.kind<=2 || fx.kind==Trace.Ricochet)
                 {
+                    orange.a=size;
                     float width=Mathf.Max(0.24f,Vector3.Distance(p,eye.position)*0.00155f);
                     Vector3 path=fx.b-p;
                     Vector3 side=Vector3.Cross(eye.forward,path).normalized;
                     Glow(p+path*0.5f,path*0.59f,side*width,orange);
-                    Glow(fx.b,right*width*1.6f,up*width*1.6f,new Color(1,0.66f,0.13f));
+                    Glow(fx.b,right*width*1.6f,up*width*1.6f,new Color(1,0.66f,0.13f,size));
                     continue;
                 }
                 if(fx.kind==3) p+=fx.b*4*size;
