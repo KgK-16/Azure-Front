@@ -24,7 +24,7 @@ MonoBehaviour:
   initialAltitude: 210
   rightAft: {x: 13.5, y: -1, z: -22.5}
   rightMid: {x: 12.9, y: -6, z: -0.5}
-  pivotRate: 1.5
+  pivotRate: 2
   hullClearance: 8.8
   chamberArm: 34
   throttleRate: 0.3

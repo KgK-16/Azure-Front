@@ -8,7 +8,8 @@ namespace AirFront.Lab
     public sealed class TestRange
     {
         readonly Camera cam;
-        float azimuth = 125, elevation = 13, distance = 152;
+        public Camera Camera => cam;
+        float azimuth = 125, elevation = 15, distance = 336;
         public bool Profile;
 
         public TestRange(Shapes art)
@@ -23,7 +24,7 @@ namespace AirFront.Lab
             RenderSettings.fog = true;
             RenderSettings.fogColor = cam.backgroundColor;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.00041f;
+            RenderSettings.fogDensity = 0.00025f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.65f,0.77f,0.90f);
             RenderSettings.ambientEquatorColor = new Color(0.48f,0.55f,0.64f);
@@ -63,23 +64,32 @@ namespace AirFront.Lab
             }
         }
 
-        public void Follow(Transform root)
+        // Мировая орбита: угол не зависит от ориентации корабля.
+        public static Vector3 Orbit(ref float yaw, ref float pitch, Vector2 delta)
         {
-            var mouse = Mouse.current;
-            if (Keyboard.current?.vKey.wasPressedThisFrame == true) Profile = !Profile;
-            if (mouse != null && mouse.rightButton.isPressed)
-            {
-                Profile = false;
-                azimuth += mouse.delta.x.ReadValue() * 0.18f;
-                elevation = Mathf.Clamp(elevation + mouse.delta.y.ReadValue() * 0.16f, -55, 85);
-            }
-            if (mouse != null) distance = Mathf.Clamp(distance - mouse.scroll.y.ReadValue() * 0.08f, 85, 380);
+            yaw = Mathf.Repeat(yaw + delta.x * 0.18f, 360f);
+            pitch = Mathf.Clamp(pitch - delta.y * 0.16f, -87, 87);
+            return Quaternion.Euler(-pitch, yaw, 0) * Vector3.forward;
+        }
+
+        public void Follow(Transform root, bool interactive)
+        {
+            var mouse = interactive && Application.isFocused ? Mouse.current : null;
+            if (mouse != null && Keyboard.current?.vKey.wasPressedThisFrame == true) Profile = !Profile;
+            var delta = mouse == null || Profile ? Vector2.zero : mouse.delta.ReadValue();
+            if (mouse != null) distance = Mathf.Clamp(distance * Mathf.Exp(-mouse.scroll.y.ReadValue() * 0.00082f), 95, 560);
             cam.orthographic = Profile;
             cam.orthographicSize = 64 / cam.aspect;
-            float bearing = (root.eulerAngles.y + (Profile ? 90 : azimuth)) * Mathf.Deg2Rad;
-            float pitch = (Profile ? 0 : elevation) * Mathf.Deg2Rad;
-            var offset = new Vector3(Mathf.Sin(bearing)*Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(bearing)*Mathf.Cos(pitch));
-            cam.transform.position = root.position + offset * distance;
+            var offset = Profile
+                ? Quaternion.Euler(0,root.eulerAngles.y,0) * Vector3.right
+                : Orbit(ref azimuth, ref elevation, delta);
+            if (root.position.y + offset.y*distance < 2)
+            {
+                elevation = Mathf.Asin(Mathf.Clamp((2-root.position.y)/distance,-1,1))*Mathf.Rad2Deg;
+                offset = Orbit(ref azimuth, ref elevation, Vector2.zero);
+            }
+            var eye = root.position + offset * distance;
+            cam.transform.position = eye;
             cam.transform.LookAt(root.position, Vector3.up);
         }
     }

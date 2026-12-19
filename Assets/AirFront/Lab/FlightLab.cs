@@ -18,6 +18,8 @@ namespace AirFront.Lab
         readonly SpearModel[] art = new SpearModel[2];
         readonly Transform[] roots = new Transform[2];
         TestRange range;
+        NavigationSphere navigation;
+        bool showCompass = true;
         Instruments hud;
         int count, ticks, local;
         bool help = true;
@@ -63,7 +65,9 @@ namespace AirFront.Lab
             if (!headless)
             {
                 range = new TestRange(shapes);
+                navigation = new NavigationSphere(range.Camera,setup.length);
                 hud = new Instruments();
+                if (probe == null && Application.isFocused) GrabMouse();
             }
         }
 
@@ -72,6 +76,7 @@ namespace AirFront.Lab
             var k = Keyboard.current;
             if (k != null && k.escapeKey.wasPressedThisFrame) Application.Quit();
             if (k != null && k.hKey.wasPressedThisFrame) help = !help;
+            if (k != null && k.cKey.wasPressedThisFrame) showCompass = !showCompass;
             if (probe != null) probe.Update(ref pilot, view, local, link, range);
             else if (Application.isFocused) PilotKeys.Read(ref pilot);
             else pilot.ReleaseAxes();
@@ -103,7 +108,8 @@ namespace AirFront.Lab
                 }
                 art[i].Show(view[i]);
             }
-            range.Follow(roots[local]);
+            range.Follow(roots[local], probe == null);
+            navigation.Draw(roots[local],art[local],view[local],showCompass && !range.Profile);
         }
 
         void OnGUI()
@@ -114,6 +120,24 @@ namespace AirFront.Lab
             if (probe == null || !probe.HideHud) hud.Draw(view[local], mode, help, setup);
         }
 
-        void OnDestroy() => link?.Dispose();
+        void GrabMouse()
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (range == null || probe != null) return;
+            if (focused) GrabMouse();
+            else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        }
+
+        void OnDestroy()
+        {
+            navigation?.Dispose();
+            link?.Dispose();
+            if (range != null && probe == null) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        }
     }
 }

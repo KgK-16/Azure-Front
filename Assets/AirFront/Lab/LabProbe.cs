@@ -15,6 +15,8 @@ namespace AirFront.Lab
         float resetSeen = -1;
         int stage;
         bool passed;
+        Vector3 initialView;
+        bool cameraPassed = true;
         public bool HideHud { get; private set; }
 
         public LabProbe()
@@ -63,13 +65,24 @@ namespace AirFront.Lab
             PilotKeys.Read(ref input, keyboard);
             if (stage == 0 && t > 0.3f)
             {
-                if (range != null) Capture("oblique");
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                if (range != null)
+                {
+                    initialView = range.Camera.transform.forward;
+                    Capture("oblique");
+                }
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W,Key.D,Key.LeftShift));
                 stage++;
             }
             else if (stage == 1 && t > 2.8f)
             {
-                if (range != null) { HideHud = true; range.Profile = true; }
+                if (range != null)
+                {
+                    float drift = Vector3.Angle(initialView, range.Camera.transform.forward);
+                    float rotation = Quaternion.Angle(Quaternion.identity,view[local].rotation);
+                    cameraPassed = drift < 0.05f && rotation > 0.1f && view[local].velocity.y > 0.1f;
+                    Debug.Log($"[AF PROBE] camera drift {drift:F3}, hull turn {rotation:F2}, climb {view[local].velocity.y:F2}");
+                    Capture("climb"); HideHud = true; range.Profile = true;
+                }
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit2));
                 stage++;
             }
@@ -102,7 +115,7 @@ namespace AirFront.Lab
             {
                 var s = view[local];
                 Debug.Log($"[AF PROBE] run {s.run} speed {s.velocity.magnitude:F3} HP {s.engineHp}");
-                Finish(passed && s.run == 1 && s.velocity.magnitude < 0.1f && s.engineHp.y > 0);
+                Finish(passed && cameraPassed && s.run == 1 && s.velocity.magnitude < 0.1f && s.engineHp.y > 0);
             }
         }
 

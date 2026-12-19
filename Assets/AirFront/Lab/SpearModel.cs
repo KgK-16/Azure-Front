@@ -14,6 +14,8 @@ namespace AirFront.Lab
         readonly Renderer[] exhausts = new Renderer[4];
         readonly Transform[] plumes = new Transform[4];
         readonly Transform[] pivots = new Transform[4];
+        public Transform MainBarrel { get; private set; }
+        public Transform DefenceBarrel { get; private set; }
 
         public SpearModel(Transform root, Shapes art, SpearSetup setup)
         {
@@ -57,13 +59,15 @@ namespace AirFront.Lab
                 Box($"Cell {4 * row + col + 1:00}", 217 + row * 30, 294, (col - 1.5f) * 2.4f, 2.1f, 0.6f, 2.65f, Steel);
             Box("120 mm ring", 633, 320, 0, 8.6f, 0.82f, 8.6f, Dark, PrimitiveType.Cylinder);
             Loft("120 mm", "6E838C", (568,282,285,3.7f), (584,282,314,4.1f), (665,287,317,4.1f), (683,295,316,3.2f));
-            Box("Barrel", 732, 290, 0, 0.63f, 5.6f, 0.63f, Dark, PrimitiveType.Cylinder).localEulerAngles = new Vector3(80,0,0);
+            MainBarrel = Box("Barrel", 732, 290, 0, 0.63f, 5.6f, 0.63f, Dark, PrimitiveType.Cylinder);
+            MainBarrel.localEulerAngles = new Vector3(80,0,0);
             Box("Mantlet", 695, 297, 0, 1.2f, 1.65f, 1.2f, Steel, PrimitiveType.Cylinder).localEulerAngles = new Vector3(80,0,0);
             Box("Radome", 478, 208, 0, 5, 3.65f, 5, White, PrimitiveType.Capsule);
             Box("Radar base", 478, 242, 0, 6, 0.44f, 6, Dark, PrimitiveType.Cylinder);
             Box("CIWS base", 387, 242, 0, 4.9f, 0.43f, 4.9f, Dark, PrimitiveType.Cylinder);
             Box("CIWS", 386, 228, 0, 3.4f, 2.2f, 4.4f, Hull);
-            Box("CIWS barrel", 345, 210, 0, 0.69f, 2.9f, 0.69f, Dark, PrimitiveType.Cylinder).localEulerAngles = new Vector3(-60,0,0);
+            DefenceBarrel = Box("CIWS barrel", 345, 210, 0, 0.69f, 2.9f, 0.69f, Dark, PrimitiveType.Cylinder);
+            DefenceBarrel.localEulerAngles = new Vector3(-60,0,0);
             Box("CIWS sight", 403, 217, 0, 2.9f, 0.63f, 4.5f, Steel).localEulerAngles = new Vector3(22,0,0);
         }
 

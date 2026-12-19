@@ -57,7 +57,7 @@ namespace AirFront.Lab
                 Label(44,h-147,"W / S    Тяга       A / D    Курс       Q / E    Крен",16,Color.white);
                 Label(44,h-120,"Shift / Ctrl    Высота       I    Инструктор",16,Color.white);
                 Label(44,h-93,"1–4    Отказ двигателя       R    Сброс",16,Color.white);
-                Label(44,h-66,"ПКМ    Обзор     V    Профиль     H    Скрыть",16,Dim);
+                Label(44,h-66,"Мышь   Обзор    C   Шкала    V   Борт    H   Скрыть",15,Dim);
             }
             x = w - 398;
             Rect(x,h-186,372,157,Ink);

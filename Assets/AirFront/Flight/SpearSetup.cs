@@ -19,7 +19,7 @@ namespace AirFront.Flight
         public float initialAltitude = 210;
         public Vector3 rightAft = new(13.5f, -1.0f, -22.5f);
         public Vector3 rightMid = new(12.9f, -6, -0.5f);
-        public float pivotRate = 1.5f;
+        public float pivotRate = 2f;
         public float hullClearance = 8.8f;
         public float chamberArm = 34; // две камеры на продольной оси
 

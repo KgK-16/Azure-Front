@@ -1,4 +1,5 @@
 using AirFront.Flight;
+using AirFront.Lab;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +25,12 @@ namespace AirFront.Editor
             try
             {
                 var sim = scene.GetPhysicsScene();
+                float yaw = 125, pitch = 20;
+                var eye = TestRange.Orbit(ref yaw, ref pitch, Vector2.zero);
+                Check(TestRange.Orbit(ref yaw, ref pitch, Vector2.up*10).y < eye.y, "inverted orbit");
+                Check(Vector3.Distance(NavigationSphere.Bearing(90),Vector3.right)<0.001f, "east = 090");
+                Vector3 marker = NavigationSphere.Surface(Vector3.zero, 63, new Vector3(3,4,0));
+                Check(Mathf.Abs(marker.magnitude-63)<0.001f && marker.y>50, "3D velocity on sphere");
                 var go = new GameObject("Test");
                 go.transform.position = Vector3.up * setup.initialAltitude;
                 go.AddComponent<BoxCollider>().size = new Vector3(15, 10, setup.length);
@@ -31,9 +38,9 @@ namespace AirFront.Editor
                 var flight = new SpearFlight(rb, setup);
                 Check(rb.mass == 4000000 && setup.cruiseKmh == 200 && setup.length == 110 && setup.ceiling == 3000, "Spear.asset");
                 Vector2 nozzle = Vector2.zero;
-                for (int i = 0; i < 4000; i++)
+                for (int i = 0; i < 3000; i++)
                     nozzle = Turbine.Move(nozzle, Vector2.right * 180, 15, setup.pivotRate * 0.02f);
-                Check(Mathf.Abs(nozzle.x - 120) < 0.01f, $"tilt at 80 s {nozzle.x:F3}");
+                Check(Mathf.Abs(nozzle.x - 120) < 0.01f, $"tilt at 60 s {nozzle.x:F3}");
                 nozzle = Turbine.Move(nozzle, new Vector2(150,90), setup.YawLimit(0), 180);
                 Check(nozzle.x <= 120 && nozzle.y < 20 && nozzle.y > 0, $"side limit {nozzle.y:F2}");
                 Check(Vector3.Dot(Turbine.Rotation(90,0)*Vector3.forward, Vector3.up) > 0.999f, "vertical thrust");
@@ -102,7 +109,7 @@ namespace AirFront.Editor
                 cmd.swivel = 1;
                 var deflected = Tick(50);
                 Vector2 actual = new(deflected.tilt.y,deflected.swivel.y);
-                Check(Mathf.Abs(actual.magnitude - 1.5f) < 0.01f, $"combined travel in one second {actual.magnitude:F3}");
+                Check(Mathf.Abs(actual.magnitude - 2f) < 0.01f, $"combined travel in one second {actual.magnitude:F3}");
                 cmd.failures = 2;
                 var stuck = Tick(50);
                 Check(stuck.tilt.y == deflected.tilt.y && stuck.enginePower.y == 0 && stuck.tilt.w > deflected.tilt.w, "disabled joint");

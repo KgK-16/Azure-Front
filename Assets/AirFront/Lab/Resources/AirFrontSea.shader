@@ -45,7 +45,7 @@ Shader "AirFront/RangeWater"
                 float3 base = lerp(float3(0.021,0.106,0.151),float3(0.049,0.212,0.245),swell);
                 float crest = smoothstep(0.69,0.9,0.55*ripple+0.45*chop);
                 base += ((ripple-0.5)*0.043+(chop-0.5)*0.055+crest*0.21) * (1-smoothstep(650,2200,d));
-                float haze = 1-exp(-0.00000017*d*d);
+                float haze = 1-exp(-0.0000000625*d*d);
                 return half4(lerp(base, float3(0.591,0.716,0.776), haze),1);
             }
             ENDHLSL
