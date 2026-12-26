@@ -9,8 +9,8 @@ namespace AzureFront.Flight
         public readonly float Offset, Length, Radius, YawRate, ElevationRate, Ceiling;
         public const float HalfSpacing = 0.96f;
         readonly bool twin;
-        public static readonly GunMount Main = new(new(0,7.56f,-1.68f),4.3f,11.1f,0.475f,20,40,45,true);
-        public static readonly GunMount Defence = new(new(0,14.4f,-26.02f),1.75f,5.75f,0.345f,60,80,90);
+        public static readonly GunMount Main = new(new(0,7.8f,5.570312f),4.3f,11.1f,0.475f,20,40,45,true);
+        public static readonly GunMount Defence = new(new(0,14.26f,-18.698582f),1.75f,5.75f,0.345f,60,80,90);
         public static float SightRadius(float length) => 0.65f * length;
 
         GunMount(Vector3 axis,float offset,float length,float radius,float yaw,float pitch,float max,bool twin=false)
@@ -22,9 +22,9 @@ namespace AzureFront.Flight
 
         // Deck and superstructure proxies also work on a headless host.
         static readonly Bounds[] Deck = {
-            Slab(7.8f,-31,39,4.65f), Slab(7.8f,-54,-7.3f,6.45f),
-            Slab(6.2f,-31.6f,-11.2f,10.12f), Slab(5.5f,-30.5f,-13.7f,12.7f),
-            Slab(2.55f,-19.6f,-14.45f,20.1f)
+            Slab(6.8f,-43,46,5.95f), Slab(6.7f,-34,-.6f,7.95f),
+            Slab(6.1f,-34,-24.6f,8.95f), Slab(4.4f,-22,-4,10.95f),
+            Slab(2.2f,-20.3f,-6.4f,12.95f), Slab(2,-11,-7,17.2f)
         };
 
         static Bounds Slab(float halfWidth,float back,float front,float height) =>

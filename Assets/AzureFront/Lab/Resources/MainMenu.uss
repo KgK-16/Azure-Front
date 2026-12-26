@@ -79,3 +79,54 @@
 #console.light { background-color: rgba(253,253,253,.97); }
 #console.light #page Button:hover, #console.light #page Button:focus { background-color: rgba(80,80,80,.22); }
 #page SliderInt .unity-base-slider__dragger, #page SliderInt .unity-base-slider__tracker { border-width: 0; }
+
+#lobby {
+    position: absolute;
+    transform-origin: 0% 0%;
+    width: 1060px;
+    height: 672px;
+    padding: 24px 30px;
+    background-color: rgba(5, 18, 26, .96);
+    color: rgb(228,243,243);
+    border-top-width: 2px;
+    border-top-color: rgb(110,249,190);
+    font-size: 17px;
+}
+#lobby .head, #lobby .body, #lobby .footer, #lobby .bar, #lobby .columns, #lobby .stepper {
+    flex-direction: row;
+    justify-content: space-between;
+}
+#lobby .head { height: 60px; align-items: center; }
+#lobby .title { font-size: 28px; letter-spacing: 2px; }
+#lobby .kicker { font-size: 15px; color: rgb(138,196,205); letter-spacing: 2px; }
+#lobby .body { height: 486px; }
+#lobby .controls { width: 692px; }
+#lobby .bar { height: 48px; }
+#lobby Button {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgb(24,47,58);
+    color: rgb(233,247,247);
+    font-size: 17px;
+    -unity-text-align: middle-center;
+}
+#lobby .tab { width: 226px; height: 43px; }
+#lobby .current { background-color: rgb(31,83,77); color: rgb(126,255,203); border-bottom-width: 2px; border-bottom-color: rgb(126,255,203); }
+#lobby .column { width: 338px; }
+#lobby .field { height: 61px; flex-direction: row; align-items: center; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: rgb(34,63,73); }
+#lobby .caption { font-size: 15px; color: rgb(172,202,212); margin: 0; padding: 0; }
+#lobby .stepper { width: 183px; height: 36px; align-items: center; }
+#lobby .arrow { width: 32px; height: 34px; font-size: 21px; color: rgb(129,247,197); }
+#lobby .value { width: 117px; padding: 0; margin: 0; -unity-text-align: middle-center; font-size: 15px; }
+#lobby .copy { height: 40px; margin-top: 12px; }
+#lobby .preview { width: 284px; background-color: rgba(25,57,69,.65); padding: 15px; }
+#lobby .summary { font-size: 18px; color: rgb(137,255,208); height: 38px; -unity-text-align: middle-center; }
+#lobby .diagram { height: 218px; background-color: rgb(10,32,43); }
+#lobby .brief { white-space: normal; font-size: 15px; color: rgb(188,220,224); margin-top: 15px; }
+#lobby .footer { margin-top: 19px; }
+#lobby .action { width: 165px; height: 50px; }
+#lobby .deploy { width: 284px; height: 50px; background-color: rgb(114,245,188); color: rgb(5,31,34); font-size: 20px; letter-spacing: 2px; }
+#lobby Button:hover, #lobby Button:focus { background-color: rgb(49,101,109); color: white; }
+#lobby Button:active { background-color: rgb(24,65,68); }

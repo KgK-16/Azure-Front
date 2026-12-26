@@ -17,7 +17,10 @@ namespace AzureFront.Lab
         HudSettings hud;
         HudPerformance performance;
         Action back;
-        bool loading, fighter;
+        bool loading;
+        int craft;
+        bool fighter => craft != 0;
+        string VehicleName => craft switch { 1 => FighterModel.Name, 2 => FighterModel.Recon, _ => "S-70 Spear" };
 
         public static void ApplyPreferences()
         {
@@ -57,6 +60,7 @@ namespace AzureFront.Lab
             root.RegisterCallback<GeometryChangedEvent>(_ => Layout());
             Layout();
             Home();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-afLobbyProbe")>=0) StartCoroutine(CheckLobby());
         }
 
         void Layout()
@@ -67,6 +71,7 @@ namespace AzureFront.Lab
             card.style.top = (Screen.height-610*scale)*.5f;
             card.style.scale = new Scale(new Vector3(scale,scale,1));
             hud.Layout(false);
+            LayoutLobby();
         }
 
         void Emblem(MeshGenerationContext ctx)
@@ -118,21 +123,21 @@ namespace AzureFront.Lab
         void Home()
         {
             Page("MAIN MENU",null);
+            Option("singleplayer","Singleplayer",Singleplayer,">");
             Option("multiplayer","Multiplayer",null,"LOCKED").SetEnabled(false);
-            Option("sandbox","Sandbox",Sandbox,">");
             Option("settingsPage","Settings",Settings,">");
             Option("exit","Exit",() => Application.Quit());
         }
 
         void Sandbox()
         {
-            Page("SANDBOX   /   SELECT ARENA",Home);
+            Page("SANDBOX   /   SELECT ARENA",Singleplayer);
             var selection=FighterGuidance.Saved;
             Button vehicle = null, scheme = null;
-            vehicle = Option("vehicle",fighter ? FighterModel.Name : "Spear",() =>
+            vehicle = Option("vehicle",VehicleName,() =>
             {
-                fighter = !fighter;
-                vehicle.text = fighter ? FighterModel.Name : "Spear";
+                craft = (craft + 1) % 3;
+                vehicle.text = VehicleName;
                 scheme.style.display=fighter?DisplayStyle.Flex:DisplayStyle.None;
             },"CHANGE");
             scheme=Option("flightControls",FighterGuidance.Name(selection),() =>
@@ -163,6 +168,7 @@ namespace AzureFront.Lab
         {
             if (loading) return;
             FlightLab.FighterSelected = fighter;
+            FlightLab.ReconSelected = craft == 2;
             if(fighter) FighterGuidance.Mode=FighterGuidance.Saved;
             loading = true;
             section.text = "LOADING";

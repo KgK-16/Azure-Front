@@ -4,9 +4,9 @@
 
 A scripted turn after losing a turbine would produce yaw even when the failed engine had zero thrust. Instead, remove its contribution and let the rigidbody integrate the remaining forces at their actual attachment points. The instructor has limited gyro authority and can redistribute available thrust. It cannot restore a missing force directly.
 
-Anthrite chamber mounts rotate with the hull. Their lift stays vertical in world space by design. Rotating that force with the hull would convert a bank into unintended lateral thrust. Apply the two forces separately to retain pitch moments.
+Anthrite chamber mounts rotate with the hull. Their lift stays vertical in world space by design. Rotating that force with the hull would convert a bank into unintended lateral thrust. Apply all four forces separately. ANT2 and ANT4 share half the load. Solve ANT1 and ANT3 with the actual asymmetric longitudinal arms. In assisted flight compensate thrust pitch and the elevated mounts’ bank moment within each module’s capacity. Manual mode retains static balance only. See [SP2 coordinates](../Fighter/Transfers.md).
 
-Measure the 200 km/h crossing from throttle input, including spool-up. The timer never prescribes velocity. Keep mass in kilograms and tune thrust and drag independently so that a heavier configuration accelerates more slowly.
+Measure the 200 km/h crossing from throttle input, including spool-up. The timer never prescribes velocity. For S-70 derive axial resistance from total thrust divided by squared maximum level speed. Fit thrust to the acceleration target. Mass still changes acceleration. Sample local flow at three longitudinal stations with a zero weighted arm to avoid spurious moments in uniform flow.
 
 Run Editor/FlightChecks.cs. Confirm zero-throttle failure produces no turn, mirrored failures produce opposite yaw, the joint travels 2 degrees in one second, and the 4,000 t baseline crosses 200 km/h on tick 2000.
 

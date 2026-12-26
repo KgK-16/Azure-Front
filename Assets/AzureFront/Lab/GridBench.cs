@@ -118,8 +118,8 @@ namespace AzureFront.Lab
                     ships[id] = origin + new Vector3(((i%2 == 0 ? -1 : 1)*0.22f + Noise()*0.1f)*width,
                         380 + Noise()*150, ((i < 2 ? -1 : 1)*0.24f + Noise()*0.1f)*width);
                     var ship = Body(ships[id], drift[id], heading);
-                    Box(ship, new Vector3(15,10,110));
-                    for (int j = 0; j < 4; j++) Box(ship, new Vector3(4.6f,4.6f,16.9f), setup.Mount(j));
+                    Box(ship, setup.HullSize, setup.HullCenter);
+                    for (int j = 0; j < 4; j++) Box(ship, Turbine.Size, setup.Mount(j)+Turbine.Center);
 
                     // Cross the firing lanes at a fixed range so sparse layouts also exercise real hits.
                     planeSpeed[id] = lateral[id]*140;

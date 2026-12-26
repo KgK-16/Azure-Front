@@ -9,7 +9,7 @@ namespace AzureFront.Lab
     {
         const string Key = "AzureFront.Hud.v1";
         public string hex;
-        public int opacity, size;
+        public int opacity, size, markerSize;
         public float Scale => size / 100f;
         public Color Ink
         {
@@ -42,7 +42,7 @@ namespace AzureFront.Lab
             });
         }
 
-        public static HudStyle Default => new() { hex = "97FF72", opacity = 90, size = 100 };
+        public static HudStyle Default => new() { hex = "97FF72", opacity = 90, size = 100, markerSize = 100 };
 
         public static bool Parse(string input, out string rgb)
         {
@@ -61,6 +61,7 @@ namespace AzureFront.Lab
                 if (s.hex != null && Parse(s.hex, out var rgb) && s.opacity >= 0 && s.opacity <= 100 &&
                     s.size >= 25 && s.size <= 100 && s.size % 25 == 0)
                 {
+                    if(s.markerSize<25 || s.markerSize>100 || s.markerSize%25!=0) s.markerSize=100;
                     s.hex = rgb;
                     if (s.opacity == 0) s.opacity = Default.opacity;
                     return s;
@@ -90,7 +91,7 @@ namespace AzureFront.Lab
         readonly Label percent = new();
         readonly Label error = new("Use six HEX digits, e.g. #97FF72");
         readonly Button save = new() { text = "Apply", name = "apply" };
-        readonly Button[] size = new Button[4];
+        readonly Button[] size = new Button[4], markers = new Button[4];
         readonly VisualElement swatch = new();
 
         public HudSettings(VisualElement root, bool inFlight)
@@ -129,9 +130,11 @@ namespace AzureFront.Lab
                 var s = Style; s.opacity = e.newValue; Preview(s);
             });
             var scale = Row("Size");
+            var markerRow = Row("Markers");
             for (int i=0; i<4; i++)
             {
                 int z = (i+1)*25;
+                markerRow.Add(markers[i] = new Button(() => { var s = Style; s.markerSize = z; Preview(s); }) { text = z+"%" });
                 scale.Add(size[i] = new Button(() => { var s = Style; s.size = z; Preview(s); }) { text = z+"%" });
             }
             var actions = new VisualElement();
@@ -151,6 +154,7 @@ namespace AzureFront.Lab
             swatch.style.backgroundColor = s.Ink;
             for (int i=0; i<4; i++)
             {
+                markers[i].EnableInClassList("selected", (i+1)*25 == s.markerSize);
                 size[i].EnableInClassList("selected", (i+1)*25 == s.size);
             }
             Changed?.Invoke(s);
@@ -167,7 +171,7 @@ namespace AzureFront.Lab
 
         public void Layout(bool inFlight)
         {
-            float m = Mathf.Min(1,Mathf.Min(Screen.width/440f,Screen.height/410f));
+            float m = Mathf.Min(1,Mathf.Min(Screen.width/440f,Screen.height/480f));
             menu.style.left = inFlight && Screen.width >= 1000 ? Screen.width-232 : Screen.width/2f;
             menu.style.scale = new Scale(new Vector3(m,m,1));
         }

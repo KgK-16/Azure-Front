@@ -40,7 +40,7 @@ namespace AzureFront.Flight
             }
         }
 
-        public static AircraftData Load() => JsonUtility.FromJson<AircraftData>(Resources.Load<TextAsset>("TwinFin").text);
+        public static AircraftData Load(string resource="TwinFin") => JsonUtility.FromJson<AircraftData>(Resources.Load<TextAsset>(resource).text);
     }
 
     public struct Stick

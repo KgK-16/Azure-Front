@@ -296,7 +296,7 @@ namespace AzureFront.Lab
             status.text = "SPEAR  /  "+mode;
             timing.text = $"{ship.mass.Tonnes:F0} T" + (s.accelerationTime > 0 ?
                 $"    0-{ship.cruiseKmh:F0} KM/H  {s.accelerationTime:F2}s" : "");
-            assist.text = (s.assist ? "ASSIST" : "MANUAL") + (pilot.freeLook ? "   MOUNTS LOCKED" : "");
+            assist.text = (s.assist ? "ASSIST" : "MANUAL") + (pilot.freeLook && commandLabel==null ? "   MOUNTS LOCKED" : "");
             hull.text = s.hullHp<=0 ? "HULL LOST   /   R RESET" : $"HULL  {s.hullHp} HP";
             Vector3 angles = s.rotation.eulerAngles;
             heading.text = $"{Mathf.RoundToInt(angles.y)%360:000}°";
@@ -327,7 +327,7 @@ namespace AzureFront.Lab
                 terrain = $"{agl:F0} M AGL    M MAP    ";
                 if (Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))>FjordMap.Radius) terrain += "OUTSIDE MAP    ";
             }
-            footer.text = terrain + (solo ? "F2 RANGE/FJORD    F3 OCEAN/FJORD    " : "") + "F4 HUD    F5 FPS";
+            footer.text = terrain + (solo && commandLabel==null ? "F2 RANGE/FJORD    F3 OCEAN/FJORD    " : "") + "F4 HUD    F5 FPS";
         }
 
         public void Dispose()

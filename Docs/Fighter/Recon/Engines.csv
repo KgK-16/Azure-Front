@@ -1,0 +1,9 @@
+profile,speed_mps,newton,tau_s
+Prop,0,133000,1.5
+Prop,60,119000,1.35
+Prop,100,105000,1.2
+Prop,125,90000,1.1
+Prop,160,70000,1
+Prop,200,51000,1
+Prop,240,29000,1
+Prop,290,0,1

@@ -15,10 +15,10 @@ namespace AzureFront.Lab
 
         LocalLink link;
         PilotCommand pilot, guest;
-        readonly FlightState[] view = new FlightState[2];
-        readonly SpearFlight[] ships = new SpearFlight[2];
-        readonly SpearModel[] art = new SpearModel[2];
-        readonly Transform[] roots = new Transform[2];
+        FlightState[] view = new FlightState[2];
+        SpearFlight[] ships = new SpearFlight[2];
+        SpearModel[] art = new SpearModel[2];
+        Transform[] roots = new Transform[2];
         TestRange range;
         FireRange weapons;
         CombatFrame combat = new();
@@ -33,11 +33,32 @@ namespace AzureFront.Lab
         FjordMap fjord;
         SunriseOcean ocean;
         bool World => fjord || ocean;
-        internal static bool FighterSelected;
+        internal static bool FighterSelected, ReconSelected;
         static bool startupHandled, menuRequested;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStartup() => FighterSelected=startupHandled=menuRequested=false;
+        static void ResetStartup() => requestedDuel=ReconSelected=FighterSelected=startupHandled=menuRequested=false;
         bool mapOpen;
+        Match.FjordDuel duel;
+        static bool requestedDuel;
+
+        static Match.SkirmishRules nextRules;
+        SpearSetup blueSetup,redSetup;
+        static SpearSetup Configure(SpearSetup source,Match.FleetRules fleet)
+        {
+            var profile=Instantiate(source);
+            profile.hullHp=fleet.hull;
+            profile.engineHp=fleet.engine;
+            profile.maximumKmh=fleet.speed;
+            return profile;
+        }
+
+        internal static void LaunchDuel(Match.SkirmishRules rules)
+        {
+            nextRules=rules;
+            requestedDuel=true;
+            FighterSelected=ReconSelected=menuRequested=false;
+            SceneManager.LoadScene(rules.arena==0?"Fjord":SunriseOcean.SceneName);
+        }
 
         void Start()
         {
@@ -53,7 +74,9 @@ namespace AzureFront.Lab
                 MainMenu.RestoreDisplay(args);
                 bool lab=Array.IndexOf(args,"-afLab")>=0 || Array.IndexOf(args,"-afProbe")>=0 || Array.IndexOf(args,"-afBench")>=0;
                 bool sea=Array.IndexOf(args,"-afOcean")>=0 || Array.IndexOf(args,"-afOceanProbe")>=0;
-                bool direct = lab || sea || Application.isBatchMode || Array.IndexOf(args,"-afFjordProbe")>=0 ||
+                requestedDuel=Array.IndexOf(args,"-afDuel")>=0 || Array.IndexOf(args,"-afDuelProbe")>=0;
+                if(requestedDuel) nextRules=new Match.SkirmishRules();
+                bool direct = requestedDuel || lab || sea || Application.isBatchMode || Array.IndexOf(args,"-afFjordProbe")>=0 ||
                     Array.IndexOf(args,"-afHost")>=0 || Array.IndexOf(args,"-afClient")>=0 || Array.IndexOf(args,"-afFjord")>=0;
                 menuRequested = !direct;
                 if((lab && World) || (!lab && (sea || menuRequested) && !ocean))
@@ -65,7 +88,7 @@ namespace AzureFront.Lab
             }
             if (menuRequested)
             {
-                FighterSelected = menuRequested = false;
+                ReconSelected = FighterSelected = menuRequested = false;
                 enabled = false;
                 ocean.Build();
                 var camera = new TestRange(new Shapes(finish), ocean:ocean).Camera;
@@ -83,28 +106,41 @@ namespace AzureFront.Lab
             if (Array.IndexOf(args, "-afProbe") >= 0) probe = new LabProbe();
             var shapes = new Shapes(finish);
             if(fjord) fjord.Build(shapes,headless);
+            if(requestedDuel && World && link==null)
+            {
+                duel=new Match.FjordDuel(fjord,nextRules);
+                blueSetup=Configure(setup,nextRules.blue);
+                redSetup=Configure(setup,nextRules.red);
+                count=duel.Count;
+                view=new FlightState[count];
+                ships=new SpearFlight[count];
+                art=new SpearModel[count];
+                roots=new Transform[count];
+            }
+            requestedDuel=false;
             if(ocean && !headless) ocean.Build();
             if (FighterSelected && !headless && link == null)
             {
                 enabled = false;
-                gameObject.AddComponent<FighterLab>().Initialize(shapes,fjord,ocean);
+                gameObject.AddComponent<FighterLab>().Initialize(shapes,fjord,ocean,ReconSelected);
                 return;
             }
             for (int i = 0; i < count; i++)
             {
                 var obj = new GameObject("Spear " + (i + 1));
                 roots[i] = obj.transform;
-                roots[i].position = fjord ? FjordMap.StartPoint(i) : ocean ? SunriseOcean.StartPoint(i,setup.initialAltitude) :
+                roots[i].position = duel!=null ? duel.spawn[i] : fjord ? FjordMap.StartPoint(i) : ocean ? SunriseOcean.StartPoint(i,setup.initialAltitude) :
                     new Vector3(i * 140, setup.initialAltitude, i * 75);
                 view[i].position = roots[i].position;
-                view[i].rotation = Quaternion.Euler(0,World?FjordMap.Bearing(i):0,0);
+                float heading=duel!=null ? duel.bearing+180*duel.Team(i) : World?FjordMap.Bearing(i):0;
+                view[i].rotation = Quaternion.Euler(0,heading,0);
                 roots[i].rotation=view[i].rotation;
                 if (!client)
                 {
-                    obj.AddComponent<BoxCollider>().size = new Vector3(15, 10, setup.length);
+                    setup.FitHull(obj.AddComponent<BoxCollider>());
                     var rb = obj.AddComponent<Rigidbody>();
                     rb.interpolation = RigidbodyInterpolation.Interpolate;
-                    ships[i] = new SpearFlight(rb, setup,World?FjordMap.Bearing(i):0);
+                    ships[i] = new SpearFlight(rb, duel==null?setup:i<duel.Side?blueSetup:redSetup,heading);
                     view[i] = ships[i].Read();
                 }
                 if (!headless) art[i] = new SpearModel(roots[i], shapes, setup);
@@ -115,6 +151,7 @@ namespace AzureFront.Lab
                 ground.size = new Vector3(80000, 10, 80000);
                 ground.center = Vector3.down * 5;
                 weapons = new FireRange(Physics.defaultPhysicsScene,ships,setup);
+                weapons.Rules=duel?.rules;
                 link?.Track(weapons);
                 if(fjord)
                 {
@@ -152,6 +189,14 @@ namespace AzureFront.Lab
                 range = new TestRange(shapes,fjord,local,ocean);
                 effects = new GunneryView(shapes,range.Camera,!World);
                 hud = new Instruments(gameObject, fjord, link == null);
+                if(duel!=null)
+                {
+                    range.SetOrbit(duel.bearing+180,1,310);
+                    hud.EnableDuel(duel);
+                    if(Array.IndexOf(args,"-afLobbyProbe")>=0) StartCoroutine(CheckLobbyMatch());
+                    if(Array.IndexOf(args,"-afDuelProbe")>=0) StartCoroutine(CheckDuel());
+                    pilot.freeLook=guest.freeLook=true;
+                }
                 navigation = new NavigationSphere(setup.length, hud.Settings.Style);
                 hud.Settings.Changed += navigation.Style;
                 testFjord=fjord && link==null && Array.IndexOf(args,"-afFjordProbe")>=0;
@@ -194,7 +239,7 @@ namespace AzureFront.Lab
                     return;
                 }
             }
-            if(probe==null && link==null && k!=null && (k.f2Key.wasPressedThisFrame || k.f3Key.wasPressedThisFrame))
+            if(duel==null && probe==null && link==null && k!=null && (k.f2Key.wasPressedThisFrame || k.f3Key.wasPressedThisFrame))
             {
                 SceneManager.LoadScene(k.f3Key.wasPressedThisFrame
                     ? (ocean?"Fjord":SunriseOcean.SceneName) : (World?"FlightLab":"Fjord"));
@@ -202,18 +247,24 @@ namespace AzureFront.Lab
             }
             if(World && k!=null && (k.mKey.wasPressedThisFrame || (mapOpen && k.escapeKey.wasPressedThisFrame)))
             {
+                if(duel!=null) duel.placing=false;
                 mapOpen=!mapOpen;
                 if(mapOpen) { Cursor.lockState=CursorLockMode.None; Cursor.visible=true; }
                 else GrabMouse();
                 pilot.ReleaseAxes();
                 return;
             }
+            if(duel!=null && Application.isFocused)
+            {
+                if(k!=null && k.rKey.wasPressedThisFrame) { LaunchDuel(duel.rules); return; }
+                if(duel.Result==null) DuelInput(k);
+            }
             if(mapOpen)
             {
                 pilot.ReleaseAxes();
                 pilot.freeLook=true;
                 var mouse=Mouse.current;
-                if(link==null && mouse!=null && mouse.leftButton.wasPressedThisFrame)
+                if(duel==null && link==null && mouse!=null && mouse.leftButton.wasPressedThisFrame)
                 {
                     Vector2 p=mouse.position.ReadValue();
                     p.y=Screen.height-p.y;
@@ -238,12 +289,105 @@ namespace AzureFront.Lab
             // The paired probe supplies its own aim and ends before the solo camera tests.
             if (probe != null) probe.Update(ref pilot, view, local, link, link == null ? range : null,
                 art[local],roots[local],setup.length,combat);
-            else if (Application.isFocused) PilotKeys.Read(ref pilot);
+            else if (Application.isFocused)
+            {
+                PilotKeys.Read(ref pilot);
+                if(duel!=null)
+                {
+                    pilot.failures=pilot.trigger=pilot.reset=0;
+                    pilot.firing=false;
+                    pilot.freeLook=true;
+                    pilot.gatling=duel.control[0].Selected==1;
+                }
+            }
             else { pilot.ReleaseAxes(); pilot.freeLook = false; }
+        }
+
+        void DuelInput(Keyboard k)
+        {
+            var control=duel.control[0];
+            if(k!=null)
+            {
+                if(k.tabKey.wasPressedThisFrame)
+                {
+                    duel.commandMode=!duel.commandMode;
+                    duel.placing=false;
+                    return;
+                }
+                if(k.digit1Key.wasPressedThisFrame) control.Select(0);
+                if(k.digit2Key.wasPressedThisFrame) control.Select(1);
+                if(k.fKey.wasPressedThisFrame) control.Select(1-control.Selected);
+                if(k.spaceKey.wasPressedThisFrame) control.Toggle();
+                pilot.gatling=control.Selected==1;
+            }
+            var mouse=Mouse.current;
+            if(mouse==null) return;
+            Vector2 point=mouse.position.ReadValue();
+            point.y=Screen.height-point.y;
+            if(!mapOpen) point=new Vector2(Screen.width*.5f,Screen.height*.5f);
+            if(!duel.commandMode)
+            {
+                if(mouse.rightButton.wasPressedThisFrame) control.Pop();
+                if(mouse.leftButton.wasPressedThisFrame)
+                {
+                    int id=hud.PickShip(point,false);
+                    if(id>=0) control.Lock(duel.Contact(id));
+                }
+                return;
+            }
+            if(!mapOpen) return;
+            ChartOrder(point,mouse.leftButton.wasPressedThisFrame,mouse.rightButton.wasPressedThisFrame,
+                mouse.rightButton.wasReleasedThisFrame,mouse.scroll.y.ReadValue());
+        }
+
+        void ChartOrder(Vector2 point,bool left,bool right,bool release,float scroll)
+        {
+            if(duel.placing && left) { duel.placing=false; return; }
+            if(!duel.placing && (left || right) && FjordMap.Bounds.Contains(point))
+            {
+                int id=hud.PickShip(point,true);
+                if(left && id>0 && id<duel.Side) duel.selected=id;
+                else if(duel.selected>0)
+                {
+                    var pilotAI=duel.pilots[duel.selected];
+                    if(left && id>=duel.Side)
+                    {
+                        if(duel.Contact(id).IsDetected) pilotAI.Attack(id);
+                    }
+                    else
+                    {
+                        duel.pending=FjordMap.SeaPoint(point);
+                        duel.pending.y=view[duel.selected].position.y;
+                        if(right) duel.placing=true;
+                        else pilotAI.Move(duel.pending);
+                    }
+                }
+            }
+            if(!duel.placing || duel.selected<1) return;
+            if(scroll!=0)
+            {
+                float steps=Mathf.Abs(scroll)>=120?Mathf.Round(scroll/120):Mathf.Sign(scroll);
+                duel.pending.y=Mathf.Clamp(duel.pending.y+steps*100,10,setup.ceiling);
+            }
+            if(release)
+            {
+                duel.pilots[duel.selected].Move(duel.pending);
+                duel.placing=false;
+            }
         }
 
         void FixedUpdate()
         {
+            if(duel!=null && duel.Result!=null)
+            {
+                for(int i=0;i<count;i++) view[i]=ships[i].Read();
+                return;
+            }
+            if(duel!=null)
+            {
+                duel.BeforeStep(ships,ticks);
+                pilot.freeLook=guest.freeLook=true;
+            }
             if(testFjord) tickStart=System.Diagnostics.Stopwatch.GetTimestamp();
             link?.Poll(ref guest, view, ref combat);
             if (local == 1)
@@ -254,13 +398,24 @@ namespace AzureFront.Lab
             }
             for (int i = 0; i < count; i++)
             {
-                ships[i].Step(i == 0 ? pilot : guest, Time.fixedDeltaTime);
+                ships[i].Step(i == 0 ? pilot : duel!=null ? duel.commands[i] : guest, Time.fixedDeltaTime);
                 view[i] = ships[i].Read();
-                weapons.Fire(i,i==0?pilot:guest,view[i]);
+                if(duel!=null)
+                {
+                    weapons.Automatic(i,ships[i],duel.control[i],i==0 && pilot.highExplosive);
+                    view[i]=ships[i].Read();
+                }
+                else weapons.Fire(i,i==0?pilot:guest,view[i]);
             }
             Physics.SyncTransforms();
             weapons.Step();
             for(int i=0;i<count;i++) view[i]=ships[i].Read();
+            duel?.Resolve(view,combat,ticks);
+            if(duel!=null && duel.Result!=null)
+            {
+                combat.traces.Clear();
+                for(int i=0;i<count;i++) roots[i].GetComponent<Rigidbody>().isKinematic=true;
+            }
             hud?.SampleMotion(view[local],weapons.StepIndex);
             if (++ticks % 2 == 0) link?.SendState(view[0], view[1],weapons);
             if(testFjord) MeasureTick();
@@ -285,10 +440,11 @@ namespace AzureFront.Lab
             if (probe == null || link == null) pilot.sight = range.Camera.transform.forward;
             bool live = local == 0 || link.Connected;
             navigation.Draw(roots[local],art[local],view[local],live && showCompass && !range.Profile && !mapOpen);
-            string mode = link == null ? (ocean ? "SUNRISE OCEAN" : fjord ? "FJORD" : "TEST RANGE") :
+            string mode = duel!=null ? (ocean?"OCEAN SKIRMISH":"FJORD SKIRMISH") : link == null ? (ocean ? "SUNRISE OCEAN" : fjord ? "FJORD" : "TEST RANGE") :
                 local == 1 ? "CLIENT" : link.Connected ? "HOST / LINKED" : "HOST / WAITING";
             hud.Draw(view[local], mode, help, setup, pilot, combat.guns[local], World, mapOpen, live,
                 probe != null && probe.HideHud);
+            if(duel!=null) hud.DrawDuel(duel,range.Camera,mapOpen,view,ticks);
         }
 
         void GrabMouse()
@@ -299,6 +455,7 @@ namespace AzureFront.Lab
 
         void OnApplicationFocus(bool focused)
         {
+            if(!focused && duel!=null) duel.placing=false;
             if (range == null || probe != null || testFjord || testOcean) return;
             if (focused && !mapOpen && !hud.Settings.Editing) GrabMouse();
             else { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
@@ -306,6 +463,8 @@ namespace AzureFront.Lab
 
         void OnDestroy()
         {
+            if(blueSetup) Destroy(blueSetup);
+            if(redSetup) Destroy(redSetup);
             hud?.Dispose();
             navigation?.Dispose();
             effects?.Dispose();

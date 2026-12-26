@@ -12,22 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 552b4b5351a6aa047a0fd3b137344177, type: 3}
   m_Name: Spear
   m_EditorClassIdentifier: Assembly-CSharp::AzureFront.Flight.SpearSetup
-  length: 110
+  length: 98.15004
   cruiseKmh: 200
   ceiling: 3000
   mass:
     kilograms: 4000000
-  thrustNewton: 2516363
-  chamberNewton: 42000000
-  axialDrag: 2771.91
+  thrustNewton: 1838507.44
+  chamberNewton: 21000000
+  maximumKmh: 275
   engineHp: 100
-  hullHp: 1500
+  hullHp: 9000
   initialAltitude: 210
-  rightAft: {x: 13.5, y: -1, z: -22.5}
-  rightMid: {x: 12.9, y: -6, z: -0.5}
+  rightAft: {x: 9.43452, y: 0.78492, z: -11.928162}
+  rightMid: {x: 9.136148, y: -2.792319, z: 8.298384}
   pivotRate: 2
-  hullClearance: 8.8
-  chamberArm: 34
+  hullClearance: 6.8
+  fore: {x: 0, y: 3.148438, z: 20.635978}
+  starboard: {x: 3.2188, y: 3.148438, z: -2.726562}
+  aft: {x: 0, y: 3.148438, z: -22.564042}
+  port: {x: -3.2188, y: 3.148438, z: -2.726562}
   throttleRate: 0.3
   climbRate: 15
   turnRate: 9

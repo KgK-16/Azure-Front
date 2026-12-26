@@ -2,7 +2,7 @@
 
 Publish a version and its documentation to [Azure Front on GitHub](https://github.com/KgK-16/Azure-Front) only when the user explicitly requests publication of that version. Each new upload requires a fresh request. Never push, publish tags or create releases automatically.
 
-**0.2.5 · Sunrise Ocean** · Unity 6000.3.28f1 · URP · Windows x64. Azure Front is an original game in the ASCW setting. The main menu opens on an empty Sunrise Ocean. Sandbox offers both maps and the test range. Multiplayer is locked in the menu. The prototype supports manual flight and gunnery with Spear on two maps and a test range, solo or in two processes on one PC. Solo Sandbox also offers [XFA Seablade 6.1](Fighter/Guide.md) with mouse guidance, stabilized keyboard or full manual control in all three scenes. Full matches, AI, sensors and working bases remain in design.
+**0.2.5 · Sunrise Ocean** · Unity 6000.3.28f1 · URP · Windows x64. Azure Front is an original game in the ASCW setting. The main menu opens on an empty Sunrise Ocean. Sandbox offers both maps and the test range. Multiplayer is locked in the menu. The prototype supports manual flight and gunnery with S-70 Spear on two maps and a test range, solo or in two processes on one PC. Solo Sandbox also offers [XFA Seablade 6.1](Fighter/Guide.md) and [XFA Recon](Fighter/Transfers.md) with mouse guidance, stabilized keyboard or full manual control in all three scenes. Singleplayer includes [custom PvE Skirmish](Decisions/Duel.md) on both maps, 3v3 Quick battle and Sandbox. Local S-70 fleets support up to eight ships per side, chart orders, evasive AI and automatic gun groups. Working bases remain in design.
 
 ## Planner and Executor workflow
 

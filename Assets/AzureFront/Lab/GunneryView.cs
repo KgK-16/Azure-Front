@@ -10,10 +10,10 @@ namespace AzureFront.Lab
         readonly GameObject[] plates;
         readonly Transform[] health=new Transform[6];
         readonly Transform eye;
-        readonly List<Vector3> vertices=new();
-        readonly List<Vector2> coords=new();
-        readonly List<Color> colors=new();
-        readonly List<int> indices=new();
+        readonly List<Vector3> vertices=new(8192);
+        readonly List<Vector2> coords=new(8192);
+        readonly List<Color> colors=new(8192);
+        readonly List<int> indices=new(8192);
         readonly Mesh mesh=new() {name="Shot effects"};
         readonly Material mat=new(Resources.Load<Shader>("AzureFrontTracer"));
         readonly AudioSource sound;

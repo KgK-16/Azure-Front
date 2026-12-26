@@ -1,0 +1,1611 @@
+{
+  "sha256": "45f84caeb19a7c8de456c6c652f63fd7f085fa134be82efe1d6dca70762d6a6d",
+  "origin": [
+    0.0,
+    4.433257,
+    0.41838259999999994
+  ],
+  "specifications": {
+    "WingSpan": "7.119531",
+    "Length": "14.02417",
+    "Height": "4.10878468",
+    "WingArea": "33.63625",
+    "WingLoading": "214.283463",
+    "EmptyWeight": "5682.365",
+    "LoadedWeight": "7207.692",
+    "PowerToWeightRatio": "0",
+    "PowerOutput": "0",
+    "PartCount": "74",
+    "ControlSurfaceCount": "5",
+    "PerformanceCost": "778.7775",
+    "FuelAmount": "1897.17261",
+    "Drag": "1453.62231",
+    "HorsePower": "20090.2031",
+    "HorsePowerToWeightRatio": "1.26431239"
+  },
+  "palette": [
+    "6D7785",
+    "4A4A4A",
+    "5D6672",
+    "565656",
+    "373737",
+    "3E00D8",
+    "000000",
+    "6C6464",
+    "707070",
+    "C0C0C0",
+    "3F3F3F",
+    "CACACA",
+    "CAA800",
+    "F53131",
+    "9AFF2F",
+    "8AA2BC",
+    "8AA2BC",
+    "393535",
+    "FF0000",
+    "00C4F6"
+  ],
+  "extents": [
+    10.698,
+    3.74806,
+    14.51158
+  ],
+  "parts": [
+    {
+      "id": 1,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        2,
+        7,
+        29
+      ],
+      "root": [
+        1e-06,
+        -0.353127,
+        4.972611
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 2,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        3,
+        17,
+        4,
+        8,
+        1,
+        6,
+        63,
+        31
+      ],
+      "root": [
+        1e-06,
+        -0.315629,
+        4.152506
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 3,
+      "kind": "FlightComputer-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        2
+      ],
+      "root": [
+        1e-06,
+        -0.317167,
+        2.848224
+      ],
+      "rotation": "0,0,180",
+      "slots": "0,1,2,3"
+    },
+    {
+      "id": 4,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        2
+      ],
+      "root": [
+        0.000104,
+        -0.184362,
+        3.845175
+      ],
+      "rotation": "90,-3.742996E-05,0",
+      "slots": "15"
+    },
+    {
+      "id": 5,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "13",
+      "links": [
+        8
+      ],
+      "root": [
+        -0.261899,
+        0.108973,
+        3.249794
+      ],
+      "rotation": "0,90,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 6,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        2,
+        8
+      ],
+      "root": [
+        1e-06,
+        0.376178,
+        3.760084
+      ],
+      "rotation": "8,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 7,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        1
+      ],
+      "root": [
+        1e-06,
+        -0.36563,
+        5.82261
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 8,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        2,
+        9,
+        5,
+        62,
+        61,
+        6,
+        20
+      ],
+      "root": [
+        1e-06,
+        -0.265623,
+        3.337294
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 9,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        8,
+        10,
+        11,
+        12,
+        13,
+        16
+      ],
+      "root": [
+        1e-06,
+        -0.228127,
+        2.092187
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 10,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        9
+      ],
+      "root": [
+        1e-06,
+        0.473368,
+        2.128136
+      ],
+      "rotation": "82.00002,180,180",
+      "slots": "15"
+    },
+    {
+      "id": 11,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "12",
+      "links": [
+        9,
+        15
+      ],
+      "root": [
+        0.261901,
+        0.132365,
+        2.08125
+      ],
+      "rotation": "0,270,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 12,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "12",
+      "links": [
+        9
+      ],
+      "root": [
+        -0.261899,
+        0.132365,
+        2.08125
+      ],
+      "rotation": "0,90,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 13,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        9,
+        14
+      ],
+      "root": [
+        1e-06,
+        0.475451,
+        2.625863
+      ],
+      "rotation": "8,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 14,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        13
+      ],
+      "root": [
+        1e-06,
+        -0.153112,
+        2.674979
+      ],
+      "rotation": "90,0,0",
+      "slots": "15"
+    },
+    {
+      "id": 15,
+      "kind": "Seat-2",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        11
+      ],
+      "root": [
+        1e-06,
+        0.390444,
+        2.197549
+      ],
+      "rotation": "350,0,0",
+      "slots": "0,1,2,3"
+    },
+    {
+      "id": 16,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        9,
+        19,
+        26,
+        18,
+        40,
+        39,
+        56,
+        57,
+        60
+      ],
+      "root": [
+        1e-06,
+        -0.215588,
+        0.342189
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 17,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        2
+      ],
+      "root": [
+        1e-06,
+        0.396074,
+        3.253223
+      ],
+      "rotation": "90,0,0",
+      "slots": "15"
+    },
+    {
+      "id": 18,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        16,
+        25,
+        69
+      ],
+      "root": [
+        1e-06,
+        -0.103088,
+        -0.97281
+      ],
+      "rotation": "0,180,0",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 19,
+      "kind": "JWing-1",
+      "role": "main",
+      "pair": "11",
+      "links": [
+        16,
+        44,
+        64,
+        66,
+        68
+      ],
+      "root": [
+        1e-06,
+        0.515625,
+        0.46875
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,2,0,0,0,0",
+      "area": 12.36875,
+      "quarterChord": [
+        2.502248,
+        0.515625,
+        0.608226
+      ]
+    },
+    {
+      "id": 20,
+      "kind": "GearBay-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        8
+      ],
+      "root": [
+        -0.012601,
+        -1.015623,
+        3.522292
+      ],
+      "rotation": "270,180,0",
+      "slots": "2,15,15,2,15,2",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "kind": "Engine-Turboshaft-Large",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        22,
+        24,
+        28
+      ],
+      "root": [
+        -0.0,
+        0.009412,
+        -2.262499
+      ],
+      "rotation": "0,180,0",
+      "slots": "1,3,4,4,4,-1",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Throttle",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "kind": "JGearbox-5",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        21,
+        23
+      ],
+      "root": [
+        -0.0,
+        0.009412,
+        -2.262872
+      ],
+      "rotation": "0,5.008956E-06,0",
+      "slots": "6,4,4,4"
+    },
+    {
+      "id": 23,
+      "kind": "PropellerAssembly-1",
+      "role": "contra-rotating propeller",
+      "pair": null,
+      "links": [
+        22
+      ],
+      "root": [
+        -0.0,
+        0.009412,
+        -1.19962
+      ],
+      "rotation": "90,180,0",
+      "slots": "0,1,2,3,4,5,6,1",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "8",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "VTOL"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "0",
+          "max": "1",
+          "input": "VTOL",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "kind": "Exhaust-Pipe-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        21
+      ],
+      "root": [
+        -0.0,
+        0.009412,
+        1.439639
+      ],
+      "rotation": "0,5.008956E-06,180",
+      "slots": "1,3",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "0",
+          "max": "1",
+          "input": "Throttle",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        27,
+        18
+      ],
+      "root": [
+        1e-06,
+        0.009412,
+        -1.41281
+      ],
+      "rotation": "0,0,0",
+      "slots": "2,0,0,0,0,0"
+    },
+    {
+      "id": 26,
+      "kind": "JWing-1",
+      "role": "main",
+      "pair": "11",
+      "links": [
+        16,
+        45,
+        65,
+        67
+      ],
+      "root": [
+        2e-06,
+        0.515625,
+        0.46875
+      ],
+      "rotation": "0,0,180",
+      "slots": "0,2,0,0,0,0",
+      "area": 12.36875,
+      "quarterChord": [
+        -2.502245,
+        0.515625,
+        0.608226
+      ]
+    },
+    {
+      "id": 27,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        25,
+        28
+      ],
+      "root": [
+        1e-06,
+        0.009412,
+        -1.612811
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 28,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        21,
+        27,
+        33
+      ],
+      "root": [
+        1e-06,
+        0.009412,
+        -1.812811
+      ],
+      "rotation": "0,0,0",
+      "slots": "2,0,0,0,0,0"
+    },
+    {
+      "id": 29,
+      "kind": "Targeting-Pod-Lite",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        1
+      ],
+      "root": [
+        1e-06,
+        -0.840627,
+        4.597611
+      ],
+      "rotation": "90,180,0",
+      "slots": "0,1,3"
+    },
+    {
+      "id": 30,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        33,
+        34
+      ],
+      "root": [
+        0.0,
+        0.409412,
+        -7.576562
+      ],
+      "rotation": "0,180,0",
+      "slots": "0,0,0"
+    },
+    {
+      "id": 31,
+      "kind": "GearLeg-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        2,
+        32
+      ],
+      "root": [
+        1e-06,
+        -0.440629,
+        4.215006
+      ],
+      "rotation": "1.094742E-13,180,0",
+      "slots": "0,4,2,2,4,4,0,0,4,4,4",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "kind": "JWheelAssembly-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        31
+      ],
+      "root": [
+        1e-06,
+        -1.8513,
+        4.215006
+      ],
+      "rotation": "1.366038E-05,180,6.48003E-13",
+      "slots": "6,0,2,0,2,4,4,4,4,4",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Yaw"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Brake"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        28,
+        30
+      ],
+      "root": [
+        1e-06,
+        0.184412,
+        -4.616561
+      ],
+      "rotation": "0,180,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 34,
+      "kind": "JWing-1",
+      "role": "fin",
+      "pair": null,
+      "links": [
+        30,
+        35,
+        37,
+        43
+      ],
+      "root": [
+        0.0,
+        0.525037,
+        -7.264062
+      ],
+      "rotation": "0,0,90",
+      "slots": "0,2",
+      "area": 2.59875,
+      "quarterChord": [
+        0.0,
+        1.179582,
+        -6.536031
+      ]
+    },
+    {
+      "id": 35,
+      "kind": "JWing-1",
+      "role": "tail",
+      "pair": "3",
+      "links": [
+        34,
+        36
+      ],
+      "root": [
+        0.0,
+        1.876599,
+        -7.076562
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,2",
+      "area": 3.15,
+      "quarterChord": [
+        1.051429,
+        1.876599,
+        -7.240014
+      ]
+    },
+    {
+      "id": 36,
+      "kind": "ControlSurface-Flap-1",
+      "role": "Pitch",
+      "pair": "2",
+      "links": [
+        35
+      ],
+      "root": [
+        0.0,
+        1.876599,
+        -7.656347
+      ],
+      "rotation": "0,5.781692,0",
+      "slots": "3,2",
+      "controls": [
+        {
+          "kind": "StandardFlap.State",
+          "range": "0,2.4",
+          "startPos": "-0.56,-0.8083333",
+          "maxDeflection": "30"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Pitch",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "kind": "JWing-1",
+      "role": "tail",
+      "pair": "3",
+      "links": [
+        34,
+        38
+      ],
+      "root": [
+        2e-06,
+        1.876599,
+        -7.076562
+      ],
+      "rotation": "0,0,180",
+      "slots": "0,2",
+      "area": 3.15,
+      "quarterChord": [
+        -1.051427,
+        1.876599,
+        -7.240014
+      ]
+    },
+    {
+      "id": 38,
+      "kind": "ControlSurface-Flap-1",
+      "role": "Pitch",
+      "pair": "2",
+      "links": [
+        37
+      ],
+      "root": [
+        2e-06,
+        1.876599,
+        -7.656347
+      ],
+      "rotation": "5.045942E-07,354.2183,180",
+      "slots": "3,2",
+      "controls": [
+        {
+          "kind": "StandardFlap.State",
+          "dummyPartFlipped": "true",
+          "range": "0,2.4",
+          "startPos": "-0.56,-0.8083333",
+          "maxDeflection": "30"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Pitch",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "8",
+      "links": [
+        16,
+        42,
+        47,
+        48,
+        50
+      ],
+      "root": [
+        0.577575,
+        -0.681787,
+        -0.064061
+      ],
+      "rotation": "0,0,15.00001",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 40,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "8",
+      "links": [
+        16,
+        41,
+        46,
+        49,
+        52
+      ],
+      "root": [
+        -0.577573,
+        -0.681787,
+        -0.064061
+      ],
+      "rotation": "0,0,345",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 41,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "6",
+      "links": [
+        40
+      ],
+      "root": [
+        -0.567867,
+        -0.645565,
+        -0.91406
+      ],
+      "rotation": "-1.325839E-06,180,15.00001",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 42,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "6",
+      "links": [
+        39
+      ],
+      "root": [
+        0.567869,
+        -0.645565,
+        -0.91406
+      ],
+      "rotation": "1.325839E-06,180,345",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 43,
+      "kind": "ControlSurface-Flap-1",
+      "role": "Yaw",
+      "pair": null,
+      "links": [
+        34
+      ],
+      "root": [
+        0.0,
+        0.625037,
+        -7.527565
+      ],
+      "rotation": "343.166,0,90",
+      "slots": "2,2",
+      "controls": [
+        {
+          "kind": "StandardFlap.State",
+          "range": "0.1,1.25",
+          "startPos": "-0.2502192,-0.6002558",
+          "maxDeflection": "30"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Yaw",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "kind": "ControlSurface-Flap-3",
+      "role": "Roll",
+      "pair": "16",
+      "links": [
+        19
+      ],
+      "root": [
+        3.050001,
+        0.550854,
+        -0.644123
+      ],
+      "rotation": "-8.406011E-05,359.9582,359.8849",
+      "slots": "2,2",
+      "controls": [
+        {
+          "kind": "BrakeFlap.State",
+          "range": "3.05,5.35",
+          "startPos": "-1.1,-1.1",
+          "flapDeflection": "30",
+          "brakeDeflectionTop": "80",
+          "brakeDeflectionBottom": "80",
+          "brakeDeflectionSpeed": "0.8"
+        },
+        {
+          "kind": "InputController.State",
+          "symmetryDisabled": "true",
+          "activationGroup": "0",
+          "invert": "true",
+          "min": "-1",
+          "max": "1",
+          "input": "Roll",
+          "zeroOnDeactivate": "false"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "0",
+          "max": "1",
+          "input": "Brake",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "kind": "ControlSurface-Flap-3",
+      "role": "Roll",
+      "pair": "16",
+      "links": [
+        26
+      ],
+      "root": [
+        -3.049998,
+        0.550853,
+        -0.644123
+      ],
+      "rotation": "-8.406376E-05,0.04182729,180.1151",
+      "slots": "2,2",
+      "controls": [
+        {
+          "kind": "BrakeFlap.State",
+          "dummyPartFlipped": "true",
+          "range": "3.05,5.35",
+          "startPos": "-1.1,-1.1",
+          "flapDeflection": "30",
+          "brakeDeflectionTop": "80",
+          "brakeDeflectionBottom": "80",
+          "brakeDeflectionSpeed": "0.8"
+        },
+        {
+          "kind": "InputController.State",
+          "symmetryDisabled": "true",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Roll",
+          "zeroOnDeactivate": "false"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "0",
+          "max": "1",
+          "input": "Brake",
+          "zeroOnDeactivate": "false"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "5",
+      "links": [
+        40
+      ],
+      "root": [
+        -0.54522,
+        -0.561046,
+        0.910939
+      ],
+      "rotation": "0,0,345",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 47,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "5",
+      "links": [
+        39
+      ],
+      "root": [
+        0.545223,
+        -0.561046,
+        0.910939
+      ],
+      "rotation": "0,0,15.00001",
+      "slots": "0,0,0,0,0,2"
+    },
+    {
+      "id": 48,
+      "kind": "GearBay-1",
+      "role": "internal or omitted",
+      "pair": "4",
+      "links": [
+        39
+      ],
+      "root": [
+        0.684338,
+        -1.088043,
+        -0.111248
+      ],
+      "rotation": "285,270,270",
+      "slots": "2,15,15,2,15,2",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "kind": "GearBay-1",
+      "role": "internal or omitted",
+      "pair": "4",
+      "links": [
+        40
+      ],
+      "root": [
+        -0.684336,
+        -1.088043,
+        -0.111248
+      ],
+      "rotation": "285,90,90",
+      "slots": "2,15,15,2,15,2",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "kind": "GearLeg-1",
+      "role": "internal or omitted",
+      "pair": "23",
+      "links": [
+        39,
+        51
+      ],
+      "root": [
+        -0.107887,
+        -0.65156,
+        -0.774998
+      ],
+      "rotation": "0,180,358",
+      "slots": "0,0,2,0,0,0,0,2,4,4,2",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "kind": "JWheelAssembly-1",
+      "role": "internal or omitted",
+      "pair": "24",
+      "links": [
+        50
+      ],
+      "root": [
+        1.258127,
+        -2.132347,
+        -1.041905
+      ],
+      "rotation": "1.324839E-05,180,358",
+      "slots": "6,0,7,0,2,4,4,4,4,4",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "true",
+          "min": "-1",
+          "max": "1",
+          "input": "Yaw"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Brake"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "kind": "GearLeg-1",
+      "role": "internal or omitted",
+      "pair": "23",
+      "links": [
+        40,
+        53
+      ],
+      "root": [
+        0.107889,
+        -0.65156,
+        -0.774998
+      ],
+      "rotation": "-3.496202E-07,180,2",
+      "slots": "0,0,2,0,0,0,0,2,4,4,2",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "1",
+          "max": "0",
+          "input": "LandingGear"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "kind": "JWheelAssembly-1",
+      "role": "internal or omitted",
+      "pair": "24",
+      "links": [
+        52
+      ],
+      "root": [
+        -1.258124,
+        -2.132347,
+        -1.041905
+      ],
+      "rotation": "1.289877E-05,180,1.999996",
+      "slots": "6,0,7,0,2,4,4,4,4,4",
+      "controls": [
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "true",
+          "min": "-1",
+          "max": "1",
+          "input": "Yaw"
+        },
+        {
+          "kind": "InputController.State",
+          "activationGroup": "0",
+          "invert": "false",
+          "min": "-1",
+          "max": "1",
+          "input": "Brake"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "22",
+      "links": [
+        57
+      ],
+      "root": [
+        -0.576561,
+        0.090662,
+        -0.801561
+      ],
+      "rotation": "5.088888E-14,180,2.224423E-21",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 55,
+      "kind": "JFuselage-Cone-1",
+      "role": "loft",
+      "pair": "22",
+      "links": [
+        56
+      ],
+      "root": [
+        0.576563,
+        0.090662,
+        -0.801561
+      ],
+      "rotation": "-5.088888E-14,180,-2.224423E-21",
+      "slots": "0,0,0"
+    },
+    {
+      "id": 56,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": "21",
+      "links": [
+        16,
+        55,
+        58
+      ],
+      "root": [
+        0.851563,
+        0.090662,
+        0.698439
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0"
+    },
+    {
+      "id": 57,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": "21",
+      "links": [
+        16,
+        54,
+        59
+      ],
+      "root": [
+        -0.851561,
+        0.090662,
+        0.698439
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0"
+    },
+    {
+      "id": 58,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": "20",
+      "links": [
+        56
+      ],
+      "root": [
+        0.851564,
+        0.090662,
+        1.723439
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0"
+    },
+    {
+      "id": 59,
+      "kind": "JFuselage-2",
+      "role": "loft",
+      "pair": "20",
+      "links": [
+        57
+      ],
+      "root": [
+        -0.851562,
+        0.090662,
+        1.723439
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0"
+    },
+    {
+      "id": 60,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": null,
+      "links": [
+        16
+      ],
+      "root": [
+        1e-06,
+        -0.968711,
+        1.217189
+      ],
+      "rotation": "270,0,0",
+      "slots": "0,0,2,0,0,0"
+    },
+    {
+      "id": 61,
+      "kind": "Seat-2",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        8
+      ],
+      "root": [
+        1e-06,
+        0.354739,
+        3.280371
+      ],
+      "rotation": "350,0,0",
+      "slots": "0,1,2,3"
+    },
+    {
+      "id": 62,
+      "kind": "JFuselage-1",
+      "role": "loft",
+      "pair": "13",
+      "links": [
+        8
+      ],
+      "root": [
+        0.261901,
+        0.108973,
+        3.249794
+      ],
+      "rotation": "0,270,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 63,
+      "kind": "JFuselage-1",
+      "role": "canopy",
+      "pair": null,
+      "links": [
+        2,
+        73,
+        74,
+        76
+      ],
+      "root": [
+        1e-06,
+        0.624996,
+        2.240006
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 64,
+      "kind": "Pylon-2",
+      "role": "internal or omitted",
+      "pair": "14",
+      "links": [
+        19
+      ],
+      "root": [
+        2.187501,
+        0.390625,
+        0.023417
+      ],
+      "rotation": "0,0,0",
+      "slots": "2"
+    },
+    {
+      "id": 65,
+      "kind": "Pylon-2",
+      "role": "internal or omitted",
+      "pair": "14",
+      "links": [
+        26
+      ],
+      "root": [
+        -2.187499,
+        0.390625,
+        0.023417
+      ],
+      "rotation": "0,0,0",
+      "slots": "2"
+    },
+    {
+      "id": 66,
+      "kind": "Pylon-2",
+      "role": "internal or omitted",
+      "pair": "10",
+      "links": [
+        19
+      ],
+      "root": [
+        3.500001,
+        0.390625,
+        0.023417
+      ],
+      "rotation": "0,0,0",
+      "slots": "2"
+    },
+    {
+      "id": 67,
+      "kind": "Pylon-2",
+      "role": "internal or omitted",
+      "pair": "10",
+      "links": [
+        26
+      ],
+      "root": [
+        -3.499999,
+        0.390625,
+        0.023417
+      ],
+      "rotation": "0,0,0",
+      "slots": "2"
+    },
+    {
+      "id": 68,
+      "kind": "JFuselage-1",
+      "role": "Center of Mass",
+      "pair": null,
+      "links": [
+        19
+      ],
+      "root": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": "0,0,0",
+      "slots": "18,18,18"
+    },
+    {
+      "id": 69,
+      "kind": "JFuselage-1",
+      "role": "Center of Lift",
+      "pair": null,
+      "links": [
+        18
+      ],
+      "root": [
+        1e-06,
+        0.787537,
+        -0.980622
+      ],
+      "rotation": "0,0,0",
+      "slots": "19,19,19"
+    },
+    {
+      "id": 72,
+      "kind": "JFuselage-Cone-1",
+      "role": "canopy",
+      "pair": null,
+      "links": [
+        73,
+        75
+      ],
+      "root": [
+        1e-06,
+        0.262496,
+        4.215007
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 73,
+      "kind": "JFuselage-1",
+      "role": "canopy",
+      "pair": null,
+      "links": [
+        63,
+        72
+      ],
+      "root": [
+        1e-06,
+        0.512496,
+        3.215007
+      ],
+      "rotation": "0,0,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 74,
+      "kind": "JFuselage-Cone-1",
+      "role": "canopy",
+      "pair": null,
+      "links": [
+        63
+      ],
+      "root": [
+        1e-06,
+        0.599996,
+        1.290006
+      ],
+      "rotation": "0,180,0",
+      "slots": "0,0,0,0,0,0"
+    },
+    {
+      "id": 75,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        72
+      ],
+      "root": [
+        -0.0,
+        0.656,
+        3.786474
+      ],
+      "rotation": "0,90,5",
+      "slots": "15,15,15,15"
+    },
+    {
+      "id": 76,
+      "kind": "ModifierWindow-1",
+      "role": "internal or omitted",
+      "pair": null,
+      "links": [
+        63
+      ],
+      "root": [
+        0.0,
+        0.908241,
+        2.026481
+      ],
+      "rotation": "0,90,12",
+      "slots": "15,15,15,15"
+    }
+  ]
+}

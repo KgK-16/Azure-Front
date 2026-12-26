@@ -1,0 +1,6 @@
+id,pitch,roll,yaw,trim_deg,limit_deg,rate_dps,effect
+WingL,0,30,0,0,30,80,0.12
+WingR,0,-30,0,0,30,80,0.12
+TailL,-25,0,0,4.25682673,25,60,0.4
+TailR,-25,0,0,4.25682673,25,60,0.4
+Fin,0,0,-30,0,30,120,0.34

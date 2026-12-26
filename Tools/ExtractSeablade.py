@@ -1,4 +1,4 @@
-"""Convert the user's Seablade snapshot to original Unity mesh batches and a part ledger."""
+"""Convert an SP2 XML 27 snapshot to original Unity mesh batches and a part ledger."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -13,8 +13,10 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("craft", type=Path)
 source = parser.parse_args().craft.read_bytes()
 craft = ET.fromstring(source)
-if craft.get("name") != "XFA Seablade 6.1" or craft.get("xmlVersion") != "27":
-    raise ValueError("Expected XFA Seablade 6.1, XML 27")
+model = {"XFA Seablade 6.1":"Seablade", "XFA Recon":"Recon", "S-70 Spear":"S70"}[craft.get("name")]
+recon, spear = model == "Recon", model == "S70"
+if craft.get("xmlVersion") != "27":
+    raise ValueError("Expected XML 27")
 parts = {int(p.get("id")): p for p in craft.findall("Assembly/Parts/Part")}
 spec = craft.find("Specifications").attrib
 if len(parts) != int(spec["PartCount"]):
@@ -44,6 +46,13 @@ for body in craft.find("Assembly/Bodies"):
         parent = rotation(body)
         poses[i] = (vec(body.get("position")) + parent.apply(vec(p.get("position"))) - ORIGIN,
                     parent * rotation(p))
+
+
+markers = {p.get("name"):poses[i][0]+ORIGIN for i,p in parts.items() if p.get("name")}
+if recon or spear:
+    origin = markers["Center of Mass"]
+    poses = {i:(pos+ORIGIN-origin, rot) for i,(pos,rot) in poses.items()}
+    ORIGIN = origin
 
 
 def point(i, v=(0, 0, 0)):
@@ -111,6 +120,11 @@ def fuselage(i, state):
                 x *= 1 + .5*y*float(section.get("trapezium"))
                 points.append([x*w, y*h, 0])
         rings.append(point(i, np.asarray(points)+t*vec(state.get("offset"))))
+    if recon or spear:
+        glass = recon and i in (63,72,73,74)
+        roles[i] = "canopy" if glass else "loft"
+        shell(rings, "20394D" if glass else paint(i))
+        return
     glass = i in (53,55,56)
     roles[i] = "canopy" if glass else "duct" if i in (13,14,18,19,20,21,22,24) else "loft"
     shell(rings, "20394D" if glass else paint(i), caps=i not in (18,19))
@@ -139,6 +153,8 @@ def panel(i, state):
     weights, centers = zip(*terms)
     areas[i] = sum(weights), np.average(centers, axis=0, weights=weights)
     roles[i] = "main" if i in (12,15) else "stabilator" if i in (33,35) else "dorsal" if i in (43,44) else "ventral"
+    if spear or recon:
+        roles[i] = "fixed panel" if spear else {19:"main",26:"main",34:"fin",35:"tail",37:"tail"}[i]
     cuts = []
     breaks = set(x)
     for child in links[i]:
@@ -151,29 +167,35 @@ def panel(i, state):
         channel = part.find("InputController.State").get("input")
         roles[child] = channel
         joint = {"Roll": 0 if i==15 else 1, "Yaw":4 if i==44 else 5}.get(channel,-1)
+        if spear:
+            joint = -1
+        if recon:
+            joint = {26:0,19:1,37:2,35:3,34:4}[i]
         if joint >= 0:
             anchor = point(i,[lo,0,za])
             axis = point(i,[hi,0,zb])-anchor
-            if channel=="Roll" and axis[0]>0:
+            if channel in ("Roll","Pitch") and axis[0]>0:
+                axis = -axis
+            if recon and channel=="Yaw" and axis[1]<0:
                 axis = -axis
             hinges[joint] = anchor, axis
         cuts.append((lo,hi,za,zb,control.tag=="Slat.State",joint))
         breaks.update([lo,hi])
-    joint = {33:3,35:2}.get(i,-1)
+    joint = {33:3,35:2}.get(i,-1) if model=="Seablade" else -1
     if joint >= 0:
         hub = next(k for k in links[i] if parts[k].find("JointRotator.State") is not None)
         hinges[joint] = point(hub), [-1,0,0]
     # Thickness follows the recorded NACA family. Hinge cuts retain the local section depth.
     thickness = []
     for section in state:
-        thickness.append(int(section.get("airfoil")[-2:])*.01 if section.get("airfoil") else thickness[-1])
+        thickness.append(.09 if section.get("airfoil")=="Symmetric" else int(section.get("airfoil")[-2:])*.01 if section.get("airfoil") else thickness[-1])
     def section_at(u, lo, hi):
         chord = np.interp(u,x,c)
         lead = np.interp(u,x,z)+chord/2
         f = np.linspace(lo,hi,16)
         depth = chord*np.maximum(.001,5*np.interp(u,x,thickness)*(
             .2969*np.sqrt(f)-.126*f-.3516*f*f+.2843*f**3-.1015*f**4))
-        curve = .08*chord*f*(1-f)*(1 if i==12 else -1 if i==15 else 0)
+        curve = .08*chord*f*(1-f)*(1 if i in (12,19) else -1 if i in (15,26) else 0)
         return point(i,[[u,yy,lead-chord*ff] for yy,ff in
             zip(np.r_[curve+depth,(curve-depth)[::-1]], np.r_[f,f[::-1]])])
     for a,b in zip(sorted(breaks), sorted(breaks)[1:]):
@@ -197,10 +219,35 @@ def panel(i, state):
 
 for i,p in parts.items():
     kind = p.get("partType")
-    if kind.startswith("JFuselage"):
+    if (recon or spear) and p.get("name","").startswith(("Center of","ANT")):
+        roles[i] = p.get("name")
+    elif spear and i in (15,16,17,18,21,28,29,55,57,58,64,65,74,86,87,90,91,102,105):
+        roles[i] = "live turret"
+    elif spear and i in (30,32,73,78,31,46,47,66,71,72,76,77):
+        roles[i] = "live turbine"
+    elif kind.startswith("JFuselage"):
         fuselage(i,p.find("JFuselage.State"))
     elif kind == "JWing-1":
         panel(i,p.find("JWing.State"))
+    elif recon or spear:
+        roles.setdefault(i,"internal or omitted")
+        if kind=="PropellerAssembly-1":
+            roles[i]="contra-rotating propeller"
+            prop=p.find("PropellerAssembly.State")
+            radius=float(prop.get("defaultDiameter"))*float(prop.get("size"))/2
+            for joint,z in [(5,-.13),(6,-.52)]:
+                pivot=point(i)+[0,0,z]
+                hinges[joint]=pivot,[0,0,1]
+                for angle in np.linspace(0,360,int(prop.get("bladeCount")),endpoint=False):
+                    rot=Rotation.from_euler("z",angle,degrees=True)
+                    def blade(y,w,lead):
+                        section=np.array(oval(0,0,w,.028,y,10))
+                        section=Rotation.from_euler("z",(.46 if joint==5 else -.46)).apply(section)
+                        return pivot+rot.apply(np.c_[section[:,0]+lead,section[:,2],-section[:,1]])
+                    shell([blade(.54,.075,0),blade(.96,.15,.03),blade(radius*.94,.11,.14),
+                           blade(radius,.045,.18)],"26343D",joint)
+        if kind=="Targeting-Pod-Lite":
+            tube(i,[(-.24,.17),(.07,.24),(.22,.15)],"20394D")
     elif kind.startswith("Engine-"):
         roles[i] = "jet"
         engine = p.find("JetEngine.State")
@@ -245,7 +292,7 @@ for i,p in parts.items():
     elif kind.startswith(("Seat","FlightComputer")):
         roles[i] = "internal"
 
-if roles.keys()!=parts.keys() or set(hinges)!=set(range(6)):
+if roles.keys()!=parts.keys() or set(hinges)!=set(range(0 if spear else 7 if recon else 6)):
     raise ValueError(f"Unmapped parts {parts.keys()-roles.keys()} or incomplete hinges")
 if abs(sum(row[0] for row in areas.values())-float(spec["WingArea"]))>.01:
     raise ValueError("Area convention changed")
@@ -253,14 +300,21 @@ if abs(sum(row[0] for row in areas.values())-float(spec["WingArea"]))>.01:
 out = []
 for (color, joint),(vertices,faces) in batches.items():
     pivot, axis = hinges.get(joint, (np.zeros(3), np.zeros(3)))
-    out.append(dict(color=color, joint=joint, xyz=(np.array(vertices)-pivot).round(5).flatten().tolist(),
+    xyz = (np.array(vertices)-pivot).round(5)
+    if spear or recon:
+        # A slice tapering to a line collapses its cap and part of the skin.
+        triangles = np.array(faces).reshape(-1,3)
+        a,b,c = xyz[triangles].transpose(1,0,2)
+        keep = np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-10
+        faces = triangles[keep].flatten().tolist()
+    out.append(dict(color=color, joint=joint, xyz=xyz.flatten().tolist(),
                     indices=faces, pivot=np.round(pivot,6).tolist(), axis=np.round(axis,6).tolist()))
 bounds = np.concatenate([np.array(b[0]) for b in batches.values()])
-print("Mesh XYZ extents",np.ptp(bounds,axis=0), "triangles",sum(len(b[1])//3 for b in batches.values()))
-for group in [(12,), (33,), (43,48)]:
+print("Mesh XYZ extents",np.ptp(bounds,axis=0), "triangles",sum(len(b["indices"])//3 for b in out))
+for group in ([(i,) for i in areas] if recon or spear else [(12,), (33,), (43,48)]):
     weights, points = zip(*(areas[i] for i in group))
     print(group,sum(weights),np.average(points,axis=0,weights=weights))
-target = ROOT/"Assets/AzureFront/Lab/Resources/Seablade.bytes"
+target = ROOT/f"Assets/AzureFront/Lab/Resources/{model}.bytes"
 target.write_bytes(json.dumps(dict(batches=out),separators=(",",":"),allow_nan=False).encode())
 ledger = dict(sha256=hashlib.sha256(source).hexdigest(),origin=ORIGIN.tolist(),specifications=spec,
               palette=palette,extents=np.ptp(bounds,axis=0).round(5).tolist(),parts=[])
@@ -274,4 +328,4 @@ for i,p in sorted(parts.items()):
                          "FowlerFlap.State","Slat.State","StandardFlap.State"):
             row.setdefault("controls",[]).append(dict(kind=child.tag,**child.attrib))
     ledger["parts"].append(row)
-(ROOT/"Docs/Fighter/Seablade.json").write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")
+(ROOT/f"Docs/Fighter/{model}.json").write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")

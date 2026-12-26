@@ -83,10 +83,10 @@ namespace AzureFront.Editor
                 Check(Mathf.Abs(marker.magnitude-63)<0.001f && marker.y>50, "3D velocity on sphere");
                 var go = new GameObject("Test");
                 go.transform.position = Vector3.up * setup.initialAltitude;
-                go.AddComponent<BoxCollider>().size = new Vector3(15, 10, setup.length);
+                setup.FitHull(go.AddComponent<BoxCollider>());
                 var rb = go.AddComponent<Rigidbody>();
                 var flight = new SpearFlight(rb, setup);
-                Check(rb.mass == 4000000 && setup.cruiseKmh == 200 && setup.length == 110 && setup.ceiling == 3000, "Spear.asset");
+                Check(rb.mass == 4000000 && setup.cruiseKmh == 200 && setup.maximumKmh == 275 && Mathf.Abs(setup.length-98.15f)<.001f && setup.ceiling == 3000, "Spear.asset");
                 Vector2 nozzle = Vector2.zero;
                 for (int i = 0; i < 3000; i++)
                     nozzle = Turbine.Move(nozzle, Vector2.right * 180, 15, setup.pivotRate * 0.02f);
@@ -126,6 +126,8 @@ namespace AzureFront.Editor
                 Debug.Log($"[AF CHECK] t=39.98 {before.velocity.z*3.6f:F4} t=40 {cruise.velocity.z * 3.6f:F4} km/h, y {cruise.position.y:F2}");
                 var timed = Tick(1);
                 Check(timed.cruiseReached && timed.accelerationTime == 40f, "stopwatch 40 s");
+                var steady = Tick(10000);
+                Check(Mathf.Abs(steady.velocity.z*3.6f-setup.maximumKmh)<.1f, "level full power after 240 s");
                 cmd.ReleaseAxes();
                 cmd.failures = 2;
                 var fault = Tick(25);
@@ -143,7 +145,7 @@ namespace AzureFront.Editor
                 cmd = new PilotCommand {reset = 2};
                 Tick(1);
                 cmd.throttle = 1;
-                Tick(200);
+                Tick(12001);
                 cmd.throttle = 0;
                 cmd.failures = 8;
                 Tick(25);
@@ -186,7 +188,7 @@ namespace AzureFront.Editor
                 Tick(2);
                 cmd.throttle = 1;
                 var heavy = Tick(2000);
-                Check(heavy.velocity.z*3.6f < 150 && heavy.velocity.z*3.6f > 140, $"8000 t {heavy.velocity.z*3.6f:F2} km/h");
+                Check(Mathf.Abs(heavy.velocity.z*3.6f - 118.58f) < 1, $"8000 t {heavy.velocity.z*3.6f:F2} km/h");
                 Debug.Log("[AF CHECK] PASS");
             }
             finally

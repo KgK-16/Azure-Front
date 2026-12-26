@@ -10,7 +10,7 @@ Later stages include Gerstner waves, local rain or snow, engine jets and lit com
 
 ## Main menu
 
-Open on an empty Sunrise Ocean. Keep Multiplayer locked. Sandbox groups maps and all current and future experimental ranges. Settings contains general game and HUD controls. Exit closes the player.
+Open on an empty Sunrise Ocean. Singleplayer offers a configurable S-70 PvE encounter, a default three-on-three Quick battle and Sandbox. Keep Multiplayer locked. Sandbox groups maps and all current and future experimental ranges. Settings contains general game and HUD controls. Exit closes the player.
 
 ## Combat interface
 
@@ -32,13 +32,21 @@ Forward bases spawn ground vehicles and short-field aircraft and service all cla
 
 Each service requires a specific building. Losing it disables that service. Construction sites are fixed. Only destroyed allied buildings may be restored. A repair vehicle drives there or arrives by transport aircraft, helicopter or ship.
 
+## Local command
+
+S-70 hulls default to 9,000 HP. The PvE lobby controls both fleet profiles, deployment, AI and sensor rules independently of Sandbox. Tab toggles targeting and command. Select a friendly AI ship on the chart and click a point for movement at current altitude. Hold the right button over a destination and scroll to change the requested altitude. Release to issue. Selecting an enemy instead assigns only the attack. Both AI teams favor detected attackers or the nearest contact and weave under fire. Team elimination decides the result. An optional time limit compares surviving ship counts, with ties drawn.
+
 ## Detection and fire control
 
-Visual detection depends on distance. Ships, aircraft, fixed stations and mobile ground radars scan a 3D volume every five seconds. A hemisphere is one example. Account for terrain masking and divide nominal range by the aircraft or ship's stealth coefficient. A detected target remains live until a later sweep says otherwise. Rendering and detection are separate. Keep terrain visible and provide simplified vehicle models out to 30 km.
+Use mass centers for both ends of a detection line. Guarantee detection within 5 km through obstacles. Spear and Seablade search at 100 and 60 km times radar signature and environmental modifiers. Spear, Seablade and Recon signatures are 1, 0.8 and 0.4. Search every two seconds and recheck radar detections every second. Independent visual detection accounts for size, emissions, horizon, weather and terrain. Share live tracks across the team until the final report fails. Rendering and detection are separate.
 
-Each missile type or gun caliber has its own numbered target list and fire mode. Holding fire cycles artillery through designated targets. A missile salvo launches one missile per selected target. The allocation rule for insufficient stock remains open. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. A missile may lose guidance to decoys and never switches targets.
+A carrier has a shared most-recent-first target stack. Designation assigns the current group. Each group retains its target and automatic fire permission across switches. Guns lead the target mass center. Loss suspends fire and extrapolates from the last observation. Recovery restores authorized fire. Destruction removes the target. See [PvE Skirmish](Decisions/Duel.md) for controls and tuning.
+
+A missile salvo launches one missile per selected target. The allocation rule for insufficient stock remains open. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. A missile may lose guidance to decoys and never switches targets.
 
 ## Motion and damage
+
+[XFA Recon](Fighter/Transfers.md) shares the solo fighter controls. Its five surfaces, one contra-rotating propeller assembly and body apply seven loads about the marked mass center.
 
 XFA Seablade 6.1 offers mouse-directed flight and direct keyboard control with two half-wings, two horizontal tails, two canted fins, two engines and one fuselage station on a single rigidbody. The [prototype](Fighter/Guide.md) has fixed loaded mass and independent station availability for engineering tests. The instructor commands the same physical actuators as direct input. Keyboard overrides apply per axis. Mouse assist and Keyboard share pitch-rate damping and a soft incidence limiter after input mixing. Full manual bypasses both. Both keyboard modes have continuous mouse orbit and no aiming cues. Combat damage remains future work for this vehicle.
 
@@ -59,9 +67,9 @@ A strike at 70° or more from the normal removes the projectile and leaves a har
 
 For splash damage the intended rule is one armor check at the nearest surface of each vehicle, without ricochet. Intact armor shields its modules. On penetration apply damage once to the vehicle and each affected module. [Current independent part checks](Areas/02.md) differ from this rule.
 
-## Spear
+## S-70 Spear
 
-Length 110 m, mass 4,000 t, cruise reference 200 km/h from rest in 40 s, operating altitude up to 3,000 m above sea level. Two turbines per side start horizontal and pivot at 2°/s up to 120° vertically, with lateral clearance limited by the hull. The instructor uses them primarily for heading and roll. Fore and aft anthrite chambers lift vertically in world space. A weak gyro assists stabilization. See [force decisions](Decisions/Flight.md).
+Length 98.15 m, mass 4,000 t, maximum level speed 275 km/h, cruise reference 200 km/h from rest in 40 s, operating altitude up to 3,000 m above sea level. Two turbines per side start horizontal and pivot at 2°/s up to 120° vertically, with lateral clearance limited by the hull. The instructor uses them primarily for heading and roll. Four anthrite modules lift vertically in world space at ANT1–ANT4. Three hull points sample local resistance. A weak gyro assists stabilization. See [force decisions](Decisions/Flight.md).
 
 A forward twin 203 mm mount alternates barrels every 6.5 s with 13 s reload per barrel. AP deals 300 with penetration 4. HE deals 500 with penetration 2 within 18 m. Both leave at 800 m/s. Sixteen aft silos and a 20 mm Gatling CIWS by the radar complete the intended armament. CIWS APDS deals 5 with penetration 1 at 1,000 m/s every 0.02 s. Tracers are separate from collision. APDS expires after 254 ticks (5.08 s), both main rounds after 4304 ticks (86.08 s). The 3 km and 40 km distances calibrate lifetime once. Expiry never detonates a round. [Flight table](Ballistics.csv).
 

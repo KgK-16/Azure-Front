@@ -12,8 +12,11 @@ namespace AzureFront.Combat
     public sealed class OrdnanceTarget
     {
         public readonly OrdnanceKind kind;
+        public Sensors.DetectableComponent signature;
         public int Hp { get; internal set; }
-        internal OrdnanceTarget(OrdnanceKind kind,int hp) { this.kind=kind; Hp=hp; }
+        internal OrdnanceTarget(OrdnanceKind kind,int hp) { this.kind=kind; Hp=hp;
+            signature=Sensors.DetectableComponent.Create(kind==OrdnanceKind.Missile?
+                Sensors.ContactType.Missile:Sensors.ContactType.Bomb,-1); }
     }
 
     [Serializable]
@@ -30,7 +33,7 @@ namespace AzureFront.Combat
     {
         public GunStatus[] guns = new GunStatus[2];
         public int[] hp = new int[6];
-        public List<Trace> traces = new(256);
+        public List<Trace> traces = new(1024);
     }
 
     public static class Plates
@@ -60,12 +63,13 @@ namespace AzureFront.Combat
         }
 
         public readonly CombatFrame frame = new();
-        readonly List<Shell> shells = new(256);
+        readonly BallisticProjectileManager projectiles=new();
+        List<Shell> shells => projectiles.shells;
         public int ActiveShellCount => shells.Count;
-        readonly List<Trace> bursts = new(64);
+        readonly List<Trace> bursts = new(256);
         readonly Dictionary<Collider,Part> parts = new();
-        readonly Battery[] weapons = {new(),new()};
-        readonly int[] runs = new int[2];
+        readonly Battery[] weapons;
+        readonly int[] runs;
         readonly int[] repair = new int[6];
         RaycastHit[] hits = new RaycastHit[24];
         readonly float cellSize;
@@ -82,7 +86,7 @@ namespace AzureFront.Combat
         internal static int ShellBytes => System.Runtime.InteropServices.Marshal.SizeOf<Shell>();
         readonly SpearFlight[] ships;
         readonly PhysicsScene scene;
-        readonly Transform[,] engines=new Transform[2,4];
+        readonly Transform[,] engines;
         readonly SpearSetup setup;
         public const float Dt=0.02f;
         public const int TracerTicks=80;
@@ -92,6 +96,12 @@ namespace AzureFront.Combat
 
         public FireRange(PhysicsScene scene,SpearFlight[] ships,SpearSetup setup,float cellSize=64f)
         {
+            int count=Math.Max(2,ships?.Length??0);
+            weapons=new Battery[count];
+            runs=new int[count];
+            engines=new Transform[count,4];
+            if(count!=frame.guns.Length) frame.guns=new GunStatus[count];
+            for(int i=0;i<count;i++) weapons[i]=new Battery();
             this.cellSize=cellSize;
             contacts=new ContactGrid(cellSize);
             this.scene=scene; this.ships=ships; this.setup=setup;
@@ -110,6 +120,7 @@ namespace AzureFront.Combat
         {
             if(hp<=0) throw new ArgumentOutOfRangeException(nameof(hp));
             var target=new OrdnanceTarget(kind,hp);
+            target.signature.position=shape.bounds.center;
             Register(shape,new Part(-1,-1,armour,target));
             return target;
         }
@@ -118,6 +129,7 @@ namespace AzureFront.Combat
         {
             if(parts.TryGetValue(shape,out var part) && part.ordnance!=null)
             {
+                part.ordnance.signature.alive=false;
                 for(int i=flights.Count-1;i>=0;i--)
                     if(flights[i].shape==shape)
                     {
@@ -137,9 +149,12 @@ namespace AzureFront.Combat
 
         bool Inactive(Part p) => p.ordnance!=null ? p.ordnance.Hp<=0 : p.ship<0 && frame.hp[p.armour]==0;
 
+        internal Match.SkirmishRules Rules;
         public void BindShip(int id, Transform root)
         {
-            Register(root.GetComponent<BoxCollider>(),new Part(id,-1,4));
+            var fleet=Rules?.Fleet(id);
+            if(fleet!=null) weapons[id].reloadTicks=Battery.Reload*fleet.reload/100;
+            Register(root.GetComponent<BoxCollider>(),new Part(id,-1,fleet?.armor??4));
             for(int i=0;i<4;i++)
             {
                 var obj=new GameObject("Engine hitbox "+(i+1));
@@ -148,7 +163,8 @@ namespace AzureFront.Combat
                 engines[id,i]=obj.transform;
                 var box=obj.AddComponent<BoxCollider>();
                 box.isTrigger=true;
-                box.size=new Vector3(4.6f,4.6f,16.9f);
+                box.size=Turbine.Size;
+                box.center=Turbine.Center;
                 Register(box,new Part(id,i,1),root);
             }
         }
@@ -169,6 +185,11 @@ namespace AzureFront.Combat
                 return;
             }
             int barrel=weapons[id].Step(command,ship.hullHp>0,out Round round);
+            Launch(id,ship,barrel,round);
+        }
+
+        internal void Launch(int id,FlightState ship,int barrel,Round round)
+        {
             if(barrel<0) return;
             var mount=barrel==2?GunMount.Defence:GunMount.Main;
             Vector2 angles=barrel==2?ship.defenceGun:ship.mainGun;
@@ -178,7 +199,7 @@ namespace AzureFront.Combat
             var ammo=Ammunition.For(round);
             Vector3 velocity=LaunchVelocity(ship,arm,forward,ammo.speed);
             shells.Add(new Shell {owner=(byte)id,type=round,p=muzzle,v=velocity});
-            Launched?.Invoke(StepIndex*2+id,round,muzzle,velocity);
+            Launched?.Invoke(StepIndex*weapons.Length+id,round,muzzle,velocity);
             bursts.Add(new Trace {a=muzzle,b=forward,kind=3,size=barrel==2?0.36f:1});
         }
 
@@ -191,7 +212,7 @@ namespace AzureFront.Combat
             if(Ended!=null)
             {
                 var s=shells[index];
-                Ended((StepIndex-s.ticks)*2+s.owner);
+                Ended((StepIndex-s.ticks)*weapons.Length+s.owner);
             }
             shells[index]=shells[shells.Count-1];
             shells.RemoveAt(shells.Count-1);
@@ -214,20 +235,7 @@ namespace AzureFront.Combat
                     if(!Inactive(pair.Value) && pair.Key.enabled && pair.Key.gameObject.activeInHierarchy)
                         grid.Mark(pair.Key.bounds);
             }
-            for(int i=shells.Count-1;i>=0;i--)
-            {
-                Shell s=shells[i];
-                Vector3 start=s.p;
-                ref readonly Ammunition ammo=ref Ammunition.For(s.type);
-                bool alive=Travel(ref s,in ammo);
-                s.ticks++;
-                // Only visual traces are capped. Every shell still advances.
-                if(s.ticks<=TracerTicks || s.type!=Round.APDS20)
-                    frame.traces.Add(new Trace {a=start,b=s.p,kind=(int)s.type,size=1});
-                if(!alive || s.ticks>=ammo.lifeTicks)
-                    RemoveShell(i);
-                else shells[i]=s;
-            }
+            projectiles.Advance(this);
             if(flights.Count>0) ResolveOrdnance();
             for(int i=bursts.Count-1;i>=0;i--)
             {
@@ -244,7 +252,7 @@ namespace AzureFront.Combat
                 else fx.size-=fx.kind==3?0.18f:0.105f;
                 if(fx.size<=0) bursts.RemoveAt(i); else bursts[i]=fx;
             }
-            for(int i=0;i<2;i++) frame.guns[i]=weapons[i].status;
+            for(int i=0;i<weapons.Length;i++) frame.guns[i]=weapons[i].status;
             StepIndex++;
         }
 
@@ -349,9 +357,17 @@ namespace AzureFront.Combat
         void Apply(int owner,Part target,Ammunition ammo,Result outcome)
         {
             int damage=outcome==Result.Penetrated?ammo.damage:0;
+            if(Rules!=null && target.ship>=0)
+            {
+                if(Rules.friendlyFire==0 && (owner<Rules.Side)==(target.ship<Rules.Side)) return;
+                damage=Mathf.RoundToInt(damage*(Rules.Fleet(owner).damage*.01f));
+            }
             int remaining;
             if(target.ordnance!=null)
+            {
                 remaining=target.ordnance.Hp=Mathf.Max(0,target.ordnance.Hp-damage);
+                target.ordnance.signature.alive=remaining>0;
+            }
             else if(target.ship<0)
             {
                 int plate=target.armour;

@@ -8,6 +8,7 @@ namespace AzureFront.Lab
     // Batches are in aircraft meters, relative to their own hinge where applicable.
     internal sealed class FighterModel
     {
+        public const string Recon = "XFA Recon";
         public const string Name = "XFA Seablade 6.1";
 #pragma warning disable CS0649
         [Serializable] sealed class Model { public Batch[] batches; }
@@ -20,14 +21,19 @@ namespace AzureFront.Lab
         }
 
 #pragma warning restore CS0649
-        readonly Transform[] controls = new Transform[6];
-        readonly Vector3[] axes = new Vector3[6];
+        readonly Transform[] controls = new Transform[7];
+        readonly Vector3[] axes = new Vector3[7];
 
         static Vector3 Read(float[] v,int n=0) => new(v[n],v[n+1],v[n+2]);
 
-        public FighterModel(Transform root,Shapes art)
+        public FighterModel(Transform root,Shapes art,string resource)
         {
-            var model=JsonUtility.FromJson<Model>(Resources.Load<TextAsset>("Seablade").text);
+            Load(root,art,resource,controls,axes);
+        }
+
+        public static void Load(Transform root,Shapes art,string resource,Transform[] joints=null,Vector3[] directions=null)
+        {
+            var model=JsonUtility.FromJson<Model>(Resources.Load<TextAsset>(resource).text);
             foreach(var b in model.batches)
             {
                 var vertices=new List<Vector3>(b.xyz.Length/3);
@@ -37,15 +43,21 @@ namespace AzureFront.Lab
                 mesh.localPosition=Read(b.pivot);
                 if(b.color=="20394D") art.Paint(b.color).SetFloat("_Smoothness",.92f);
                 if(b.joint<0) continue;
-                controls[b.joint]=mesh;
-                axes[b.joint]=Read(b.axis).normalized;
+                joints[b.joint]=mesh;
+                directions[b.joint]=Read(b.axis).normalized;
             }
         }
 
         public void Show(StationFlight.State[] state)
         {
-            for(int i=0;i<controls.Length;i++)
+            bool propeller = controls[6] != null;
+            for(int i=0;i<(propeller ? 5 : 6);i++)
                 controls[i].localRotation=Quaternion.AngleAxis(state[i].deflection,axes[i]);
+            if(!propeller) return;
+            // Both rows share the thrust station, with opposite blade pitch and spin.
+            float step=Time.deltaTime*state[5].spool*3600;
+            controls[5].Rotate(axes[5],step);
+            controls[6].Rotate(axes[6],-step);
         }
     }
 }

@@ -147,8 +147,9 @@ namespace AzureFront.Lab
             InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
             keyboard=InputSystem.AddDevice<Keyboard>();
             InputSystem.EnableDevice(keyboard);
+            yield return Submit("singleplayer");
             yield return Submit("sandbox");
-            Check(Button("vehicle").text=="Spear","Spear default");
+            Check(Button("vehicle").text=="S-70 Spear","Spear default");
             yield return Submit("vehicle");
             Check(Button("vehicle").text==FighterModel.Name,"fighter selected");
             yield return Shot("Sandbox");
@@ -193,8 +194,9 @@ namespace AzureFront.Lab
             yield return KeyPress(Key.F3);
             yield return Arena("Fjord");
             yield return KeyPress(Key.Escape);
+            yield return Submit("singleplayer");
             yield return Submit("sandbox");
-            Check(Button("vehicle").text=="Spear","return to menu");
+            Check(Button("vehicle").text=="S-70 Spear","return to menu");
             yield return Submit("FlightLab");
             while(!GameObject.Find("Spear 1")) yield return null;
             yield return Shot("Spear");

@@ -17,6 +17,7 @@ namespace AzureFront.Combat
     {
         public const int Reload=650, Interval=325, AutoInterval=1;
         public GunStatus status;
+        internal int reloadTicks=Reload;
         int previousTrigger, autoDelay;
 
         public void Reset(int trigger)
@@ -39,16 +40,26 @@ namespace AzureFront.Combat
             if(!enabled || !fire) return -1;
             if(input.gatling)
             {
-                if(autoDelay>0) return -1;
-                status.smallShots++;
-                autoDelay=AutoInterval;
-                return 2;
+                return Defence();
             }
+            return Main();
+        }
+
+        internal int Defence()
+        {
+            if(autoDelay>0) return -1;
+            status.smallShots++;
+            autoDelay=AutoInterval;
+            return 2;
+        }
+
+        internal int Main()
+        {
             int barrel=status.next;
             if(status.delay>0 || (barrel==0?status.left:status.right)>0) return -1;
-            if(barrel==0) status.left=Reload;
-            else status.right=Reload;
-            status.delay=Interval;
+            if(barrel==0) status.left=reloadTicks;
+            else status.right=reloadTicks;
+            status.delay=reloadTicks/2;
             status.next=1-barrel;
             status.mainShots++;
             return barrel;

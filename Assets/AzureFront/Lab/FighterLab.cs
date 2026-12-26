@@ -28,17 +28,20 @@ namespace AzureFront.Lab
         bool help=true, crashed;
         bool World => fjord || ocean;
 
-        internal void Initialize(Shapes art,FjordMap terrain,SunriseOcean sea)
+        string callsign;
+
+        internal void Initialize(Shapes art,FjordMap terrain,SunriseOcean sea,bool recon)
         {
+            callsign=recon ? FighterModel.Recon : FighterModel.Name;
             guidance=new FighterGuidance();
             fjord=terrain;
             ocean=sea;
             chase=new TestRange(art,fjord,0,ocean).Camera;
-            var plane=new GameObject(FighterModel.Name);
+            var plane=new GameObject(callsign);
             var body=plane.AddComponent<Rigidbody>();
             body.interpolation=RigidbodyInterpolation.Interpolate;
-            flight=new FighterFlight(body,AircraftData.Load());
-            model=new FighterModel(plane.transform,art);
+            flight=new FighterFlight(body,AircraftData.Load(recon ? "ReconFlight" : "TwinFin"));
+            model=new FighterModel(plane.transform,art,recon ? "Recon" : "Seablade");
             start=fjord ? FjordMap.StartPoint(0) : ocean ? SunriseOcean.StartPoint(0,0) : Vector3.zero;
             heading=World ? FjordMap.Bearing(0) : 0;
             Restart();
@@ -219,14 +222,16 @@ namespace AzureFront.Lab
             controls.text=guidance.Assisted
                 ? "W S  PITCH    A D  BANK    Q E  YAW    I  MODE    SHIFT CTRL  POWER    RMB  VIEW    R  RESET    H  HELP    ESC  MENU"
                 : "W S  PITCH    A D  BANK    Q E  YAW    I  MODE    SHIFT CTRL  POWER    MOUSE  VIEW    RMB  CENTER    R  RESET    H  HELP";
-            title.text=FighterModel.Name+"   /   "+(World ? SceneManager.GetActiveScene().name.ToUpperInvariant() : "TEST RANGE")+
+            title.text=callsign+"   /   "+(World ? SceneManager.GetActiveScene().name.ToUpperInvariant() : "TEST RANGE")+
                 "\n"+FighterGuidance.Name(FighterGuidance.Mode)+"    I  "+FighterGuidance.Name(FighterGuidance.Next(FighterGuidance.Mode));
             var v=rb.linearVelocity;
             var a=flight.solver.state;
             float bank=Mathf.DeltaAngle(rb.rotation.eulerAngles.z,0);
             attitude.text=$"BANK  {bank:+0;-0;0}    VS  {v.y:+0;-0;0} M/S\nWING AOA  {a[0].alpha:F1}  /  {a[1].alpha:F1}";
+            string spool = callsign==FighterModel.Recon ? $"PROP {a[5].spool*100:F0}%"
+                : $"SPOOL {a[6].spool*100:F0} / {a[7].spool*100:F0}%";
             readout.text=crashed ? "IMPACT   /   R TO RESTART" :
-                $"{v.magnitude*3.6f:F0} KM/H     {rb.position.y:F0} M     POWER {flight.command.power*100:F0}%     SPOOL {a[6].spool*100:F0} / {a[7].spool*100:F0}%";
+                $"{v.magnitude*3.6f:F0} KM/H     {rb.position.y:F0} M     POWER {flight.command.power*100:F0}%     {spool}";
         }
 
         void OnDestroy()

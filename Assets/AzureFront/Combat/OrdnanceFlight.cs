@@ -79,6 +79,8 @@ namespace AzureFront.Combat
             }
             Ballistics.Advance(ref p,ref v,profile.curve,profile.gravity,acceleration);
             Position=p; Velocity=v; Age++;
+            target.signature.position=p;
+            target.signature.velocity=v;
             shape.transform.SetPositionAndRotation(p,v.sqrMagnitude>1e-6f?Quaternion.LookRotation(v):shape.transform.rotation);
         }
     }
@@ -99,6 +101,9 @@ namespace AzureFront.Combat
             Vector3 arm=shape.transform.position-carrier.position;
             Vector3 v=LaunchVelocity(carrier,arm,shape.transform.forward,profile.ejectionSpeed);
             var handle=BindOrdnance(shape,profile.kind,hp,armour);
+            handle.signature.team=owner;
+            handle.signature.position=shape.transform.position;
+            handle.signature.velocity=v;
             shape.enabled=true;
             var flight=new OrdnanceFlight(handle,shape,(byte)owner,profile,warhead,v,destination);
             flights.Add(flight);
@@ -127,6 +132,7 @@ namespace AzureFront.Combat
                 var f=flights[i];
                 if(f.target.Hp>0) continue;
                 RemoveVolume(f.shape);
+                f.target.signature.alive=false;
                 f.Active=false;
                 f.shape.enabled=false;
                 flights.RemoveAt(i);

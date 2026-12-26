@@ -77,6 +77,8 @@ namespace AzureFront.Combat
                 throw new System.InvalidOperationException("Stale flight data. Run Tools/BakeFlight.py.");
         }
 
+        internal static void WarmUp() { }
+
         public static void Advance(ref Vector3 p,ref Vector3 v,Round type)
         {
             ref readonly var profile=ref Ammunition.For(type);

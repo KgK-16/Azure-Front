@@ -153,7 +153,7 @@ namespace AzureFront.Editor
                 {
                     var box=new GameObject("Test").AddComponent<BoxCollider>();
                     box.transform.SetParent(group.transform);
-                    box.transform.position=new Vector3(x,217.56f,z);
+                    box.transform.position=new Vector3(x,210+GunMount.Main.Axis.y,z);
                     box.size=new Vector3(2,5,0.125f);
                     box.isTrigger=true;
                     range.BindPlate(id,box);
@@ -180,8 +180,8 @@ namespace AzureFront.Editor
             var target=new GameObject("Engine test");
             try
             {
-                target.transform.position=new Vector3(13.5f-GunMount.HalfSpacing,218.56f,120);
-                target.AddComponent<BoxCollider>().size=new Vector3(15,10,110);
+                target.transform.position=new Vector3(setup.rightAft.x-GunMount.HalfSpacing,210+GunMount.Main.Axis.y-setup.rightAft.y,120);
+                setup.FitHull(target.AddComponent<BoxCollider>());
                 var victim=new SpearFlight(target.AddComponent<Rigidbody>(),setup);
                 var range=new FireRange(scene,new SpearFlight[]{null,victim},setup);
                 range.BindShip(1,target.transform);

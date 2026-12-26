@@ -1,0 +1,8 @@
+id,kind,x_m,y_m,z_m,pitch_deg,yaw_deg,roll_deg,area_m2,profile
+WingL,surface,-2.502247,0.510181,0.6134824,-3.6779907,0,0,12.36875,Wing
+WingR,surface,2.502247,0.510181,0.6134824,-3.6779907,0,0,12.36875,Wing
+TailL,surface,-1.051428,1.876599,-7.240014,0,0,0,3.15,Tail
+TailR,surface,1.051428,1.876599,-7.240014,0,0,0,3.15,Tail
+Fin,surface,0,1.179582,-6.536031,0,0,-90,2.59875,Fin
+Prop,engine,0,0.009412,-1.19962,0,0,0,0,Prop
+Body,body,0,0,0,0,0,0,1.65,Hull

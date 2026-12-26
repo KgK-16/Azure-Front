@@ -63,6 +63,14 @@ namespace AzureFront.Flight
             return (int)state.engineHp[engine];
         }
 
+        public void Track(Combat.WeaponControlSystem control,int next,bool he,float dt)
+        {
+            control.Prune();
+            if(state.hullHp<=0) return;
+            state.mainGun=control.Groups[0].Step(state,state.mainGun,next,he,dt);
+            state.defenceGun=control.Groups[1].Step(state,state.defenceGun,2,false,dt);
+        }
+
         public void Step(PilotCommand input, float dt)
         {
             if (input.reset != previous.reset)
@@ -178,21 +186,36 @@ namespace AzureFront.Flight
         void ApplyChambers(PilotCommand input, float pitchTorque, float engineLift)
         {
             float gravity = -Physics.gravity.y;
-            float arm = Mathf.Max(0.1f, setup.chamberArm);
             float vertical = state.assist
                 ? 0.55f * (state.altitude - body.position.y) - 1.35f * body.linearVelocity.y
                 : 2.5f * input.climb;
             vertical = Mathf.Clamp(vertical, -4, 4);
-            float hover = body.mass * gravity / 2;
-            float pitch = state.assist ? -pitchTorque / (2 * arm) : 0;
-            float baseForce = hover + (body.mass * vertical - (state.assist ? engineLift : 0)) / 2;
-            state.lift = 0;
-            for (int end = -1; end <= 1; end += 2)
+            float weight = body.mass * gravity;
+            float total = weight + body.mass * vertical - (state.assist ? engineLift : 0);
+            // Keep half the load amidships. Solve the fore/aft moment about the marked mass center.
+            Vector3 up = Quaternion.Inverse(body.rotation) * Vector3.up;
+            float side = total * .25f;
+            float span = setup.fore.z - setup.aft.z;
+            float moment = -side * (setup.port.z + setup.starboard.z) - 2 * side * setup.aft.z;
+            float balance = 0;
+            if (state.assist && up.y > .25f)
             {
-                float force = Mathf.Clamp(baseForce + end * pitch, 0, setup.chamberNewton);
-                // Hull-relative attachment, world-vertical lift. See Docs/Decisions/Flight.md.
-                Push(Vector3.up * force, new Vector3(0, 0, end * arm));
-                state.lift += force / (2 * hover);
+                moment += (setup.fore.y * up.z * total - pitchTorque) / up.y;
+                // Cancel the pendulum moment from the elevated modules at bank.
+                balance = setup.starboard.y * up.x * total / (2 * setup.starboard.x * up.y);
+            }
+            float bow = moment / span;
+            state.lift = 0;
+            Lift(setup.fore, bow);
+            Lift(setup.starboard, side + balance);
+            Lift(setup.aft, 2 * side - bow);
+            Lift(setup.port, side - balance);
+
+            void Lift(Vector3 point, float demand)
+            {
+                float force = Mathf.Clamp(demand, 0, setup.chamberNewton);
+                Push(Vector3.up * force, point);
+                state.lift += force / weight;
             }
         }
 
@@ -203,10 +226,22 @@ namespace AzureFront.Flight
 
         void ApplyDrag()
         {
-            // Mass affects acceleration through the rigidbody, not the drag force.
-            Vector3 v = Quaternion.Inverse(body.rotation) * body.linearVelocity;
-            Vector3 drag = new(1120000 * v.x, 480000 * v.y, setup.axialDrag * v.z * Mathf.Abs(v.z));
-            body.AddRelativeForce(-drag);
+            // Sample the local flow at stern, center of mass and bow. Weighted arms sum to zero.
+            var inverse = Quaternion.Inverse(body.rotation);
+            Vector3 velocity = inverse * body.linearVelocity;
+            Vector3 omega = inverse * body.angularVelocity;
+            float coefficient = setup.AxialDrag;
+            Resist(-24, .32f);
+            Resist(0, .44f);
+            Resist(32, .24f);
+
+            void Resist(float z, float share)
+            {
+                var point = Vector3.forward * z;
+                var v = velocity + Vector3.Cross(omega, point);
+                Vector3 drag = new(1120000 * v.x, 480000 * v.y, coefficient * v.z * Mathf.Abs(v.z));
+                Push(body.rotation * (-share * drag), point);
+            }
         }
     }
 }

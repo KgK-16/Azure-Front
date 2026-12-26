@@ -8,7 +8,7 @@ Unity 6.3 LTS (6000.3.28f1), URP, Windows x64. Open the **Azure Front** root in 
 
 ## Main menu
 
-Normal launch shows an empty Sunrise Ocean. Select Sandbox to start a map or test range. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. The local two-process test still uses launch flags.
+Normal launch shows an empty Sunrise Ocean. Choose Singleplayer for PvE Skirmish, Quick battle or Sandbox. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. The local two-process test still uses launch flags.
 
 Settings adjusts master volume, frame limit (60, 100, 120, 144 FPS or unlimited), display settings and Combat HUD. Volume and frame limit apply immediately and are saved locally. Settings > Cloud quality cycles Low, Medium (default) and High. The choice updates the sky preview immediately and persists for both maps. Combat HUD shares settings with F4 in flight. Back or Escape returns to the previous menu.
 
@@ -19,9 +19,41 @@ Press **F5** or select **Settings > Performance** to cycle Off (default), FPS an
 
 Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed. Use the arrows to select a resolution reported by the monitor. Fullscreen offers available refresh rates. Borderless fills the desktop at its refresh rate and scales the game image to fit. Apply starts a 15-second preview. If the system substitutes another mode, MODE UNAVAILABLE appears with the actual mode. Keep saves the actual mode locally. Revert, Escape or timeout restores the previous mode. Explicit -screen- arguments bypass the saved preference.
 
-## XFA Seablade 6.1 · solo flight
+## Singleplayer
 
-Open **Sandbox**, click **Spear / Change** to select **XFA Seablade 6.1** and select **Mouse assist**, **Keyboard** or **Full manual** on the Controls row before choosing an arena. The menu remembers the scheme. Start at 3,000 m, 540 km/h and about 14.6% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
+- **PvE Skirmish** opens a custom S-70 encounter. Select Start battle to save the setup locally and launch. Back retains edits until you leave the menu scene.
+- **Quick battle** launches the default 3 vs 3 on Fjord without replacing your saved settings. The `-afDuel` switch uses the same defaults.
+- **Sandbox** opens the vehicle, control scheme and arena selector.
+
+### PvE lobby
+
+| Tab | Settings |
+|---|---|
+| Deployment | Fjord or Sunrise Ocean, 0 to 7 friendly AI, 1 to 8 opponents, line/wedge/column, spacing, front separation, heading, clearance, time limit and friendly damage |
+| Deployment sensors | Guaranteed contact distance, radar search and tracking intervals, low-altitude radar range percentage |
+| Your fleet / Enemy fleet | Hull and engine HP, hull armor, speed, shell damage, main reload duration, radar signature, radar and optical range, AI engagement distance, decision interval, evasion and targeting priority |
+
+The white chevron is your ship. Green and coral indicate friendly and hostile AI. The diagram shows relative positions looking forward along your formation heading. Defaults, 1 vs 1 and 5 vs 5 reset all fields. Copy from other fleet copies the other side's characteristics without changing counts. Your fleet settings include your ship except for AI behavior. Aircraft are available in Sandbox only.
+
+Default victory requires eliminating the opposing fleet. At a time limit the side with more live ships wins. Equal counts draw. You can command surviving allies after losing your own ship. R replays the same rules at a new random position.
+
+### Combat controls
+
+**Tab** toggles targeting and command in flight or on the **M** chart. 1 / 2 select the main guns or CIWS, F cycles them and Space toggles automatic fire for the current group. B switches AP and HE in flight view. Use AP against armored hulls.
+
+| Mode | Action |
+|---|---|
+| Targeting | Center a detected enemy and click LMB, or click it on the chart. RMB removes the newest lock. |
+| Command, chart | LMB selects a green ally. LMB on empty terrain orders it to that point at its current altitude. |
+| Command, chart | Hold RMB at the destination and scroll to adjust altitude by 100 m per step. Release RMB to send. LMB during the preview cancels. |
+| Command, chart | With an ally selected, LMB on a detected hostile assigns an attack without changing the route. |
+| Command, either view | Green curves show approximate routes. WP marks a destination. Dashes connect an ally to its detected target. Labels show HP, km/h and altitude in meters. |
+
+Settings > Combat HUD > Markers (also F4 in flight) adjusts marker scale independently at 25%, 50%, 75% or 100%. Apply saves the setting. The chart arrow shows the latest radar bearing. Yellow indicates a return and gray indicates illumination only. A lost contact suspends fire until detection resumes. Escape closes the chart or returns to the menu. Sandbox teleport, failure keys and scene shortcuts are disabled in battle. See [combat details](Docs/Decisions/Duel.md).
+
+## XFA Seablade 6.1 and XFA Recon · solo flight
+
+Open **Singleplayer > Sandbox**, use **Change** to cycle from **S-70 Spear** to **XFA Seablade 6.1** or **XFA Recon** and select **Mouse assist**, **Keyboard** or **Full manual** on the Controls row before choosing an arena. The menu remembers the scheme. Both fighters start at 3,000 m. Seablade starts at 540 km/h and about 14.6% throttle. [Recon](Docs/Fighter/Transfers.md) starts at 450 km/h and about 11.8% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
 
 **Mouse assist** is the initial default. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold RMB to look around without moving that target. Release RMB to recenter the view.
 
@@ -126,7 +158,7 @@ Hold fire to alternate left (0 and 13 s) and right (6.5 and 19.5 s). The right p
 
 Plate numbers indicate armor. Each has 1,000 HP and returns 5 s after destruction. The red bar shows remaining HP. Try HE on plates 0–2, AP on 3–4 and blocked shots on 5. Aim HE at the inner edge of plate 1 near plate 2 to hit both. At 70° or more from the normal the shell disappears on impact. The reflected trace fades over 0.4 s and cannot cause damage or explosions. At lower angles penetration at least equal to armor deals full damage.
 
-HE detonates on non-ricochet impacts, including water or a blocked hit. Each eligible part with armor ≤2 and a nearest surface within 18 m takes 500 damage once, including the direct target. Splash ignores angle and shielding in this prototype. The hull has 1,500 HP and armor 4. Each turbine has 100 HP and armor 1. Hull loss ends thrust, lift and firing.
+HE detonates on non-ricochet impacts, including water or a blocked hit. Each eligible part with armor ≤2 and a nearest surface within 18 m takes 500 damage once, including the direct target. Splash ignores angle and shielding in this prototype. The hull has 9,000 HP and armor 4. Each turbine has 100 HP and armor 1. Hull loss ends thrust, lift and firing.
 
 Rounds inherit ship motion and rotation at the muzzle. [Baked flight data](Docs/Decisions/Projectiles.md) encode gravity and quadratic drag. Main rounds drop with gravity. CIWS retains drag and ignores gravity. A 64 m grid and bounding spheres shortlist the surfaces to test. Wind and recoil are pending. Every 0.02 s a segment tests the nearest eligible surface and supplies the incidence direction. Tracer thickness is cosmetic. CIWS tracers last at most 1.6 s, after which rounds can still hit until expiry.
 
@@ -148,16 +180,16 @@ Select [Spear.asset](Assets/AzureFront/Spear.asset). Try **Mass → Kilograms** 
 | Inspector field | Baseline | Meaning |
 |---|---:|---|
 | Mass → Kilograms | 4,000,000 kg | Ship mass in the shared unit |
-| Thrust Newton | 2,516,363 N | Maximum per turbine |
-| Axial Drag | 2771.91 | Multiplier on squared axial speed in m/s |
+| Thrust Newton | 1,838,507 N | Maximum per turbine |
+| Maximum Kmh | 275 km/h | Full-power equilibrium used to derive axial drag |
 | Throttle Rate | 0.30 | Full scale per second, about 3.33 s from idle to full |
 | Pivot Rate | 2°/s | Combined speed across both axes |
 | Cruise Kmh | 200 km/h | Timer threshold only |
-| Chamber Arm | 34 m | Lever arm of each vertical force |
-| Chamber Newton | 42,000,000 N | Provisional maximum per chamber |
+| Fore, Starboard, Aft, Port | ANT1–ANT4 | Local lift mounts relative to the S-70 mass marker |
+| Chamber Newton | 21,000,000 N | Provisional maximum per chamber |
 | Ceiling | 3,000 m | Upper setpoint limit. Flight itself is unconstrained |
 
-At full throttle four horizontal turbines supply 10,065,452 N or about 2.52 m/s² before drag. At 200 km/h drag balances about 85% of thrust. Estimated steady speed is about 217 km/h. Thrust reserve is provisional. See [flight decisions](Docs/Decisions/Flight.md).
+The four horizontal turbines supply 7.354 MN at full power. Three hull stations share resistance. In level flight their axial drag balances thrust at 275 km/h. See [flight decisions](Docs/Decisions/Flight.md).
 
 ## Source guide
 
