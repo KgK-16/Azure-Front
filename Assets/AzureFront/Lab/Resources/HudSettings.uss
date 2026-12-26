@@ -1,0 +1,32 @@
+#settings {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 424px;
+    padding: 21px;
+    background-color: rgba(8,21,26,0.97);
+    border-top-width: 2px;
+    font-size: 15px;
+}
+#title { font-size: 22px; }
+.row { flex-direction: row; align-items: center; height: 40px; margin-top: 9px; }
+.row > .caption { width: 95px; }
+#settings Button {
+    flex-grow: 1;
+    height: 34px;
+    background-color: rgb(39,60,67);
+    border-width: 0;
+    border-radius: 2px;
+}
+#settings Button:hover { background-color: rgb(65,92,98); }
+#settings Button.selected, #settings #apply { background-color: rgba(155,155,155,.42); }
+#settings #apply:disabled { opacity: 0.4; }
+#hex, #opacity { flex-grow: 1; }
+#hex .unity-text-field__input { background-color: rgb(31,46,53); padding: 5px; }
+#swatch { width: 32px; height: 28px; margin-left: 8px; }
+#error { font-size: 13px; }
+#settings.light { background-color: rgba(253,253,253,.99); }
+#settings.light Button, #settings.light #hex .unity-text-field__input { background-color: rgb(238,238,238); }
+#settings.light Button:hover, #settings.light Button.selected, #settings.light #apply { background-color: rgb(210,210,210); }
+#settings #hex .unity-text-field__input, #opacity .unity-base-slider__dragger, #opacity .unity-base-slider__tracker { border-width: 0; }

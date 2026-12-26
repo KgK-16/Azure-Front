@@ -1,0 +1,19 @@
+[FIGHTER PLAYER] submit sandbox
+[FIGHTER PLAYER] Spear default
+[FIGHTER PLAYER] submit vehicle
+[FIGHTER PLAYER] fighter selected
+[FIGHTER PLAYER] submit FlightLab
+[FIGHTER PLAYER] FlightLab 540 KM/H     3000 M     POWER 18%     SPOOL 18 / 18%
+[FIGHTER PLAYER] HUD settings
+[FIGHTER PLAYER] close settings
+[FIGHTER PLAYER] throttle
+[FIGHTER PLAYER] right roll
+[FIGHTER PLAYER] right yaw
+[FIGHTER PLAYER] stall 37.96 recovered 4.15 at 2989.1
+[FIGHTER PLAYER] restart
+[FIGHTER PLAYER] Sunrise Ocean 540 KM/H     3000 M     POWER 18%     SPOOL 18 / 18%
+[FIGHTER PLAYER] Fjord 540 KM/H     3000 M     POWER 18%     SPOOL 18 / 18%
+[FIGHTER PLAYER] submit sandbox
+[FIGHTER PLAYER] return to menu
+[FIGHTER PLAYER] submit FlightLab
+[FIGHTER PLAYER] Spear launch PASS

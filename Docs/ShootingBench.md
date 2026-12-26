@@ -1,50 +1,52 @@
-# Air Front 0.2.3 · полёт и столкновения
+# Azure Front 0.2.3 · Projectile flight and collision
 
-При 20 непрерывных очередях на высоте 3000 м расчёт с сеткой занял 0,618 мс из 20 мс на шаг. Проверка соседей каждой пулей заняла 1,352 мс, луч для каждого отрезка потребовал 1,684 мс. В игре выбран первый вариант.
+Historical measurements. The [hybrid benchmark](HybridBench.md) covers the current collision system.
 
-## Как проводился тест
+With 20 continuous bursts at 3,000 m, the grid took 0.618 ms per 20 ms step. Proximity queries took 1.352 ms and direct rays took 1.684 ms. The game uses the grid. See [collision decisions](Decisions/Projectiles.md).
 
-Windows x64, Unity 6000.3.28f1, Core i7-11700F. Каждая установка выпускает 50 пуль в секунду горизонтально над водой. У каждого стрелка установлен щит в пяти метрах сбоку от траектории. Для каждой пары используется собственный FireRange с регистрацией щитов этой пары, общая сцена PhysX содержит все щиты. После прогрева в 300 шагов каждый вариант проверяется тремя сериями по 100 шагов с чередованием очерёдности и 10 дополнительными шагами перед серией.
+## Method
 
-| Установок | Высота, м | Пуль после шага | Сетка, мс | Поиск соседей, мс | Прямой луч, мс |
+Windows x64, Unity 6000.3.28f1, Core i7-11700F. Each gun fires 50 rounds per second horizontally over water with a plate 5 m beside its trajectory. Each pair has a FireRange and registers its own plates. The PhysX scene contains all plates. After a 300-step warmup, rotate mode order across three 100-step samples with 10 additional steps before each sample.
+
+| Guns | Altitude, m | Rounds after step | Grid, ms | Nearby, ms | Direct, ms |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 210 | 253 | 0,031 | 0,065 | 0,079 |
-| 2 | 210 | 506 | 0,063 | 0,133 | 0,162 |
-| 10 | 210 | 2530 | 0,303 | 0,667 | 0,823 |
-| 20 | 210 | 5060 | 0,598 | 1,326 | 1,632 |
-| 20 | 3000 | 5060 | 0,618 | 1,352 | 1,684 |
+| 1 | 210 | 253 | 0.031 | 0.065 | 0.079 |
+| 2 | 210 | 506 | 0.063 | 0.133 | 0.162 |
+| 10 | 210 | 2530 | 0.303 | 0.667 | 0.823 |
+| 20 | 210 | 5060 | 0.598 | 1.326 | 1.632 |
+| 20 | 3000 | 5060 | 0.618 | 1.352 | 1.684 |
 
-В таблице приведены медианы процессорного времени за один шаг симуляции. Для 20 установок на 3000 м 95-й процентиль составил 0,700 мс с сеткой, 1,624 мс с поиском соседей и 1,897 мс с прямыми лучами. До удаления самых старых пуль обрабатывается 5080 отрезков. После завершения шага в списке остаётся 5060 пуль, поскольку 20 пуль достигли своего 254-го тика.
+Values are median CPU time per step. With 20 guns at 3,000 m the p95 values were 0.700 ms for Grid, 1.624 ms for Nearby and 1.897 ms for Direct. The step processes 5,080 segments. Twenty rounds expire on their 254th tick, leaving 5,060.
 
-В замер входят Fire и Step, включая движение, проверку поверхностей, сетку, воду и подготовку списка эффектов. Исключены ИИ, полёт кораблей, графика, звук и сеть. Редкие контакты над водой выгодны для отсечения. По этим результатам нельзя прогнозировать частоту кадров матча с двумя сотнями машин или массовыми взрывами.
+Timing covers Fire and Step, including motion, collisions, grid, water and effect list preparation. It excludes AI, ship dynamics, rendering, audio and networking. Sparse contacts over water favor rejection. These figures cannot predict match FPS with 200 vehicles or mass explosions.
 
-## Три способа поиска
+## Candidate searches
 
-- Grid. TargetGrid отмечает занятые ячейки со стороной 64 м по текущим габаритам зарегистрированных коллайдеров, расширенным на 32 м. Для отрезка короче запаса достаточно проверить ячейку начала пути. Для более длинного отрезка всегда проводится Raycast. Совпадения хешей разных ячеек добавляют лишние проверки. Сетка занимает около 64 КиБ на FireRange. На последнем шаге теста с 20 установками выполнено 83 луча.
-- Nearby. Каждая пуля вызывает OverlapSphere для области, покрывающей весь отрезок. При наличии объекта выполняется луч. На последнем шаге было 5080 запросов соседей и 20 лучей. Сфера служит только для поиска кандидатов.
-- Direct. На каждом шаге выполнено 5080 лучей без предварительного отбора.
+- **Grid** marks 64 m cells intersecting registered bounds expanded by 32 m. Short segments need only their start cell. Longer segments always cast. Hash collisions add queries. Storage is about 64 KiB per FireRange. The final 20-gun step cast 83 rays.
+- **Nearby** runs OverlapSphere around each segment before casting if a candidate exists. The final step used 5,080 proximity queries and 20 rays. The sphere only selects candidates.
+- **Direct** casts 5,080 rays without filtering each steady-state step.
 
-Во всех трёх вариантах попадание определяет ближайшее пересечение самого отрезка с коллайдером. Плоскость воды проверяется отдельно. Если буфер пересечений заполнен, запрос повторяется с увеличенным буфером. Движущиеся цели проверяются по положению в момент запроса. Объекты, успевшие пересечь отрезок между шагами, могут быть пропущены.
+All modes choose the nearest eligible segment hit and check water separately. A full buffer triggers a larger retry. Targets are sampled at query time so a crossing between steps can be missed.
 
-## Состояние боеприпасов
+## Round state
 
-Структура Shell занимает 28 байт. Положение и скорость хранятся в двух векторах. Два байта отведены под возраст в тиках, по байту под тип и владельца. Габариты у пушечных снарядов отсутствуют. Максимальный возраст хранится в общем профиле. У 20-мм APDS это 254 тика, у 203-мм ББ и ОФ 4304 тика. По истечении времени снаряд удаляется без взрыва.
+Shell occupies 28 bytes. Two vectors hold position and velocity. Tick age uses two bytes, type and owner one each. Gun rounds have no physical radius. Lifetime lives in the shared profile. APDS lasts 254 ticks and 203 mm AP and HE last 4304. Expiry never triggers a blast.
 
-В SegmentChecks сверяется первый шаг, на котором эталонная траектория пересекает отметку 3 или 40 км. Сумма длин отрезков в игре не вычисляется. Пройденное расстояние при движении носителя и при стрельбе под углом может отличаться. Отдельно проверяется бесшумное исчезновение на заданном тике при унаследованной скорости за старой границей карты.
+SegmentChecks verifies the first reference step crossing 3 or 40 km. Gameplay does not accumulate distance. Platform motion and elevation can change range. A separate test checks silent expiry with inherited velocity beyond the old map boundary.
 
-На рикошете физический снаряд удаляется сразу. В течение 0,4 с движется и гаснет только отражённый след. Он не участвует в дальнейших проверках и не повреждает объекты. Ракета и бомба подключаются через BindOrdnance с коллайдером, HP и бронёй, а перед удалением снимаются с регистрации через UnbindOrdnance. На стенде эта часть проверяется тестовыми объёмами. Полёта ракет и бомб пока нет.
+Ricochet removes the round immediately. Only the fading reflected tracer moves for another 0.4 s without collision or damage. BindOrdnance registers a missile or bomb collider with HP and armor. Call UnbindOrdnance before removal. Tests use dummy volumes. Actual missile and bomb flight is pending.
 
-## Передача состояния
+## Snapshot cost
 
-Для двух установок снимок JSON со 164 элементами визуальных эффектов и состоянием стенда занял 28 741 байт. При 25 снимках в секунду получается около 719 КБ/с на одного получателя без заголовков протоколов. Кодирование заняло в среднем 0,341 мс за 300 повторений. Доставка и декодирование не измерялись.
+Two guns produced a 28,741-byte JSON snapshot with 164 effects and range state. At 25 snapshots per second this is about 719 kB/s per recipient before protocol headers. Mean encoding time over 300 runs was 0.341 ms. Delivery and decoding were excluded.
 
-## Повторение
+## Reproduce
 
-Из каталога Windows-сборки в PowerShell запусти отдельный процесс.
+From the Windows build directory in PowerShell:
 
 ```powershell
-Start-Process -FilePath '.\Air Front.exe' -ArgumentList '-batchmode -nographics -afBench -logFile ShootingBench.log' -WorkingDirectory $PWD.Path -WindowStyle Hidden -Wait
+Start-Process -FilePath '.\Azure Front.exe' -ArgumentList '-batchmode -nographics -afBench -logFile ShootingBench.log' -WorkingDirectory $PWD.Path -WindowStyle Hidden -Wait
 Select-String -Path .\ShootingBench.log -SimpleMatch '[AF BENCH]'
 ```
 
-Тест реализован в Assets/AirFront/Lab/ShootingBench.cs. Контрольные значения полёта находятся в Docs/Ballistics.csv. Проверка траекторий входит в AirFront.Editor.FlightChecks.Run.
+The benchmark lives in Assets/AzureFront/Lab/ShootingBench.cs. [Ballistics.csv](Ballistics.csv) holds trajectory values. AzureFront.Editor.FlightChecks.Run includes the trajectory checks.

@@ -6,7 +6,13 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/AirFront/FlightLab.unity
+    path: Assets/AzureFront/Fjord/Fjord.unity
+    guid: 003f64baa86c42158856c7f4f4a2d3fe
+  - enabled: 1
+    path: Assets/AzureFront/FlightLab.unity
     guid: c125b3a298ab0384aa79bafc2aa5b1fd
+  - enabled: 1
+    path: Assets/AzureFront/Ocean/Sunrise Ocean.unity
+    guid: 2dfba9c24fa644ea98a64143e5968886
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

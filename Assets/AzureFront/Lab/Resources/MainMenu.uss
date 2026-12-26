@@ -1,0 +1,81 @@
+#console {
+    position: absolute;
+    transform-origin: 0% 0%;
+    width: 424px;
+    height: 610px;
+    padding: 28px 34px 24px;
+    background-color: rgba(5, 17, 22, .84);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    font-size: 19px;
+}
+#crest { height: 40px; }
+#brand {
+    font-size: 47px;
+    -unity-text-align: middle-center;
+    letter-spacing: 3px;
+}
+#section {
+    font-size: 16px;
+    letter-spacing: 2px;
+    -unity-text-align: middle-center;
+    margin-top: 5px;
+    margin-bottom: 20px;
+}
+#page { flex-grow: 1; justify-content: center; }
+#page Button {
+    height: 56px;
+    flex-shrink: 0;
+    margin: 4px 0;
+    background-color: rgba(140,140,140,.18);
+    border-width: 0;
+    border-radius: 0;
+    border-left-width: 2px;
+    padding: 0 16px;
+    -unity-text-align: middle-left;
+    font-size: 23px;
+}
+#page Button > Label {
+    position: absolute;
+    right: 14px;
+    top: 16px;
+    font-size: 16px;
+}
+#page.settings Button { height: 41px; }
+#page.settings Button > Label { top: 9px; }
+#page Button:hover, #page Button:focus {
+    background-color: rgba(180,180,180,.29);
+    border-left-width: 5px;
+}
+#page Button:active { background-color: rgba(180,180,180,.48); }
+#page Button:disabled { opacity: .48; }
+#page ScrollView { max-height: 256px; flex-grow: 0; }
+#page SliderInt { height: 46px; align-items: center; }
+#page SliderInt > Label { min-width: 58px; font-size: 18px; }
+#page SliderInt .unity-base-field__label { width: 95px; min-width: 95px; }
+#release {
+    font-size: 14px;
+    -unity-text-align: middle-center;
+    border-top-width: 1px;
+    padding-top: 16px;
+}
+
+.choice {
+    flex-direction: row;
+    align-items: center;
+    height: 57px;
+    justify-content: space-between;
+}
+.choice > Label { width: 106px; font-size: 15px; }
+.choice > Label.value { width: 156px; font-size: 18px; -unity-text-align: middle-center; }
+#page .choice Button {
+    width: 38px;
+    height: 40px;
+    padding: 0;
+    border-left-width: 0;
+    -unity-text-align: middle-center;
+}
+.videoNote { height: 57px; font-size: 16px; -unity-text-align: middle-center; }
+#console.light { background-color: rgba(253,253,253,.97); }
+#console.light #page Button:hover, #console.light #page Button:focus { background-color: rgba(80,80,80,.22); }
+#page SliderInt .unity-base-slider__dragger, #page SliderInt .unity-base-slider__tracker { border-width: 0; }

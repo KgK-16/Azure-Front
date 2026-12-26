@@ -1,0 +1,277 @@
+"""Convert the user's Seablade snapshot to original Unity mesh batches and a part ledger."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import xml.etree.ElementTree as ET
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = np.array([0., 3.8539, -1.5])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("craft", type=Path)
+source = parser.parse_args().craft.read_bytes()
+craft = ET.fromstring(source)
+if craft.get("name") != "XFA Seablade 6.1" or craft.get("xmlVersion") != "27":
+    raise ValueError("Expected XFA Seablade 6.1, XML 27")
+parts = {int(p.get("id")): p for p in craft.findall("Assembly/Parts/Part")}
+spec = craft.find("Specifications").attrib
+if len(parts) != int(spec["PartCount"]):
+    raise ValueError("Missing or repeated part ID")
+palette = [m.get("color")[:6] for m in craft.find("Theme") if m.get("hidden") != "true"]
+links = {i: [] for i in parts}
+for edge in craft.find("Assembly/Connections"):
+    a, b = int(edge.get("partA")), int(edge.get("partB"))
+    links[a].append(b)
+    links[b].append(a)
+
+
+def vec(value):
+    return np.fromstring(value, sep=",")
+
+
+def rotation(node):
+    x, y, z = vec(node.get("rotation"))
+    return Rotation.from_euler("zxy", [z, x, y], degrees=True)
+
+
+# Parts are already mirrored. Connections specify joints, not another pose.
+poses = {}
+for body in craft.find("Assembly/Bodies"):
+    for i in map(int, body.get("partIds").split(",")):
+        p = parts[i]
+        parent = rotation(body)
+        poses[i] = (vec(body.get("position")) + parent.apply(vec(p.get("position"))) - ORIGIN,
+                    parent * rotation(p))
+
+
+def point(i, v=(0, 0, 0)):
+    pos, rot = poses[i]
+    return pos + rot.apply(np.asarray(v) * vec(parts[i].get("scale", "1,1,1")))
+
+
+def paint(i, slot=0):
+    return palette[int(parts[i].get("materials").split(",")[slot])]
+
+
+batches = {}
+roles = {}
+areas = {}
+hinges = {}
+
+
+def shell(rings, color, joint=-1, reverse=False, caps=True):
+    """Stitch consistently ordered rings, splitting cap normals from the skin."""
+    xyz, faces = batches.setdefault((color, joint), ([], []))
+    n = len(rings[0])
+    start = len(xyz)
+    def tri(a, b, c):
+        faces.extend([a, c, b] if reverse else [a, b, c])
+    for ring in rings:
+        xyz.extend(ring)
+    for k in range(start, len(xyz)-n, n):
+        for j in range(n):
+            a, b = k+j, k+(j+1) % n
+            tri(a, b, a+n)
+            tri(b, b+n, a+n)
+    if caps:
+        for ring in [rings[0][::-1], rings[-1]]:
+            k = len(xyz)
+            xyz.extend(ring)
+            for j in range(1, n-1):
+                tri(k, k+j, k+j+1)
+
+
+def oval(x, y, rx, ry, z, count=24):
+    return [[x+rx*np.cos(t), y+ry*np.sin(t), z] for t in np.arange(count)*2*np.pi/count]
+
+
+def tube(i, rings, color, count=24, caps=True):
+    shell([point(i, oval(0, 0, radius, radius, z, count)) for z, radius in rings], color, caps=caps)
+
+
+def rectangle(w, h, z):
+    return [[-w, -h, z], [w, -h, z], [w, h, z], [-w, h, z]]
+
+
+def fuselage(i, state):
+    if state.get("version") != "4":
+        raise ValueError(f"{i}: expected slice fuselage v4")
+    rings = []
+    for t, section in zip(np.linspace(-.5, .5, len(state)), state):
+        w, h = vec(section.get("size"))/2
+        corner = vec(section.get("cornerRadii"))
+        points = []
+        for j, (sx, sy) in enumerate([(1,1), (-1,1), (-1,-1), (1,-1)]):
+            radius = np.clip(corner[[1,0,3,2][j]], .04, .998)
+            for a in np.linspace(j*np.pi/2, (j+1)*np.pi/2, 8):
+                x = sx*(1-radius)+radius*np.cos(a)
+                y = sy*(1-radius)+radius*np.sin(a)
+                x *= 1 + .5*y*float(section.get("trapezium"))
+                points.append([x*w, y*h, 0])
+        rings.append(point(i, np.asarray(points)+t*vec(state.get("offset"))))
+    glass = i in (53,55,56)
+    roles[i] = "canopy" if glass else "duct" if i in (13,14,18,19,20,21,22,24) else "loft"
+    shell(rings, "20394D" if glass else paint(i), caps=i not in (18,19))
+    if i in (18,19):
+        lip = rings[-1]
+        mid = np.mean(lip, axis=0)
+        throat = mid + .86*(lip-mid)
+        shell([lip, throat], palette[2], caps=False)
+        shell([throat, throat-[0,0,.29]], "111923")
+    if i in (53,55):
+        rim = rings[0]
+        ring = rim + .022*(rim-rim.mean(axis=0))
+        shell([ring, ring+[0,0,.045]], palette[4], caps=False)
+
+
+def panel(i, state):
+    if state.get("version") != "3":
+        raise ValueError(f"{i}: expected wing v3")
+    x, z, c = np.array([[float(s.get(key)) for key in ("position","offset","scale")] for s in state]).T
+    # Integrate each trapezoid's quarter-chord line with chord weighting.
+    terms = []
+    for a, b in zip(x, x[1:]):
+        for u, weight in [(a,1), ((a+b)/2,4), (b,1)]:
+            chord = np.interp(u, x, c)
+            terms.append((weight*(b-a)*chord/6, point(i, [u,0,np.interp(u,x,z)+chord/4])))
+    weights, centers = zip(*terms)
+    areas[i] = sum(weights), np.average(centers, axis=0, weights=weights)
+    roles[i] = "main" if i in (12,15) else "stabilator" if i in (33,35) else "dorsal" if i in (43,44) else "ventral"
+    cuts = []
+    breaks = set(x)
+    for child in links[i]:
+        part = parts[child]
+        if not part.get("partType").startswith("ControlSurface"):
+            continue
+        control = part[0]
+        lo, hi = vec(control.get("range"))
+        za, zb = vec(control.get("startPos"))
+        channel = part.find("InputController.State").get("input")
+        roles[child] = channel
+        joint = {"Roll": 0 if i==15 else 1, "Yaw":4 if i==44 else 5}.get(channel,-1)
+        if joint >= 0:
+            anchor = point(i,[lo,0,za])
+            axis = point(i,[hi,0,zb])-anchor
+            if channel=="Roll" and axis[0]>0:
+                axis = -axis
+            hinges[joint] = anchor, axis
+        cuts.append((lo,hi,za,zb,control.tag=="Slat.State",joint))
+        breaks.update([lo,hi])
+    joint = {33:3,35:2}.get(i,-1)
+    if joint >= 0:
+        hub = next(k for k in links[i] if parts[k].find("JointRotator.State") is not None)
+        hinges[joint] = point(hub), [-1,0,0]
+    # Thickness follows the recorded NACA family. Hinge cuts retain the local section depth.
+    thickness = []
+    for section in state:
+        thickness.append(int(section.get("airfoil")[-2:])*.01 if section.get("airfoil") else thickness[-1])
+    def section_at(u, lo, hi):
+        chord = np.interp(u,x,c)
+        lead = np.interp(u,x,z)+chord/2
+        f = np.linspace(lo,hi,16)
+        depth = chord*np.maximum(.001,5*np.interp(u,x,thickness)*(
+            .2969*np.sqrt(f)-.126*f-.3516*f*f+.2843*f**3-.1015*f**4))
+        curve = .08*chord*f*(1-f)*(1 if i==12 else -1 if i==15 else 0)
+        return point(i,[[u,yy,lead-chord*ff] for yy,ff in
+            zip(np.r_[curve+depth,(curve-depth)[::-1]], np.r_[f,f[::-1]])])
+    for a,b in zip(sorted(breaks), sorted(breaks)[1:]):
+        limits = np.array([[0.,0.],[1.,1.]])
+        def segment(lower,upper,color,index):
+            shell([section_at(a+.001,lower[0],upper[0]),section_at(b-.001,lower[1],upper[1])],
+                  color,index,reverse=True)
+        for lo,hi,za,zb,slat,index in cuts:
+            if not lo < (a+b)/2 < hi:
+                continue
+            u = [a,b]
+            cut = .5+(np.interp(u,x,z)-np.interp(u,[lo,hi],[za,zb]))/np.interp(u,x,c)
+            cut = np.clip(cut,.04,.96)
+            if slat:
+                segment(limits[0],cut-.002,paint(i,1),index)
+                limits[0] = cut+.002
+            else:
+                segment(cut+.002,limits[1],paint(i,1),index)
+                limits[1] = cut-.002
+        segment(*limits,paint(i),joint)
+
+for i,p in parts.items():
+    kind = p.get("partType")
+    if kind.startswith("JFuselage"):
+        fuselage(i,p.find("JFuselage.State"))
+    elif kind == "JWing-1":
+        panel(i,p.find("JWing.State"))
+    elif kind.startswith("Engine-"):
+        roles[i] = "jet"
+        engine = p.find("JetEngine.State")
+        radius = float(engine.get("size"))*.49
+        tube(i,[(-2.87,radius),(-1.3,radius),(.8,.49)],paint(i))
+        tube(i,[(-3.62,.437),(-3.14,.522),(-2.85,radius)],paint(i,1),20,False)
+        tube(i,[(-3.62,.437),(-3.62,.387),(-3.23,.345)],"191F25",20,False)
+        tube(i,[(-3.25,.35),(-3.2,.35)],"090D14")
+        tube(i,[(-3.49,.065),(-3.26,.162)],paint(i,2))
+    elif kind.startswith("Pylon"):
+        roles[i] = "rail"
+        shell([point(i,rectangle(.054,h,z)) for z,h in [(-.68,.072),(.36,.14),(.67,.04)]],paint(i))
+    elif kind == "Missile-Procedural":
+        roles[i] = "cosmetic store"
+        tube(i,[(-1.39,.06),(1.2,.061),(1.41,.039)],paint(i))
+        tube(i,[(1.41,.039),(1.51,.01)],paint(i,3))
+    elif kind.endswith("-Fins"):
+        roles[i] = "store fins"
+        detail = p[0]
+        n = int(detail.get("symmetry"))
+        for j in range(n):
+            angle = float(detail.get("angle"))+360*j/n
+            rot = Rotation.from_euler("z",angle,degrees=True)
+            h = .07*float(detail.get("height"))+.055
+            outline = [[-.006,.048,-.13],[.006,.048,-.13],[.006,h,-.13],[-.006,h,-.13]]
+            shell([point(i,rot.apply(outline)),point(i,rot.apply(rectangle(.006,.006,.134)+np.array([0,.058,0])))],paint(i))
+    elif kind.endswith("Greeble-Missile"):
+        roles[i] = "store band"
+        tube(i,[(-.021,.063),(.021,.063)],paint(i),16)
+    elif kind.startswith("GearBay"):
+        roles[i] = "closed door"
+        shell([point(i,rectangle(.19,.62,z)) for z in (-.016,.016)],paint(i))
+    elif kind.startswith("Countermeasure"):
+        roles[i] = "blank cover"
+        shell([point(i,rectangle(.11,.04,z)) for z in (-.17,.17)],paint(i,2))
+    elif kind.startswith(("GearLeg","JWheel")):
+        roles[i] = "retracted"
+    elif kind.startswith("ModifierWindow"):
+        roles[i] = "opening represented by glass or nozzle"
+    elif kind.startswith("SmallRotator"):
+        roles[i] = "pitch hinge"
+    elif kind.startswith(("Seat","FlightComputer")):
+        roles[i] = "internal"
+
+if roles.keys()!=parts.keys() or set(hinges)!=set(range(6)):
+    raise ValueError(f"Unmapped parts {parts.keys()-roles.keys()} or incomplete hinges")
+if abs(sum(row[0] for row in areas.values())-float(spec["WingArea"]))>.01:
+    raise ValueError("Area convention changed")
+
+out = []
+for (color, joint),(vertices,faces) in batches.items():
+    pivot, axis = hinges.get(joint, (np.zeros(3), np.zeros(3)))
+    out.append(dict(color=color, joint=joint, xyz=(np.array(vertices)-pivot).round(5).flatten().tolist(),
+                    indices=faces, pivot=np.round(pivot,6).tolist(), axis=np.round(axis,6).tolist()))
+bounds = np.concatenate([np.array(b[0]) for b in batches.values()])
+print("Mesh XYZ extents",np.ptp(bounds,axis=0), "triangles",sum(len(b[1])//3 for b in batches.values()))
+for group in [(12,), (33,), (43,48)]:
+    weights, points = zip(*(areas[i] for i in group))
+    print(group,sum(weights),np.average(points,axis=0,weights=weights))
+target = ROOT/"Assets/AzureFront/Lab/Resources/Seablade.bytes"
+target.write_bytes(json.dumps(dict(batches=out),separators=(",",":"),allow_nan=False).encode())
+ledger = dict(sha256=hashlib.sha256(source).hexdigest(),origin=ORIGIN.tolist(),specifications=spec,
+              palette=palette,extents=np.ptp(bounds,axis=0).round(5).tolist(),parts=[])
+for i,p in sorted(parts.items()):
+    row = dict(id=i,kind=p.get("partType"),role=roles[i],pair=p.get("symmetryId"),links=links[i],
+               root=point(i).round(6).tolist(),rotation=p.get("rotation"),slots=p.get("materials"))
+    if i in areas:
+        row.update(area=round(areas[i][0],7),quarterChord=areas[i][1].round(6).tolist())
+    for child in p:
+        if child.tag in ("JetEngine.State","JointRotator.State","InputController.State","BrakeFlap.State",
+                         "FowlerFlap.State","Slat.State","StandardFlap.State"):
+            row.setdefault("controls",[]).append(dict(kind=child.tag,**child.attrib))
+    ledger["parts"].append(row)
+(ROOT/"Docs/Fighter/Seablade.json").write_text(json.dumps(ledger,indent=2)+"\n",encoding="utf-8")

@@ -1,0 +1,10 @@
+[AF PROBE] 1280 x 720, keyboard True
+[AF PROBE] camera drift 0.000, hull turn 3.20, climb 6.60
+[AF PROBE] speed 2.79 m/s, HP (100.00, 0.00, 100.00, 100.00)
+[AF PROBE] run 1 speed 0.000 HP (100.00, 100.00, 100.00, 100.00)
+[AF PROBE] aim errors 0.00001, 0.00004 m
+[AF PROBE] free look at both poles, mounts held True
+[AF PROBE] main (-53.87, -20.12), armour 4 HP 700
+[AF PROBE] main 2 small 35 armour 4 HP 700 result Blocked
+[AF PROBE] blast (-77.49, -21.82) plates 1 and 2 HP 500 500
+[AF PROBE] PASS

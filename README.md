@@ -1,166 +1,198 @@
-# Air Front · 0.2.3 · полётный и огневой стенд «Копья»
+# Azure Front · 0.2.5 · Sunrise Ocean
 
-Первый пример для Unity 6.3 LTS (6000.3.28f1), URP, Windows x64. Рабочее место — папка `Air Front`. Все принятые правила игры собраны в [Docs/Design.md](Docs/Design.md). На стенде можно пилотировать корабль, стрелять по шести щитам, проверять повреждения и сравнивать два полёта.
+Publish a version and its documentation to [Azure Front on GitHub](https://github.com/KgK-16/Azure-Front) only when the user explicitly requests publication of that version. Each new upload requires a fresh request. Never push, publish tags or create releases automatically.
 
-## Первая минута
+[Developer guide](Docs/START.md) · [Game design](Docs/Design.md) · [Tests and builds](Docs/Areas/10.md)
 
-1. Запусти `Builds/Windows/Air Front.exe`. Оставь рядом папки и DLL из сборки. В редакторе открой проект через Unity Hub, дважды нажми `Assets/AirFront/FlightLab.unity` и нажми Play. Стенд создаётся при запуске сцены.
-2. Оставь мышь неподвижной на 3–4 с. Нажми ЛКМ. В начальном ракурсе 203-мм ББ должен снять со щита № 4 ровно 300 HP. Нажми B и продолжай удерживать ЛКМ. Через 6,5 с после первого выстрела второй ствол выпустит ОФ. На броне 4 будет непробитие.
-3. Удерживай **Shift** до 100 % газа, затем отпусти. Газ сохраняется. Секундомер сверху считает от начала нажатия до 200 км/ч. На прямой без манёвров и повреждений ожидается 40,00 с симуляции.
-4. Нажми **2** и посмотри на тягу второго двигателя и изменение курса. Попробуй выполнить разворот в обе стороны. **R** возвращает корабль в исходное состояние.
-5. Теперь нажми **2** сразу после сброса, без газа. Потеря неработающего двигателя сама по себе не разворачивает корабль.
-6. Нажми **V**, затем **I**, пока газ на нуле. Удерживай стрелку вниз 10 с. Угол наклона всех четырёх турбин должен стать около 20°. Отпусти стрелку. В ручном режиме сопла сохранят положение. **R** сбрасывает и углы.
+Unity 6.3 LTS (6000.3.28f1), URP, Windows x64. Open the **Azure Front** root in Unity Hub. Open a scene and press Play for the main menu. For a standalone flight, run `Builds/Windows/Azure Front.exe` with its data folders and DLLs in place.
 
-| Клавиши | Действие |
+## Main menu
+
+Normal launch shows an empty Sunrise Ocean. Select Sandbox to start a map or test range. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. The local two-process test still uses launch flags.
+
+Settings adjusts master volume, frame limit (60, 100, 120, 144 FPS or unlimited), display settings and Combat HUD. Volume and frame limit apply immediately and are saved locally. Settings > Cloud quality cycles Low, Medium (default) and High. The choice updates the sky preview immediately and persists for both maps. Combat HUD shares settings with F4 in flight. Back or Escape returns to the previous menu.
+
+Press **F5** or select **Settings > Performance** to cycle Off (default), FPS and Detailed. The choice carries across scenes and launches. The expanded readout shows the average time per frame and the worst frame in the last five seconds. Each bar shows the slowest frame in 100 ms. Amber starts above 16.67 ms and red above 33.34 ms. A frame cap of 100 FPS sets a 10 ms target.
+
+- GAME shows the game process CPU share, busiest 3D engine load for the game and resident RAM.
+- PC shows total CPU load, the busiest Windows 3D engine across applications and used/total physical RAM. Memory is in GiB. A dash means a sample is pending or unavailable.
+
+Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed. Use the arrows to select a resolution reported by the monitor. Fullscreen offers available refresh rates. Borderless fills the desktop at its refresh rate and scales the game image to fit. Apply starts a 15-second preview. If the system substitutes another mode, MODE UNAVAILABLE appears with the actual mode. Keep saves the actual mode locally. Revert, Escape or timeout restores the previous mode. Explicit -screen- arguments bypass the saved preference.
+
+## XFA Seablade 6.1 · solo flight
+
+Open **Sandbox**, click **Spear / Change** to select **XFA Seablade 6.1** and select **Mouse assist**, **Keyboard** or **Full manual** on the Controls row before choosing an arena. The menu remembers the scheme. Start at 3,000 m, 540 km/h and about 14.6% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
+
+**Mouse assist** is the initial default. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold RMB to look around without moving that target. Release RMB to recenter the view.
+
+| Input | Fighter action |
 |---|---|
-| Shift / Ctrl | Увеличить или уменьшить газ в пределах 0–100 % |
-| A / D | Менять заданный курс влево или вправо |
-| W / S | Поднимать или опускать заданную высоту. С отключённым инструктором менять силу камер |
-| Q / E | Крен влево или вправо. При отпускании инструктор выравнивает корпус |
-| I | Отключить или включить инструктора. Без него остаются ручное управление и базовая компенсация веса камерами |
-| Стрелки вверх / вниз | Уменьшить или увеличить наклон сопел от горизонтали к 120° |
-| Стрелки влево / вправо | Отклонить вектор тяги вбок до границы зазора. Инструктор возвращает автоматическое наведение после отпускания |
-| 1 / 2 | Обнулить HP левой кормовой / левой средней турбины |
-| 3 / 4 | Обнулить HP правой кормовой / правой средней турбины |
-| Движение мыши, колесо | Орбита 360° по обеим осям и изменение расстояния. Мышь вверх опускает камеру |
-| ЛКМ | Огонь из выбранной установки. Удержание продолжает стрельбу |
-| F | Переключиться между ГК и ПВО |
-| B | Сменить ББ и ОФ, выбрать ГК. Боеприпас определяется в момент выстрела |
-| Удержание ПКМ | Свободный обзор с фиксацией обеих установок относительно корпуса. Отпускание возвращает наведение |
-| C | Показать или скрыть азимут и пространственные маркеры |
-| V / H / R / Esc | Профиль, подсказки, сброс, выход из сборки |
+| I | Cycle Mouse assist, Keyboard and Full manual |
+| W / S | Pitch down / up |
+| A / D | Bank left / right |
+| Q / E | Yaw left / right |
+| Shift / Ctrl | Increase / decrease throttle |
+| Mouse / RMB | Both keyboard modes always orbit with the mouse. Tap RMB to center. Mouse assist uses held RMB for free look |
+| Wheel | Zoom |
+| R / H | Restart in trim / toggle hints |
+| F2 / F3 | Range or Fjord / Ocean or Fjord |
+| F4 / F5 | HUD settings / performance |
+| Esc | Close settings or return to menu |
 
-## Как читать шкалу
+Combine keys with mouse steering. For example, S and A override pitch and bank while assist coordinates yaw. Releasing a key blends that axis back toward the current target. Keyboard has free look with no aiming cues. Mouse assist and Keyboard both damp pitch rate and progressively limit pitch demand near stall, even while W or S is held. Keyboard release damps rotation without seeking a target. Full manual keeps free look and bypasses both corrections. Keys then request full travel and release commands trim. I changes mode for the sortie, including arena switches. The AoA numbers show section incidence in degrees. The wing table peaks near 15°. Reduce the pull and regain airspeed if stalled. R resets after impact. No fighter weapons, chart teleport, landing or multiplayer. See the [flight notes](Docs/Fighter/Guide.md).
 
-Поверни камеру мышью, затем отпусти мышь и удерживай **W + D + Shift**. Корабль изменит курс и начнёт набирать высоту. Камера следует за его положением и сохраняет мировой азимут. **V** временно включает вид строго сбоку без шкалы. Повторное нажатие возвращает прежний ракурс.
+## Choose a flight · Spear
 
-Зелёная окружность проходит через центр корабля параллельно горизонту. Север соответствует 000° и мировой оси +Z, восток — 090° и +X. Числа через 30° лежат на линии, малые деления идут через 5°. Разметка и маркеры нанесены на участки поверхности сферы радиусом 71,5 м. При взгляде по касательной они сужаются. Вертикального круга нет.
+| Scene | Launch flag | What to expect |
+|---|---|---|
+| [Fjord](Assets/AzureFront/Fjord/Fjord.unity) | `-afFjord` | Terrain, water, four airfields and four forward sites. [Dimensions and elevations](Docs/Fjord.md) |
+| [Sunrise Ocean](Assets/AzureFront/Ocean/Sunrise%20Ocean.unity) | `-afOcean` | Open water, no land, bases or targets |
+| [Test range](Assets/AzureFront/FlightLab.unity) | `-afLab` | Six armor plates and a stationary start 210 m above the sea |
 
-| Маркер | Что показывает |
+In solo flight F2 opens the range or returns to Fjord. F3 opens Sunrise Ocean from either scene and returns from the ocean to Fjord. Switching scenes restarts the flight. M opens a map in Fjord or Sunrise Ocean. Click to move Spear in solo play. M or Esc closes the map. R in flight restores the entry state. Map viewing does not pause simulation.
+
+Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedural shading supplies ripples and highlights. Both maps have fixed sky lighting, high cirrus, a static cloud layer and height-dependent haze. The sky extends the horizon visually. Water collision stays at Y=0. Use `-afOceanProbe` for a flight check.
+
+## First flight on the range
+
+1. Launch with `-afLab` or press F2 from Fjord. Leave the mouse still for 3–4 s, then fire. A 203 mm AP hit on plate 4 should remove exactly 300 HP. Press B and hold fire. The second barrel fires HE 6.5 s after the first shot. Armor 4 blocks it.
+2. Hold Shift to 100% and release. Throttle stays set. The timer measures the run from initial throttle input to 200 km/h. Expect 40.00 simulation seconds in a straight, undamaged run.
+3. Press 2 and watch engine power and heading. Try turning both ways. Press R to reset.
+4. Press 2 again at zero throttle. Losing an idle turbine should not start a turn.
+5. Press R, then V and I at idle. Hold Down for 10 s. All four turbines should tilt about 20°. In manual mode they hold that angle after release. R restores horizontal nozzles.
+
+## Controls
+
+| Input | Action |
 |---|---|
-| Шеврон | Текущее направление носа |
-| Ромб | Заданный курс |
-| Кольцо с короткими штрихами | Фактическое направление скорости с учётом подъёма или снижения. Скрывается при скорости до 0,1 м/с |
-| Крест | Пересечение общей оси двух параллельных стволов ГК со сферой |
-| Четыре уголка | Пересечение оси ствола ПВО со сферой |
+| Shift / Ctrl | Raise / lower throttle between 0 and 100% |
+| A / D | Turn the commanded heading left / right |
+| W / S | Raise / lower target altitude, or adjust chamber force with assist off |
+| Q / E | Bank left / right. Assist levels the hull on release |
+| I | Toggle flight assist. Manual mode retains basic weight compensation |
+| Up / Down | Decrease / increase nozzle tilt from horizontal to 120° |
+| Left / Right | Swivel within hull clearance. Assist resumes control on release |
+| 1 / 2 | Disable left aft / left midship turbine |
+| 3 / 4 | Disable right aft / right midship turbine |
+| Mouse / wheel | Full orbit on both axes / zoom. Moving the mouse up lowers the camera |
+| LMB | Fire the selected mount. Hold for continuous fire |
+| F | Switch main battery / CIWS |
+| B | Switch AP / HE and select the main battery. Ammo is chosen at firing time |
+| Hold RMB | Free look with both mounts locked to the hull. Release to resume tracking |
+| C | Toggle the azimuth belt and markers without interrupting aim |
+| V / H | Toggle profile view / help |
+| F4 | Open HUD settings in flight. F4 or Esc cancels the preview |
+| F5 | Cycle the performance overlay in the menu or in flight |
+| R / Esc | Reset the local ship, rounds and timers / close settings or chart, return to menu in solo, quit in network mode |
 
-Настройки камеры и дымки находятся в [TestRange.cs](Assets/AirFront/Lab/TestRange.cs). За проекцию направлений отвечает [NavigationSphere.cs](Assets/AirFront/Lab/NavigationSphere.cs), за линии и подписи — [CompassInk.cs](Assets/AirFront/Lab/CompassInk.cs).
+Flight continues while editing. Type six HEX digits with an optional #, drag opacity from 1 to 100%, and select size (25/50/75/100%). Apply saves locally across scenes and launches. Defaults previews #97FF72, 90% opacity and 100% size. Previously saved zero opacity loads as 90%. The chart and settings stay full size. The compass scales its markings while keeping the aiming radius fixed.
 
-## Как проверить наведение
+The HEX color also applies to menu text, lines and chart markings. HUD panels stay near the screen corners as resolution and scale change. The left tape shows altitude above sea level with 10 m ticks, 50 m labels, signed vertical speed in m/s and normal load in G. The right tape shows combined turbine thrust as a percentage of maximum installed thrust. Lever shows the throttle command. Speed is in km/h.
 
-Начни переводить взгляд на другой борт и зажми ПКМ. Обе установки остановятся под текущими углами, даже если ещё не успели навестись. Можно пилотировать корабль, менять расстояние и провести камеру через точки прямо над кораблём и под ним. При проходе через вертикаль горизонт плавно переворачивается. Если камера опускается под воду, стенд скрывает обратную сторону моря. Отпусти ПКМ — орудия начнут догонять новый ракурс со штатными скоростями.
+## Navigation and aim
 
-При нулевом газе опусти камеру немного ниже корабля со стороны борта, так что взгляд направлен вверх. Подожди, пока крест и уголки совместятся в центре. Быстро переведи взгляд на другой борт. ПВО разворачивается быстрее. Подними камеру высоко над палубой. Маркеры остановятся там, где дальше опустить стволы нельзя.
+The horizontal ring (green by default) passes through the ship center. North is 000° along world +Z and east is 090° along +X. Labels are spaced 30° apart with 5° marks. Symbols lie on a world-aligned sphere of radius 71.5 m.
 
-Камера смотрит через центр сферы. Хост получает от игрока единичный вектор взгляда. Обе установки наводятся на дальнюю точку пересечения луча со сферой, каждая со своей оси. Параметры находятся в [GunMount.cs](Assets/AirFront/Flight/GunMount.cs). Клавиша C скрывает разметку, сохраняя наведение.
+| Symbol | Meaning |
+|---|---|
+| Chevron | Bow direction |
+| Diamond | Commanded heading |
+| Ring with short strokes | Actual velocity direction including climb or descent. Hidden at 0.1 m/s or less |
+| Cross | Shared aim axis of the two parallel main barrels |
+| Four corners | CIWS barrel axis |
 
-| Установка | Поворот | Подъём и опускание | Верхний предел |
+[TestRange.cs](Assets/AzureFront/Lab/TestRange.cs) controls the camera and haze. [NavigationSphere.cs](Assets/AzureFront/Lab/NavigationSphere.cs) projects the axes. [CompassInk.cs](Assets/AzureFront/Lab/CompassInk.cs) builds the atlas.
+
+Turn toward the opposite side and hold RMB during traversal. Both mounts stop immediately at their current joint angles. Orbit through the poles or zoom while flying. The horizon rolls smoothly over the poles. The range hides the underside of the sea when the camera drops below it. Release RMB to resume tracking.
+
+At zero throttle, place the camera slightly below the ship to look upward from the side. Wait for the cross and corners to meet at the center. Swing to the opposite side. CIWS slews faster. Move high above the deck to see the depression limits.
+
+The host receives a unit view direction. Both mounts aim from their own pivots at the far intersection of the center ray with the sphere. [GunMount.cs](Assets/AzureFront/Flight/GunMount.cs) uses simplified deck, aft step, bridge, roof and radar surfaces. A barrel may need to rise before traversing. Review those shapes after model changes.
+
+| Mount | Traverse | Elevation rate | Maximum elevation |
 |---|---:|---:|---:|
-| 2 × 203 мм | 20°/с | 40°/с | +45° |
-| ПВО | 60°/с | 80°/с | +90° |
+| Twin 203 mm | 20°/s | 40°/s | +45° |
+| CIWS | 60°/s | 80°/s | +90° |
 
-Нижнее ограничение вычисляется по габаритам ствола и упрощённым объёмам палубы, кормовой ступени, мостика, крыши и радара. При подходе к препятствию поворот может приостановиться до подъёма ствола. Схема соответствует текущей геометрии «Копья». После изменения формы корпуса или осей башен нужно сверить эти объёмы. Крест показывает направление стволов на сфере в 71,5 м. На дальней цели нужно учитывать смещение башни и падение снаряда.
+## Gunnery
 
-## Огневой стенд
+| Round | Damage | Penetration | Muzzle speed | Blast radius | Reference path | Lifetime |
+|---|---:|---:|---:|---:|---:|---|
+| 203 mm AP | 300 | 4 | 800 m/s | — | 40 km | 4304 ticks / 86.08 s |
+| 203 mm HE | 500 | 2 | 800 m/s | 18 m | 40 km | 4304 ticks / 86.08 s |
+| 20 mm APDS | 5 | 1 | 1,000 m/s | — | 3 km | 254 ticks / 5.08 s |
 
-| Снаряд | Урон | Пробитие | Начальная скорость | Радиус взрыва |
-|---|---:|---:|---:|---:|
-| 203 мм ББ | 300 | 4 | 800 м/с | — |
-| 203 мм ОФ | 500 | 2 | 800 м/с | 18 м |
-| 20 мм APDS | 5 | 1 | 1000 м/с | — |
+Hold fire to alternate left (0 and 13 s) and right (6.5 and 19.5 s). The right panel shows both reload timers and the next firing window. Switching weapons preserves timers. CIWS fires every 0.02 s. Test ammunition is unlimited.
 
-ГК начинает левым стволом. На удержании ЛКМ левый стреляет в 0 и 13 с, правый в 6,5 и 19,5 с. Панель справа показывает оба таймера и время до разрешения огня. Переключение оружия сохраняет таймеры. ПВО выпускает один снаряд за 0,02 с. Боезапас стенда не ограничен.
+Plate numbers indicate armor. Each has 1,000 HP and returns 5 s after destruction. The red bar shows remaining HP. Try HE on plates 0–2, AP on 3–4 and blocked shots on 5. Aim HE at the inner edge of plate 1 near plate 2 to hit both. At 70° or more from the normal the shell disappears on impact. The reflected trace fades over 0.4 s and cannot cause damage or explosions. At lower angles penetration at least equal to armor deals full damage.
 
-Цифра на щите обозначает броню. Каждый щит имеет 1000 HP и восстанавливается через 5 с после уничтожения. Красная полоса внизу показывает оставшуюся прочность. Чтобы задеть сразу два щита, стреляй 203-мм ОФ у внутреннего края щита 1 рядом со щитом 2. При угле от 70° к нормали снаряд удаляется в точке контакта. Отражённый трассер движется ещё 0,4 с и гаснет. Он не может нанести урон или вызвать взрыв. При меньшем угле пробитие должно быть не ниже брони, тогда проходит полный урон. На щитах 0–2 удобно проверять ОФ, на 3–4 ББ, на 5 непробитие.
+HE detonates on non-ricochet impacts, including water or a blocked hit. Each eligible part with armor ≤2 and a nearest surface within 18 m takes 500 damage once, including the direct target. Splash ignores angle and shielding in this prototype. The hull has 1,500 HP and armor 4. Each turbine has 100 HP and armor 1. Hull loss ends thrust, lift and firing.
 
-203-мм ОФ взрывается после удара без рикошета, включая удар о воду или непробитие. До ближайшей поверхности цели должно быть не больше 18 м. Каждая подходящая часть получает 500 урона один раз, включая прямую цель. Броня выше 2 блокирует урон. Ударная волна не проверяет угол или экранирование. Корпус и турбины имеют отдельные запасы HP. На стенде корпус имеет 1500 HP и броню 4, каждая турбина 100 HP и броню 1. При потере корпуса прекращаются тяга, подъём и стрельба. Клавиша R сбрасывает свой корабль, его снаряды и таймеры.
+Rounds inherit ship motion and rotation at the muzzle. [Baked flight data](Docs/Decisions/Projectiles.md) encode gravity and quadratic drag. Main rounds drop with gravity. CIWS retains drag and ignores gravity. A 64 m grid and bounding spheres shortlist the surfaces to test. Wind and recoil are pending. Every 0.02 s a segment tests the nearest eligible surface and supplies the incidence direction. Tracer thickness is cosmetic. CIWS tracers last at most 1.6 s, after which rounds can still hit until expiry.
 
-Снаряд стартует у дульного среза с добавлением скорости движения и вращения корпуса. Гравитация взята из Unity. Сопротивление воздуха зависит от квадрата скорости. Ветер и отдача пока не заданы. За каждые 0,02 с проверяется отрезок от предыдущего положения снаряда до нового. Учитывается ближайшая поражаемая поверхность. Трассер не задаёт толщину попадания. Пуля ПВО видна первые 1,6 с, затем может поразить цель до истечения срока жизни.
+Reference distances calibrate horizontal flight from a stationary carrier in free space. Platform motion and elevation affect actual range. The final tick still checks for a hit before silent expiry. Crossing map coordinates does not end flight. Damage and penetration stay constant.
 
-| Боеприпас | Эталонный путь | Предельный возраст | Время |
-|---|---:|---:|---:|
-| 20 мм APDS | 3 км | 254 тика | 5,08 с |
-| 203 мм ББ и ОФ | 40 км | 4304 тика | 86,08 с |
+[Current predictions](Docs/Ballistics.csv) give flight time, drop and speed. Both 203 mm types share a profile. Tests separately restore gravity and compare drag with the [original tables](Docs/Ballistics-reference.csv) at 900 and 1,113 m/s. The 5 km APDS sample tests the mathematical model beyond the gameplay timer. See [collision decisions](Docs/Decisions/Projectiles.md).
 
-Сроки рассчитаны заранее по длине пути при горизонтальном выстреле с неподвижной платформы в свободном пространстве. Это не гарантированная дальность по земле. Угол и движение корабля влияют на фактическую дистанцию. На последнем шаге ещё проверяется попадание, после чего снаряд бесшумно исчезает без взрыва. Отдельного удаления по координатам карты нет. Вода и попадание в объект завершают полёт раньше.
+## From input to motion
 
-[Таблица баллистики](Docs/Ballistics.csv) хранит расчётные значения времени, снижения от оси ствола и остаточной скорости при горизонтальном выстреле с неподвижной платформы. Для ББ и ОФ 203 мм профиль один, для 20 мм APDS свой. Unity проверяет новые скорости и отдельно сверяет сопротивление воздуха с [исходной таблицей](Docs/Ballistics-reference.csv) при старых скоростях 900 и 1113 м/с. Строка APDS для 5 км проверяет математическую модель отдельно от игрового таймера. В бою его полёт ограничен 254 тиками. Урон и пробитие постоянны.
+1. [PilotKeys.cs](Assets/AzureFront/Lab/PilotKeys.cs) reads input into PilotCommand.
+2. [FlightLab.cs](Assets/AzureFront/Lab/FlightLab.cs) passes intent to simulation every 0.02 s. The network host owns this step.
+3. [SpearFlight.cs](Assets/AzureFront/Flight/SpearFlight.cs) changes throttle and applies each live turbine's force along its actual axis. Push uses AddForceAtPosition. Unity accounts for offset, mass and inertia. A turbine at zero HP contributes nothing.
+4. Unity updates the rigidbody at the end of the physics step. The next Read supplies position and velocity to the HUD and network. Speed is the velocity magnitude in km/h.
 
-## Путь одного нажатия
+### Tune one parameter
 
-Открой папку `Assets/AirFront`. Для начала достаточно трёх файлов.
+Select [Spear.asset](Assets/AzureFront/Spear.asset). Try **Mass → Kilograms** at 5,000,000. Restart Play to recreate the body and repeat the acceleration run. Restore 4,000,000 and restart again. Asset changes can persist after exiting Play. To preserve the baseline, duplicate the asset first and assign the copy to Setup on the Azure Front object.
 
-1. [PilotKeys.cs](Assets/AirFront/Lab/PilotKeys.cs) видит **Shift** и записывает в команду пилота «увеличивать газ». Отпускание означает «сохранить текущее значение».
-2. [FlightLab.cs](Assets/AirFront/Lab/FlightLab.cs) читает ввод в Update. В FixedUpdate передаёт последнюю команду в физику каждые 0,02 с. В сетевом режиме этот расчёт выполняет только хост.
-3. [SpearFlight.cs](Assets/AirFront/Flight/SpearFlight.cs) меняет долю газа. Для каждой турбины умножает её на тягу и направляет силу вдоль фактической оси турбины. Функция Push вызывает AddForceAtPosition. Unity рассчитывает ускорение и вращение с учётом точки приложения, центра масс и инерции. У двигателя с нулевым HP вклад равен нулю.
-
-В конце шага физики Unity обновляет Rigidbody. На следующем чтении Read получает скорость и положение для приборов и сети. Приборы показывают модуль скорости в км/ч.
-
-### Как изменить один параметр
-
-Выбери [Spear.asset](Assets/AirFront/Spear.asset) в окне Project. Для пробы в режиме Play открой **Mass → Kilograms** и поставь 5 000 000. Перезапусти Play, чтобы заново создать физическое тело. Повтори разгон. Верни 4 000 000 и снова перезапусти Play. Unity сохраняет изменения этого ресурса даже после выхода из Play. Если хочешь сохранить исходные настройки отдельно, сделай дубликат ресурса и назначь его объекту Air Front в поле Setup.
-
-| Поле в Inspector | Значение | Что меняет |
+| Inspector field | Baseline | Meaning |
 |---|---:|---|
-| Mass → Kilograms | 4 000 000 кг | Масса одного «Копья». Все динамические объекты используют килограммы |
-| Thrust Newton | 2 516 363 Н | Максимальная сила одной горизонтальной турбины, величина подобрана для разгона |
-| Axial Drag | 2771,91 | Сопротивление движению вдоль корпуса. Умножается на квадрат продольной скорости в м/с |
-| Throttle Rate | 0,30 | Изменение газа за секунду, от нуля до полного примерно за 3,33 с |
-| Pivot Rate | 2 °/с | Общая скорость отклонения шарнира по двум осям |
-| Cruise Kmh | 200 км/ч | Контрольное значение секундомера. Изменение числа не изменяет двигатель |
-| Chamber Arm | 34 м | Плечо каждой из двух вертикальных сил относительно центра корпуса |
-| Chamber Newton | 42 000 000 Н | Испытательный предел одной камеры |
-| Ceiling | 3000 м | Верхняя граница задания инструктору. Физического ограничителя высоты нет |
+| Mass → Kilograms | 4,000,000 kg | Ship mass in the shared unit |
+| Thrust Newton | 2,516,363 N | Maximum per turbine |
+| Axial Drag | 2771.91 | Multiplier on squared axial speed in m/s |
+| Throttle Rate | 0.30 | Full scale per second, about 3.33 s from idle to full |
+| Pivot Rate | 2°/s | Combined speed across both axes |
+| Cruise Kmh | 200 km/h | Timer threshold only |
+| Chamber Arm | 34 m | Lever arm of each vertical force |
+| Chamber Newton | 42,000,000 N | Provisional maximum per chamber |
+| Ceiling | 3,000 m | Upper setpoint limit. Flight itself is unconstrained |
 
-Сила четырёх горизонтальных турбин на полном газу равна 10 065 452 Н. Для 4 000 000 кг это около 2,52 м/с² без сопротивления. На скорости 200 км/ч сопротивление уравновешивает примерно 85 % тяги. При сохранении полного газа расчётная установившаяся скорость около 217 км/ч. Выбор запаса тяги предварительный. Секундомер только измеряет результат.
+At full throttle four horizontal turbines supply 10,065,452 N or about 2.52 m/s² before drag. At 200 km/h drag balances about 85% of thrust. Estimated steady speed is about 217 km/h. Thrust reserve is provisional. See [flight decisions](Docs/Decisions/Flight.md).
 
-### Остальные файлы по назначению
+## Source guide
 
-| Где искать | Что внутри |
+| Files | Role |
 |---|---|
-| [MassProperties.cs](Assets/AirFront/Flight/MassProperties.cs) | Общий формат массы и её передача в Rigidbody. Тонны используются только для отображения |
-| [SpearSetup.cs](Assets/AirFront/Flight/SpearSetup.cs) | Описание полей настроек, начальные значения для новых ресурсов, зеркальное расположение двигателей |
-| [Turbine.cs](Assets/AirFront/Flight/Turbine.cs) | Пределы и скорость шарнира. Модель и физика используют одно и то же вращение |
-| [PilotCommand.cs](Assets/AirFront/Flight/PilotCommand.cs) | Команда пилота и обратный снимок состояния |
-| [Ammunition.cs](Assets/AirFront/Combat/Ammunition.cs) | Урон, броня, скорости, гравитация, сопротивление воздуха и радиус ОФ |
-| [Battery.cs](Assets/AirFront/Combat/Battery.cs) | Выбор снаряда, чередование стволов, таймеры при шаге 0,02 с |
-| [TargetGrid.cs](Assets/AirFront/Combat/TargetGrid.cs) | Отсечение пустых участков пространства перед проверкой отрезка полёта |
-| [SegmentChecks.cs](Assets/AirFront/Editor/SegmentChecks.cs) | Контроль таймеров, промахов, попаданий в объёмные цели и безопасного следа рикошета |
-| [FireRange.cs](Assets/AirFront/Combat/FireRange.cs) | Снаряды, пересечения с поверхностями, взрывы и урон на хосте |
-| [GunneryView.cs](Assets/AirFront/Lab/GunneryView.cs) | Щиты, трассеры, вспышки и звук |
-| [CombatChecks.cs](Assets/AirFront/Editor/CombatChecks.cs) | Проверки урона, темпа стрельбы, рикошета и границы взрыва |
-| [LocalLink.cs](Assets/AirFront/Network/LocalLink.cs) | Передача команд и снимков между двумя процессами на одном ПК |
-| [SpearModel.cs](Assets/AirFront/Lab/SpearModel.cs) | Геометрия по профилю, палубное оборудование и поворот турбин |
-| [TestRange.cs](Assets/AirFront/Lab/TestRange.cs) | Камера, освещение и ориентиры |
-| [Instruments.cs](Assets/AirFront/Lab/Instruments.cs) | Показания и подсказки |
-| [FlightChecks.cs](Assets/AirFront/Editor/FlightChecks.cs) | Повторяемые опыты в PhysX на копии ресурса |
-| [ShootingBench.cs](Assets/AirFront/Lab/ShootingBench.cs) | Измерение нагрузки на процессор и объёма сетевого снимка. [Методика и результаты](Docs/ShootingBench.md) |
-| [LabProbe.cs](Assets/AirFront/Lab/LabProbe.cs) | Автоматическая проверка ввода в собранном приложении, только с флагом -afProbe |
+| [MassProperties](Assets/AzureFront/Flight/MassProperties.cs), [SpearSetup](Assets/AzureFront/Flight/SpearSetup.cs), [Turbine](Assets/AzureFront/Flight/Turbine.cs) | Shared mass units, settings and joint travel |
+| [PilotCommand](Assets/AzureFront/Flight/PilotCommand.cs), [LocalLink](Assets/AzureFront/Network/LocalLink.cs) | Input, state and loopback transport |
+| [Ammunition](Assets/AzureFront/Combat/Ammunition.cs), [Battery](Assets/AzureFront/Combat/Battery.cs) | Profiles, trajectory, armor and firing intervals |
+| [TargetGrid](Assets/AzureFront/Combat/TargetGrid.cs), [FireRange](Assets/AzureFront/Combat/FireRange.cs) | Candidate rejection, hits, explosions and damage |
+| [SpearModel](Assets/AzureFront/Lab/SpearModel.cs), [GunneryView](Assets/AzureFront/Lab/GunneryView.cs), [Instruments](Assets/AzureFront/Lab/Instruments.cs) | Geometry, effects, sound and HUD |
+| [FlightChecks](Assets/AzureFront/Editor/FlightChecks.cs), [CombatChecks](Assets/AzureFront/Editor/CombatChecks.cs), [SegmentChecks](Assets/AzureFront/Editor/SegmentChecks.cs) | Physics experiments on copied settings, damage, firing cadence and expiry |
+| [ShootingBench](Assets/AzureFront/Lab/ShootingBench.cs), [LabProbe](Assets/AzureFront/Lab/LabProbe.cs) | [CPU and snapshot benchmarks](Docs/ShootingBench.md) and player input checks with `-afProbe` |
 
-## Два пилота и сборка
+## Two pilots and builds
 
-В двух окнах PowerShell из корневой папки проекта выполни по одной строке. Первая копия управляет своим кораблём и симулирует оба. Во второй копии управление получает второй корабль. Ввод получает окно в фокусе.
+Run one command in each of two PowerShell windows at the project root. The first instance pilots its ship and simulates both. The second pilots the other ship. The focused window receives input.
 
 ```powershell
-& '.\Builds\Windows\Air Front.exe' -afHost -screen-width 960 -screen-height 600
-& '.\Builds\Windows\Air Front.exe' -afClient -screen-width 960 -screen-height 600
+& '.\Builds\Windows\Azure Front.exe' -afHost -screen-width 960 -screen-height 600
+& '.\Builds\Windows\Azure Front.exe' -afClient -screen-width 960 -screen-height 600
 ```
 
-Сеть ограничена адресом 127.0.0.1, UDP 39127. Клиент отправляет команду, хост возвращает состояния с частотой 25 Гц. Режим рассчитан на одну пару процессов. Для отсутствующего клиента второй корабль остаётся на стенде. Сетевой режим проверяет распределение ответственности. Здесь ещё нет интернет-сессий, предсказания клиента, восстановления сеанса или нагрузочного теста на весь матч.
+Both processes must use the same scene. Add `-afOcean` to both for Sunrise Ocean. Network mode disables scene switching and chart teleportation. UDP 127.0.0.1:39127 supports one local pair. The host returns snapshots at 25 Hz. The client reconstructs gun tracers from launch events at the same 50 Hz simulation step. Hits and damage stay on the host. Use matching builds. The second ship waits without a client. Internet sessions, client prediction, recovery and match-scale testing are pending.
 
-В Unity команда **Air Front → Build Windows** пересобирает приложение. Каталог Builds создаётся автоматически. Исходники находятся в Assets, Packages, ProjectSettings и Docs. Восстановить сборку можно из этих каталогов, изменения внутри Builds при сборке могут быть потеряны.
-
-Проверка физики в отдельном процессе при закрытом редакторе проекта, из корневой папки в PowerShell.
+Use **Azure Front → Build Windows** in Unity. Builds is generated and may be overwritten. See [verification instructions](Docs/Areas/10.md) for a complete build and tests. For physics checks alone, close the project in Unity and run from the root:
 
 ```powershell
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe'
-$arguments = '-batchmode -nographics -quit -projectPath "' + $PWD.Path + '" -executeMethod AirFront.Editor.FlightChecks.Run -logFile "' + $PWD.Path + '\PhysicsCheck.log"'
+$arguments = '-batchmode -nographics -quit -projectPath "' + $PWD.Path + '" -executeMethod AzureFront.Editor.FlightChecks.Run -logFile "' + $PWD.Path + '\PhysicsCheck.log"'
 Start-Process -FilePath $unity -ArgumentList $arguments -WindowStyle Hidden -Wait
 Select-String -Path .\PhysicsCheck.log -Pattern 'AF CHECK|FAIL'
 ```
 
-## Границы первого стенда
+## Prototype limits
 
-На стенде проверяются движение и ручная стрельба. Нос направлен по +Z, правый борт по +X, высота по +Y, море на Y = 0. Начало полёта на высоте 210 м, все турбины горизонтальны. Положения осей, ширина корпуса, сопротивление, запас подъёмной силы, сила гироскопа и чувствительность управления экспериментальные. Внешний объём построен по двум авторским изображениям. Корпус пока имеет один прямоугольный коллайдер. Зазор турбин ограничен консервативной боковой границей, без точной проверки каждой части обшивки.
+The ship uses local +Z forward, +X right and +Y up, with sea at Y=0. Mount positions, width, drag, lift reserve, gyro strength and input sensitivity are experimental. The hull is a blockout from two supplied views with one box collider. Turbine clearance uses a conservative lateral boundary.
 
-На стенде одна модель машины. Рельеф служит фоном, у моря плоская поверхность столкновения. Отдельные зоны попадания есть у корпуса и четырёх двигателей. Башни, радар и шахты пока не имеют отдельных HP. Снаряды пушек нельзя перехватить. Для ракет и бомб предусмотрена регистрация объёмной цели с HP. Проверена на тестовых коллайдерах. Самих ракет и бомб, их пуска и целеуказания по списку на стенде пока нет. Базы, экономика, карта боя и ИИ находятся в описании замысла.
+On the test range the distant shore is decorative and sea collision is flat. Fjord has terrain collision. Hull and turbines have separate HP. Turrets, radar and silos do not. Gun rounds cannot be intercepted. The [ordnance API](Assets/AzureFront/Combat/OrdnanceFlight.cs) supports flight, guidance, interception and impacts in simulation tests. Pilot missile and bomb controls, target lists, working bases, economy, tactical orders and AI remain in [design](Docs/Design.md).

@@ -1,0 +1,111 @@
+using System;
+using System.Globalization;
+using AzureFront.Combat;
+using AzureFront.Flight;
+using AzureFront.Network;
+using UnityEngine;
+using Watch = System.Diagnostics.Stopwatch;
+
+namespace AzureFront.Lab
+{
+    // Run with -batchmode -nographics -afBench. See Docs/ShootingBench.md.
+    // Gun pairs share one physics scene but keep separate shell lists.
+    static class ShootingBench
+    {
+        public static void Run(SpearSetup setup,FlightState[] view)
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            Debug.Log($"[AF BENCH] {Application.version}, {SystemInfo.processorType}, step {FireRange.Dt} s, shell {FireRange.ShellBytes} B");
+            foreach(int n in new[]{1,2,10,20}) Measure(setup,view,n,210);
+            Measure(setup,view,20,3000);
+            Debug.Log("[AF BENCH] PASS");
+        }
+
+        static void Measure(SpearSetup setup,FlightState[] view,int count,int altitude)
+        {
+            var groups=new FireRange[(count+1)/2];
+            var shooters=new FlightState[count];
+            var targets=new GameObject("Bench targets");
+            var input=new PilotCommand {firing=true,gatling=true};
+            for(int i=0;i<groups.Length;i++)
+                groups[i]=new FireRange(Physics.defaultPhysicsScene,null,setup);
+            for(int i=0;i<count;i++)
+            {
+                shooters[i]=view[0];
+                shooters[i].position=new Vector3(300+i*100,altitude,0);
+                shooters[i].defenceGun=new Vector2(30+i,0);
+                // Offset plates by 5 m to populate nearby cells without intercepting the stream.
+                Vector3 dir=GunMount.Direction(shooters[i].defenceGun);
+                var box=new GameObject("Near miss").AddComponent<BoxCollider>();
+                box.isTrigger=true;
+                box.transform.SetParent(targets.transform);
+                box.transform.position=shooters[i].position+GunMount.Defence.Muzzle(shooters[i].defenceGun,2)
+                    +dir*70+Vector3.Cross(Vector3.up,dir)*5;
+                box.size=new Vector3(1,8,1);
+                groups[i/2].BindPlate(i%2,box);
+            }
+            Physics.SyncTransforms();
+
+            void Tick()
+            {
+                for(int i=0;i<count;i++) groups[i/2].Fire(i%2,input,shooters[i]);
+                foreach(var group in groups) group.Step();
+            }
+
+            // Wait for the active shell count to stabilize.
+            const int warm=300;
+            for(int i=0;i<warm;i++) Tick();
+            int active=0;
+            foreach(var group in groups) active+=group.ActiveShellCount;
+            int expected=count*(Ammunition.For(Round.APDS20).lifeTicks-1);
+            if(active!=expected) throw new Exception($"Lifetime cap {active} != {expected}");
+            const int samples=300;
+            int modes=Enum.GetValues(typeof(ContactSearch)).Length;
+            var durations=new double[modes,samples];
+            var casts=new int[modes];
+            var timer=new Watch();
+            GC.Collect();
+            // Rotate test order across three 100-step samples.
+            for(int series=0;series<3;series++)
+            for(int order=0;order<modes;order++)
+            {
+                int mode=(order+series)%modes;
+                foreach(var group in groups) group.Search=(ContactSearch)mode;
+                for(int i=0;i<10;i++) Tick();
+                for(int i=0;i<100;i++)
+                {
+                    timer.Restart();
+                    Tick();
+                    timer.Stop();
+                    durations[mode,series*100+i]=timer.ElapsedTicks*1000d/Watch.Frequency;
+                }
+                int after=0;
+                casts[mode]=0;
+                foreach(var group in groups)
+                {
+                    after+=group.ActiveShellCount;
+                    casts[mode]+=group.CastsThisStep;
+                }
+                if(after!=active) throw new Exception($"Unsteady load {active} -> {after}");
+            }
+            var sorted=new double[samples];
+            for(int mode=0;mode<modes;mode++)
+            {
+                for(int i=0;i<samples;i++) sorted[i]=durations[mode,i];
+                Array.Sort(sorted);
+                Debug.Log($"[AF BENCH] {(ContactSearch)mode} guns={count} h={altitude} active={active} rays={casts[mode]} median={sorted[150]:F4}ms p95={sorted[284]:F4}ms");
+            }
+            targets.SetActive(false);
+            UnityEngine.Object.Destroy(targets);
+            if(count>2) return;
+
+            var snapshot=new LocalLink.Snapshot{tick=warm+990,host=shooters[0],guest=shooters[count-1],combat=groups[0].frame};
+            LocalLink.Encode(snapshot);
+            timer.Restart();
+            int size=0;
+            for(int i=0;i<samples;i++) size=LocalLink.Encode(snapshot).Length;
+            timer.Stop();
+            Debug.Log($"[AF BENCH] JSON guns={count} traces={snapshot.combat.traces.Count} payload={size} B mean={timer.Elapsed.TotalMilliseconds/samples:F4}ms");
+        }
+    }
+}

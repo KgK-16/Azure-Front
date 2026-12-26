@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abe18d8966d04b4b82b907deb7626849, type: 3}
+  m_Name: Sunrise
+  m_EditorClassIdentifier: Assembly-CSharp::AzureFront.Lab.WeatherProfile
+  elevation: 1.65
+  heading: -90
+  sunlight: {r: 1.00000, g: 0.73725, b: 0.56078, a: 1}
+  intensity: 2.45
+  zenith: {r: 0.13725, g: 0.32941, b: 0.50980, a: 1}
+  horizon: {r: 0.68627, g: 0.76863, b: 0.85882, a: 1}
+  ambient: {r: 0.59216, g: 0.70980, b: 0.89020, a: 1}
+  haze: 0.029
+  baseAltitude: 1050
+  thickness: 2450
+  density: 0.85
+  cloudLight: {r: 1.00000, g: 0.88235, b: 0.75686, a: 1}
+  cloudShade: {r: 0.32549, g: 0.43529, b: 0.58431, a: 1}
+  shadow: 0.26
+  exposure: 0
+  contrast: 7
+  saturation: 4

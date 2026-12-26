@@ -1,0 +1,10 @@
+Rejected :2: kg: expected positive value (static engine speed may be zero) Aircraft
+Rejected :2: ix: invalid float Aircraft
+Rejected :3: id: unknown or duplicate Stations
+Rejected :2: profile: unknown reference Stations
+Rejected :2: area_m2: must be positive Stations
+Rejected :7: id: unknown or duplicate Controls
+Rejected :3: alt_m: must increase Atmosphere
+Rejected :2: tau_s: expected positive value (static engine speed may be zero) Engines
+Rejected :3: cd: negative Body
+Rejected :42: cl: open seam Polars

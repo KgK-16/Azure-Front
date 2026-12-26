@@ -1,43 +1,70 @@
-# Air Front · принятые правила
+# Azure Front game design
 
-Это описание замысла. Фактический состав первого стенда указан в [README](../README.md).
+These are design decisions. See [area notes](START.md) for what ships and [the player guide](../README.md) for controls. Azure Front takes place in ASCW. The art direction is stylized realism. Gameplay references include Nuclear Option and Broken Arrow.
 
-## Матч
+## Visual direction
 
-В мире ASCW две команды по 5–10 игроков и примерно по 100 машин с ИИ ведут общевойсковой бой. Игрок управляет одной машиной на протяжении выхода, меняет её после возвращения на базу или гибели. Приказы с карты доступны постоянно. Каждый вправе командовать любой свободной союзной машиной. При одновременных приказах разных игроков правило приоритета пока открыто.
+Use URP with art-directed realism, static weather and a grade for each lighting setup. Keep the sky and aerial perspective readable from sea level to 10 km. This is a camera envelope, independent of vehicle flight limits. Combine high sky detail with static cloud volumes and baked lighting. No volumetric light shafts or vehicle wakes in clouds.
 
-Доступные команды — переместиться, продвигаться с боем, удерживать, сопровождать, вернуться. ИИ выполняет приказ, выбирает цели и действует самостоятельно. При прямом управлении игрок распоряжается оружием сам. Танк остаётся полноценной машиной с ИИ и прямым управлением, даже если большинство игроков предпочитает авиацию и воздушные корабли.
+Later stages include Gerstner waves, local rain or snow, engine jets and lit combat effects with gun smoke and persistent missile trails. A distant trail can use a flat ribbon. Water impacts use splash effects without deforming the sea. Lift chambers need no special effect.
 
-У каждого личный бюджет. Базы периодически бесплатно выпускают партии наземной техники или самых дешёвых самолётов. Они сами направляются на фронт. Воздушные корабли прибывают из-за границы карты за плату. Победа наступает после уничтожения всех зданий противника, способных выпускать технику.
+## Main menu
 
-## Территория и базы
+Open on an empty Sunrise Ocean. Keep Multiplayer locked. Sandbox groups maps and all current and future experimental ranges. Settings contains general game and HUD controls. Exit closes the player.
 
-Первая карта 75 × 75 км, рельеф с перепадами высот, одна акватория, возможны два крупных города. Около 65 км **между** тыловыми базами противников. У каждой команды по две тыловые базы на разных флангах. Их используют для появления самолётов и танков, пополнения боезапаса и полного ремонта кораблей.
+## Combat interface
 
-Передовые базы располагаются ближе к фронту. Выпускают наземную технику и самолёты с коротким разбегом, обслуживают любые машины. В исходном описании для них указаны 30–40 км. Точки отсчёта и предел ремонта кораблей на передовой предстоит уточнить до расстановки объектов.
+Use a fighter HUD visual language for combat information, with thin lines and nonzero adjustable opacity. Use Airborne Regular for screen titles and text, simple technical lettering for 3D instruments and one shared ink color for the HUD, menus and chart markings. No outlines, glow or text shadows. Keep peripheral information anchored to the edges when HUD size changes. The left altitude tape moves past a fixed readout. Put vertical speed and normal G beside it. Show thrust percentage on the right and speed as a number in km/h. Use UI Toolkit for screen displays and menus. World-space instruments use meshes and shaders. Tracers, explosions and other physical effects belong to graphics. Derive every reading from simulation state, settings, input or measured geometry. Hide unavailable readings. Never fill gaps with decorative data or copy readings from a reference.
 
-Каждую функцию базы обеспечивает конкретная постройка. Её потеря отключает соответствующую услугу. Места строительства фиксированы. Восстанавливать разрешено **только союзные** разрушенные здания. Ремонтная машина приезжает своим ходом или доставляется транспортным самолётом, вертолётом либо кораблём.
+## Match
 
-## Обнаружение и огонь
+Two teams of 5–10 players each field roughly 100 AI vehicles per side. The player usually captains an airship or pilots another vehicle, controlling one machine per sortie. Switch after destruction or return to base. Map orders should remain available throughout. Any player may order a free allied unit. Priority between simultaneous orders remains open.
 
-Визуальное обнаружение зависит от расстояния. Для радара дальность обнаружения самолёта или корабля равна базовой дальности, делённой на коэффициент незаметности цели. Радарами оснащаются корабли, самолёты, наземные станции и радарные машины. Обнаружение и отображение геометрии разделены. Требуется видимость моделей на 30 км с упрощением по дальности и постоянное отображение рельефа.
+Orders include move, advance under fire, hold, escort and return. AI carries out the order, chooses targets and acts autonomously. Under direct control the player manages the weapons. Tanks remain full AI combatants. Direct control of ground units is an open question.
 
-Для каждого типа ракет или калибра игрок задаёт собственный нумерованный список целей и режим огня. При удержании кнопки артиллерия поочерёдно обстреливает назначенные цели. Один ракетный залп выпускает по одной ракете на каждую назначенную цель. Автоматический огонь сохраняется при переключении оружия. ПВО использует только вручную выбранные в мире или на карте цели, даже при автоматическом огне. Порядок действий при нехватке ракет ещё открыт.
+Each player has a personal budget. Bases periodically produce free groups of ground units or the cheapest aircraft and send them to the front. Paid airships enter from beyond the boundary. Destroy every enemy building capable of spawning units to win.
 
-## Движение и повреждения
+## Territory and logistics
 
-Единая физика движения и единицы измерения. Отключение модуля убирает его вклад в силы и моменты. Дальнейшее движение следует из оставшихся воздействий. У корабля монолитный корпус, внешние модули, например башни и двигатели, повреждаются отдельно. У самолёта может быть потеряно крыло вместе с его подъёмной силой. Инструктор самолёта стабилизирует полёт и угол атаки, его отключение даёт прямое управление плоскостями. Ориентир ощущений от самолёта — аркадные бои War Thunder.
+The first map spans 75 × 75 km with varied relief, a main body of water and possibly two large cities. The approximate 65 km separation is **between opposing rear bases**. Each team has two rear bases on different flanks. They spawn aircraft and tanks, resupply ships and fully repair them.
 
-Снаряды всех пушек нельзя перехватить. У каждого есть положение, скорость, возраст, тип и владелец. За тик 0,02 с система проверяет пересечение пройденного отрезка с коллайдерами целей в их текущем положении. Ракеты и бомбы могут быть перехвачены. Они имеют объёмную коллизию и HP. Для них применяется та же проверка, без дополнительного расчёта относительного движения внутри тика. Броня задаётся в баллах от 0 до 5. Самолёты и радары имеют 0, оболочки наружных модулей 1, корма танка 2, борт танка 3, лоб танка и борта кораблей 4, бетон и броня отдельных кораблей 5. Угол встречи от 70° к нормали даёт рикошет. Снаряд сразу удаляется, визуальный след продолжает движение без урона. В остальных случаях пробитие не ниже брони наносит полный урон, иначе урон равен нулю. Эталонный 120-мм танковый ББ имеет урон 80 и пробитие 3.
+Forward bases spawn ground vehicles and short-field aircraft and service all classes. The original 30–40 km reference distance and limits on forward airship repairs still need clarification. Current site positions follow the supplied sketch.
 
-## «Копьё»
+Each service requires a specific building. Losing it disables that service. Construction sites are fixed. Only destroyed allied buildings may be restored. A repair vehicle drives there or arrives by transport aircraft, helicopter or ship.
 
-Длина 110 м, масса 4000 т, крейсерская скорость 200 км/ч, разгон из покоя до неё за 40 с, рабочая высота до 3000 м над уровнем моря. Четыре маршевые турбины по две на борт. Обе пары на старте горизонтальны. Скорость поворота 2°/с, вертикальный ход от горизонтали до 120°, боковой ход ограничен корпусом. Инструктор отклоняет турбины прежде всего для управления курсом и компенсации крена. Две внутренние антритовые камеры у носа и кормы удерживают высоту, создавая вертикальные силы в мировой системе координат. Слабый гироскоп помогает инструктору. Управление и испытательные параметры приведены в README.
+## Detection and fire control
 
-В носовой части двухствольная 203-мм башня. При удержании ЛКМ стволы чередуются через 6,5 с с перезарядкой каждого за 13 с. ББ имеет урон 300 и пробитие 4, ОФ имеет урон 500 и пробитие 2 с полным уроном в радиусе 18 м. Начальная скорость обоих 800 м/с. В корме 16 ракетных шахт. Рядом с радаром одна установка ПВО с 20-мм пушкой Гатлинга. Подкалиберный APDS наносит 5 урона при пробитии 1, начальная скорость 1000 м/с, интервал 0,02 с. Трассер отделён от расчёта попаданий. Срок существования APDS равен 254 тикам (5,08 с), обоих снарядов ГК — 4304 тикам (86,08 с). Путь 3 и 40 км использован для однократной калибровки лимитов. По истечении времени взрыва нет. Данные для проверки полёта обоих калибров хранятся в [таблице баллистики](Ballistics.csv). [Дневной профиль](References/Spear-Profile.png) задаёт силуэт чернового объёма. [Ночной вид](References/Spear-Night.png) показывает расположение подсвеченных сопел. По этим ракурсам нельзя установить точную ширину, план палубы и поперечные сечения.
+Visual detection depends on distance. Ships, aircraft, fixed stations and mobile ground radars scan a 3D volume every five seconds. A hemisphere is one example. Account for terrain masking and divide nominal range by the aircraft or ship's stealth coefficient. A detected target remains live until a later sweep says otherwise. Rendering and detection are separate. Keep terrain visible and provide simplified vehicle models out to 30 km.
 
-При ручном наведении обе установки смотрят на дальнее пересечение центрального луча камеры с навигационной сферой. Поворот и подъём башни ГК ограничены 20°/с и 40°/с, ПВО — 60°/с и 80°/с. Верхние пределы +45° и +90° соответственно, опускание ограничено корпусом. Зелёная разметка и маркеры лежат на сфере, уменьшенные цифры размещены в линии горизонтального круга. [Референс индикации](References/Hud.png).
+Each missile type or gun caliber has its own numbered target list and fire mode. Holding fire cycles artillery through designated targets. A missile salvo launches one missile per selected target. The allocation rule for insufficient stock remains open. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. A missile may lose guidance to decoys and never switches targets.
 
-Камера допускает полный оборот по горизонтали и вертикали независимо от пределов наведения. Пока нажата ПКМ, оба орудия сохраняют текущие углы относительно корпуса. При отпускании они поворачиваются к новой точке с обычными скоростями приводов.
+## Motion and damage
 
-Художественное направление — стилизованный реализм. Кастомизация включает варианты башен танков и кораблей, выбор ракет и бомб для самолётов и кораблей, варианты покраски. Основные игровые ориентиры — Nuclear Option и Broken Arrow.
+XFA Seablade 6.1 offers mouse-directed flight and direct keyboard control with two half-wings, two horizontal tails, two canted fins, two engines and one fuselage station on a single rigidbody. The [prototype](Fighter/Guide.md) has fixed loaded mass and independent station availability for engineering tests. The instructor commands the same physical actuators as direct input. Keyboard overrides apply per axis. Mouse assist and Keyboard share pitch-rate damping and a soft incidence limiter after input mixing. Full manual bypasses both. Both keyboard modes have continuous mouse orbit and no aiming cues. Combat damage remains future work for this vehicle.
+
+Use shared physical units and motion rules. When a module fails, remove its contribution and allow remaining forces and moments to determine the outcome. Ships have a single hull and individually vulnerable external modules such as turrets and engines. Aircraft may lose a wing and its lift. Flight assist stabilizes attitude and angle of attack. Disabling it gives direct surface control. War Thunder arcade flight is a handling reference.
+
+Gun rounds are non-interceptable points with position, velocity, age, type and owner. Launch combines muzzle velocity with the carrier's velocity at the firing point. Use precomputed drag and gravity response. CIWS APDS ignores gravity. Main rounds retain it. Select candidate bodies in a spatial grid, check their bounding spheres and trace only eligible colliders. For contacts use the segment traveled in 0.02 s to find the surface point and incidence angle at the current target pose. Interceptable missiles and bombs have volume and HP. They use the same test without extra relative motion checks within the tick. Profiles may add thrust, lift and bounded transverse guidance to a single destination. Loss of guidance removes steering. Other forces continue. See [projectile decisions](Decisions/Projectiles.md).
+
+| Armor | Reference surface |
+|---:|---|
+| 0 | Aircraft and radar |
+| 1 | Exterior module covers such as tracks |
+| 2 | Tank rear |
+| 3 | Tank sides |
+| 4 | Tank front or ship sides |
+| 5 | Concrete structures or heavy ship armor |
+
+A strike at 70° or more from the normal removes the projectile and leaves a harmless reflected tracer. Otherwise penetration at least equal to armor deals full damage. Lower penetration deals zero. Reference 120 mm tank AP has damage 80 and penetration 3.
+
+For splash damage the intended rule is one armor check at the nearest surface of each vehicle, without ricochet. Intact armor shields its modules. On penetration apply damage once to the vehicle and each affected module. [Current independent part checks](Areas/02.md) differ from this rule.
+
+## Spear
+
+Length 110 m, mass 4,000 t, cruise reference 200 km/h from rest in 40 s, operating altitude up to 3,000 m above sea level. Two turbines per side start horizontal and pivot at 2°/s up to 120° vertically, with lateral clearance limited by the hull. The instructor uses them primarily for heading and roll. Fore and aft anthrite chambers lift vertically in world space. A weak gyro assists stabilization. See [force decisions](Decisions/Flight.md).
+
+A forward twin 203 mm mount alternates barrels every 6.5 s with 13 s reload per barrel. AP deals 300 with penetration 4. HE deals 500 with penetration 2 within 18 m. Both leave at 800 m/s. Sixteen aft silos and a 20 mm Gatling CIWS by the radar complete the intended armament. CIWS APDS deals 5 with penetration 1 at 1,000 m/s every 0.02 s. Tracers are separate from collision. APDS expires after 254 ticks (5.08 s), both main rounds after 4304 ticks (86.08 s). The 3 km and 40 km distances calibrate lifetime once. Expiry never detonates a round. [Flight table](Ballistics.csv).
+
+Manual aim uses the far intersection of the center view ray and the navigation sphere. Main yaw/elevation rates are 20/40°/s, CIWS 60/80°/s. Maximum elevations are +45° and +90°. Hull geometry limits depression. Configurable markings sit on the sphere with small digits along the horizontal belt. The camera orbits fully on both axes. Holding RMB locks both mounts relative to the hull. Release resumes tracking at normal slew rates. [HUD reference](References/Hud.png).
+
+The [day profile](References/Spear-Profile.png) defines the silhouette. The [night view](References/Spear-Night.png) places illuminated nozzles. Neither fixes exact width, deck plan or sections. Planned customization includes turret options for tanks and ships, bombs and missiles for aircraft and ships, and paint schemes.
