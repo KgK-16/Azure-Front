@@ -14,7 +14,7 @@ namespace AzureFront.Sensors
         readonly TerrainCollider terrain;
         readonly int[] head=new int[Side*Side], next;
         readonly Track[] tracks;
-        readonly int[] search, follow, optical;
+        readonly int[] search, follow, optical, revisit;
         readonly byte[] votes;
         readonly int[] active, activeCount, slot;
         readonly float[] height, interference;
@@ -46,6 +46,7 @@ namespace AzureFront.Sensors
             tracks=new Track[count*teams];
             for(int i=0;i<tracks.Length;i++) tracks[i]=new Track();
             votes=new byte[observers*count];
+            revisit=new int[votes.Length];
             active=new int[votes.Length];
             slot=new int[votes.Length];
             activeCount=new int[observers];
@@ -55,7 +56,8 @@ namespace AzureFront.Sensors
             optical=new int[observers];
             for(int i=0;i<observers;i++)
             {
-                search[i]=follow[i]=i%50;
+                search[i]=i%50;
+                follow[i]=int.MaxValue;
                 optical[i]=(i+5)%13;
             }
         }
@@ -65,11 +67,19 @@ namespace AzureFront.Sensors
 
         public void Step(int tick)
         {
-            bool due=false;
+            bool due=false,radarDue=false;
             for(int i=0;i<observers;i++)
-                if(tick>=search[i] || tick>=follow[i] || tick>=optical[i] ||
-                    (!units[i].alive && activeCount[i]>0)) { due=true; break; }
-            if(due) UpdateScans(tick);
+            {
+                if(!units[i].alive)
+                {
+                    while(activeCount[i]>0) Vote(i,active[i*count+activeCount[i]-1],0);
+                    follow[i]=int.MaxValue;
+                    continue;
+                }
+                due|=tick>=optical[i];
+                radarDue|=tick>=search[i] || tick>=follow[i];
+            }
+            if(due || radarDue) UpdateScans(tick,radarDue);
             for(int i=0;i<tracks.Length;i++)
             {
                 ref var u=ref units[i%count];
@@ -81,7 +91,7 @@ namespace AzureFront.Sensors
             }
         }
 
-        void UpdateScans(int tick)
+        void UpdateScans(int tick,bool radarDue)
         {
             Array.Fill(head,-1);
             float maxRadar=0,maxVisual=0;
@@ -93,12 +103,13 @@ namespace AzureFront.Sensors
                 int cell=Cell(u.position.z)*Side+Cell(u.position.x);
                 next[i]=head[cell];
                 head[cell]=i;
-                maxRadar=Mathf.Max(maxRadar,u.Signature);
                 maxVisual=Mathf.Max(maxVisual,u.Optical);
+                if(!radarDue) continue;
+                maxRadar=Mathf.Max(maxRadar,u.Signature);
                 if(u.jammerRadius>0) jammers[jammerCount++]=i;
                 height[i]=map?Mathf.Max(0,map.Height(u.position)):0;
             }
-            for(int i=0;i<count;i++)
+            for(int i=0;radarDue && i<count;i++)
             {
                 ref var u=ref units[i];
                 interference[i]=Mathf.Clamp01(u.ecm);
@@ -112,12 +123,20 @@ namespace AzureFront.Sensors
             for(int i=0;i<observers;i++)
             {
                 bool scan=tick>=search[i], track=tick>=follow[i], visual=tick>=optical[i];
-                if(!scan && !track && !visual && units[i].alive) continue;
+                if(!units[i].alive || (!scan && !track && !visual)) continue;
                 ref var s=ref sensors[i];
                 if(scan) search[i]=tick+Math.Max(1,s.searchTicks);
-                if(track || scan) follow[i]=tick+Math.Max(1,s.trackTicks);
                 if(visual) optical[i]=tick+Math.Max(1,s.visualTicks);
                 Scan(i,tick,scan,track,visual,maxRadar,maxVisual);
+                if(!scan && !track) continue;
+                // Search can acquire new contacts between two visits to an existing track.
+                int earliest=int.MaxValue;
+                for(int k=0;k<activeCount[i];k++)
+                {
+                    int pair=i*count+active[i*count+k];
+                    if((votes[pair]&Radar)!=0) earliest=Math.Min(earliest,revisit[pair]);
+                }
+                follow[i]=earliest;
             }
         }
 
@@ -158,11 +177,10 @@ namespace AzureFront.Sensors
             {
                 int j=active[i*count+k];
                 byte old=votes[i*count+j];
-                if(!own.alive || !units[j].alive) Vote(i,j,0);
+                if(!units[j].alive) Vote(i,j,0);
                 else if((units[j].position-p).sqrMagnitude>radius*radius)
-                    Vote(i,j,(byte)(old & ~((track||scan?Radar:0)|(visual?Visual|Nearby:0))));
+                    Vote(i,j,(byte)(old & ~((tick>=revisit[i*count+j]?Radar:0)|(visual?Visual|Nearby:0))));
             }
-            if(!own.alive) return;
             float cone=Square(Mathf.Sin(s.maxElevation*Mathf.Deg2Rad));
             float arc=Mathf.Cos(s.halfArc*Mathf.Deg2Rad);
             for(int z=z0;z<=z1;z++)
@@ -175,14 +193,20 @@ namespace AzureFront.Sensors
                 float sq=d.sqrMagnitude;
                 if(sq>radius*radius) continue;
                 byte bits=votes[i*count+j];
-                bool radar=(bits&Radar)!=0 ? track||scan : scan;
+                bool radar=(bits&Radar)!=0 ? tick>=revisit[i*count+j] : scan;
+                if(!radar && !visual) continue;
                 if(visual) bits=(byte)((bits&~(Visual|Nearby))|(sq<=Square(CloseRange)?Nearby:0));
                 if(radar) bits=(byte)(bits&~Radar);
                 float dot=Vector3.Dot(own.forward,d);
                 bool sector=dot>=0 ? arc<=0 || dot*dot>=arc*arc*sq : arc<0 && dot*dot<=arc*arc*sq;
-                float env=interference[j]*(target.position.y-height[j]<s.clutterHeight?s.clutter:1);
-                float range=s.radar*target.Signature*env;
-                bool beam=radar && sector && s.radar>0 && d.y*d.y<=sq*cone && sq<=Square(Mathf.Max(range,s.radar));
+                float range=0;
+                bool beam=radar && sector && s.radar>0 && d.y*d.y<=sq*cone;
+                if(beam)
+                {
+                    float env=interference[j]*(target.position.y-height[j]<s.clutterHeight?s.clutter:1);
+                    range=s.radar*target.Signature*env;
+                    beam=sq<=Square(Mathf.Max(range,s.radar));
+                }
                 bool eye=visual && (bits&Nearby)==0 && sector && sq<=Square(s.optics*target.Optical*s.weather) &&
                     Horizon(p,target.position);
                 if((beam || eye) && Clear(p,d,sq,radius))
@@ -191,7 +215,11 @@ namespace AzureFront.Sensors
                     if(beam)
                     {
                         bool hit=sq<=range*range;
-                        if(hit) bits|=Radar;
+                        if(hit)
+                        {
+                            bits|=Radar;
+                            revisit[i*count+j]=tick+Math.Max(1,s.trackTicks);
+                        }
                         warnings[j]=new Warning { bearing=-d, tick=tick, painted=hit,
                             duration=hit?s.trackTicks:s.searchTicks };
                     }

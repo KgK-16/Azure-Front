@@ -86,13 +86,13 @@
   "03": {
     "Assets/AzureFront/Sensors/DetectableComponent.cs": "fad678d319dc3498088338df803924448d8ab50cc26cd8d5172006e3eb26ae44",
     "Assets/AzureFront/Sensors/DetectableComponent.cs.meta": "a00835a65285ec4c5f0cfad5914a7b5e2904d53c1af035f726faed763b5e02d8",
-    "Assets/AzureFront/Sensors/DetectionManager.cs": "c57b41f9c5d0d364c436fc4af1a4c824086422a132f85a4575f4f9995575bfaf",
+    "Assets/AzureFront/Sensors/DetectionManager.cs": "9a18d213c4785948d71227f3d489d15107c2b4d3b46991d3d7857b7a58db1a23",
     "Assets/AzureFront/Sensors/DetectionManager.cs.meta": "6b780112a6de6387c5cf97b9b58e657528ef37ab2f02645e3f17175ff05682ba",
     "Assets/AzureFront/Sensors/IDetectableTarget.cs": "742ff7315f4561cd45ec58f613ba7ca71b3bd55fcfe395ceea4bd154407914d4",
     "Assets/AzureFront/Sensors/IDetectableTarget.cs.meta": "d14c6b44dc1f6802a9c90ff39a2453b6c209862dbacb2b3307c19f4588d48b3a",
     "Assets/AzureFront/Sensors/SensorComponent.cs": "d1da45bc9a79bfffbdd0f6c4650d20c5700566504a5e628f3f9551e1cac7a602",
     "Assets/AzureFront/Sensors/SensorComponent.cs.meta": "b5c470e16b14c27f599e0567989b63471bd94ed10d816466d2e4bbe2c5220869",
-    "Docs/Areas/03.md": "16bb56ff35ae00a043f8e142985ed788ea2195e891fd5b31d67a46e29770f75d"
+    "Docs/Areas/03.md": "37b915b45219c3e203971cbcfd580ef6d4d7ad93a4dad5d03a47aec7d2379c75"
   },
   "04": {
     "Assets/AzureFront/AI/SpearPilot.cs": "61f01524bdcd667a32aead3b9a4c6b2c8a7ecb23dd8cd68a56c7a42157cc53a6",
@@ -294,7 +294,7 @@
     "Assets/AzureFront/Lab/GridBench.cs.meta": "de8a5fb37d2c05c08e89dcea39f5faeb8981a32ab41474c990ddd395eaa066bf",
     "Assets/AzureFront/Lab/LabProbe.cs": "c841134e6a75190aeefc66b69c6ffb27f025b58f7b5b04f887b0cab59f66e0f2",
     "Assets/AzureFront/Lab/LabProbe.cs.meta": "610b6ddfff4a0d732177a87e13a0287241911671a72c179a0b657ac57a546b9c",
-    "Assets/AzureFront/Lab/LobbyProbe.cs": "cd21874a28423dc47dac8355e04dce348a7a05251756d2613d6b730fa1236fbc",
+    "Assets/AzureFront/Lab/LobbyProbe.cs": "6b21a60628c5165f9d17f33355d7251a2c71127caeb1b15c1a66b6bf00b2636a",
     "Assets/AzureFront/Lab/LobbyProbe.cs.meta": "3c53e31d087c161b87646ca5a1a0b7d749d7695838d54ad790cbbab7b7443388",
     "Assets/AzureFront/Lab/OceanProbe.cs": "a9a8b421866bb5ce6874a0fc9c22354b450e9c0664e8f705762431f4cba7e917",
     "Assets/AzureFront/Lab/OceanProbe.cs.meta": "288c3b2351bf2229277188a5a9c6aac69a4862830c8ed3b4ba74c20b874e6374",
@@ -326,7 +326,7 @@
     "Assets/Settings/SampleSceneProfile.asset.meta": "2e23abc214069f0adbf2b2207f1db54be7876629ec2a3681d0f4aa5b61622ef0",
     "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset": "7b4caaa9cc4a17d6c2760e368a10e2c780723485bb007503286c88417496794c",
     "Assets/Settings/UniversalRenderPipelineGlobalSettings.asset.meta": "f61661d8bc8dbe531daf09f6211ef978c7ba145c9207c8e76524396ae0722d7c",
-    "Docs/Areas/10.md": "437f2dceb62a560a9e0f202c614171e83698679526e7ab9f6c2918a2f323c2ba",
+    "Docs/Areas/10.md": "50aa63a4eb20749411e86a6756c63742a1cda34849992060801954859a4201b8",
     "Docs/FighterChecks/Aft.png": "bceb7bcaaae587f90197b0ab8367ef62b03f49c83ec51bb203e2194333b45722",
     "Docs/FighterChecks/Editor.txt": "96108b02dd6d42ebce817d15e22ade4353eff11014eeb5cdfbc8391c9d3b2b86",
     "Docs/FighterChecks/Fjord.png": "58ff50362f4a8836b6c3ad5f1688f5a47a6b362761c20f74b890a6143718e8a7",
