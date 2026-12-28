@@ -1,6 +1,7 @@
 Shader "AzureFront/Alpine"
 {
     Properties {
+        [NoScaleOffset] _Drainage("Drainage",2D)="gray"{}
         [NoScaleOffset] _Meadow("Meadow",2D)="gray"{}
         [NoScaleOffset] _Catchments("Catchments",2D)="gray"{}
         [NoScaleOffset] _Canopy("Canopy",2D)="gray"{}
@@ -14,33 +15,25 @@ Shader "AzureFront/Alpine"
     }
     SubShader
     {
-        Tags { "Queue"="Geometry-100" "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "TerrainCompatible"="True" }
+        Tags { "Queue"="Geometry-100" "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "DisableBatching"="True" }
         HLSLINCLUDE
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/Terrain/TerrainLitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "FjordNoise.hlsl"
             #include "../Weather/Sky.hlsl"
-            struct In { float4 p:POSITION; float3 n:NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Out {float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 n:TEXCOORD1;};
-            #ifdef UNITY_INSTANCING_ENABLED
-            float elevationAt(int2 at) {
-                int2 last=int2(round(1.0/_TerrainHeightmapRecipSize.zw));
-                return UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(clamp(at,0,last),0)))*_TerrainHeightmapScale.y;
-            }
-            #endif
+            TEXTURE2D(_Massif);
+            SAMPLER(sampler_Massif);
+            struct In { float3 p:POSITION; float2 morph:TEXCOORD0; };
+            struct Out {float4 pos:SV_POSITION; float3 world:TEXCOORD0;};
             Out Vert(In i) {
-                UNITY_SETUP_INSTANCE_ID(i);
-                TerrainInstancing(i.p,i.n);
-                #ifdef UNITY_INSTANCING_ENABLED
-                // Use physical sample spacing, independent of the runtime normal texture.
-                int2 cell=int2(round(i.p.xz/_TerrainHeightmapScale.xz));
-                float dx=elevationAt(cell+int2(1,0))-elevationAt(cell-int2(1,0));
-                float dz=elevationAt(cell+int2(0,1))-elevationAt(cell-int2(0,1));
-                i.n=normalize(float3(-dx/(2*_TerrainHeightmapScale.x),1,-dz/(2*_TerrainHeightmapScale.z)));
-                #endif
+                // All passes move to the parent surface before its index buffer takes over.
+                float3 eye=GetCameraPositionWS()-TransformObjectToWorld(float3(0,0,0));
+                float3 delta=max(0,float3(abs(eye.x)-2560,eye.y-2400,abs(eye.z)-2560));
+                float zoom=clamp(abs(UNITY_MATRIX_P._m11)*.57735,.7,2);
+                float t=saturate((length(delta)/zoom/max(1,i.morph.y)-.74)/.26);
+                i.p.y=lerp(i.p.y,i.morph.x,i.morph.y>0 ? t*t*(3-2*t) : 0);
                 Out o;
-                o.world=TransformObjectToWorld(i.p.xyz);
+                o.world=TransformObjectToWorld(i.p);
                 o.pos=TransformWorldToHClip(o.world);
-                o.n=TransformObjectToWorldNormal(i.n);
                 return o;
             }
         ENDHLSL
@@ -50,8 +43,6 @@ Shader "AzureFront/Alpine"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Depth
-            #pragma multi_compile_instancing
-            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
             float Depth(Out i):SV_Target { return i.pos.z; }
             ENDHLSL
         }
@@ -61,9 +52,10 @@ Shader "AzureFront/Alpine"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Normals
-            #pragma multi_compile_instancing
-            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
-            half4 Normals(Out i):SV_Target { return half4(normalize(i.n),0); }
+            half4 Normals(Out i):SV_Target {
+                float2 s=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,i.world.xz/81920+.5).rg*2-1;
+                return half4(normalize(float3(s.x,sqrt(max(.01,1-dot(s,s))),s.y)),0);
+            }
             ENDHLSL
         }
         Pass {
@@ -72,14 +64,11 @@ Shader "AzureFront/Alpine"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile_instancing
-            #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
             TEXTURE2D(_Fracture);
             TEXTURE2D(_Canopy);
             TEXTURE2D(_Catchments);
             TEXTURE2D(_Meadow);
-            TEXTURE2D(_Massif);
-            SAMPLER(sampler_Massif);
+            TEXTURE2D(_Drainage);
             TEXTURE2D(_Bedrock);
             SAMPLER(sampler_Bedrock);
 
@@ -92,7 +81,7 @@ Shader "AzureFront/Alpine"
                     [branch] if(w.x>0) x=SAMPLE_TEXTURE2D_GRAD(rockMap,sampler_Bedrock,p.zy,dx.zy,dy.zy);
                     [branch] if(w.y>0) y=SAMPLE_TEXTURE2D_GRAD(rockMap,sampler_Bedrock,p.xz,dx.xz,dy.xz);
                     [branch] if(w.z>0) z=SAMPLE_TEXTURE2D_GRAD(rockMap,sampler_Bedrock,p.xy,dx.xy,dy.xy);
-                    float3 offset=float3(0,x.rg*2-1)*w.x + float3(y.r*2-1,0,y.g*2-1)*w.y
+                    float3 offset=float3(0,x.gr*2-1)*w.x + float3(y.r*2-1,0,y.g*2-1)*w.y
                                  + float3(z.rg*2-1,0)*w.z;
                     tilt+=offset*strength;
                     surface+=((x.ba*w.x+y.ba*w.y+z.ba*w.z)-meanBA)*strength;
@@ -104,6 +93,10 @@ Shader "AzureFront/Alpine"
                 float dist=distance(_WorldSpaceCameraPos,p);
                 float4 map=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,p.xz/81920+.5);
                 float4 land=SAMPLE_TEXTURE2D(_Catchments,sampler_Massif,p.xz/81920+.5);
+                float4 basin=SAMPLE_TEXTURE2D(_Drainage,sampler_Massif,p.xz/81920+.5);
+                float channel=basin.r*basin.a;
+                float debris=basin.g*basin.a;
+                float convex=(basin.b-.5)*basin.a;
                 float ribs=land.b-.5;
                 float2 slope=map.rg*2-1;
                 float3 n=normalize(float3(slope.x,sqrt(max(.01,1-dot(slope,slope))),slope.y));
@@ -131,7 +124,14 @@ Shader "AzureFront/Alpine"
                 float relief=surface.y-.5;
                 float hollow=1-map.b;
                 float rise=clamp(relief,-.56,.56)+.24*(bend-.5)+.31*(broad-.5)+.62*ribs;
-                float rock=smoothstep(.054,.164,steep+.13*rise);
+                rise+=.23*convex-.14*channel;
+                float rock=smoothstep(.054,.164,steep+.13*rise+.043*debris);
+                // Folded beds continue over cliffs. Drop the fine band before aliasing.
+                float bed=(p.y+.072*p.x-.046*p.z+113*broad+19*bend)/94;
+                float footprint=fwidth(bed);
+                float strataTone=.13*sin(6.283185*bed)*(1-smoothstep(.16,.53,footprint))
+                                +.07*sin(18.84956*bed+.73)*(1-smoothstep(.045,.17,footprint));
+                strataTone*=smoothstep(.06,.32,steep);
                 float alpine=smoothstep(745,1270,p.y+rise*270);
                 rock=max(rock,alpine);
                 float exposure=steep+max(0,relief)*.36;
@@ -152,6 +152,8 @@ Shader "AzureFront/Alpine"
                     crown=SAMPLE_TEXTURE2D_GRAD(_Canopy,sampler_Bedrock,crownUV,crownX,crownY);
                 float wet=saturate(.6*meadow.r+.32*tufts.r+.86*hollow-.45*ribs-.35*relief);
                 float dry=saturate(.49*meadow.g+.28*tufts.g+.36*broad+.25*rise-.39*wet);
+                wet=saturate(wet+.39*channel-.21*convex);
+                dry=saturate(dry+.26*debris-.24*channel);
                 float3 moss=lerp(float3(.072,.115,.049),float3(.263,.214,.105),smoothstep(.2,.8,dry));
                 moss=lerp(moss,float3(.033,.073,.043),smoothstep(.49,.95,wet));
                 moss*=.76+.34*tufts.b+.26*meadow.b-.24*meadow.a-.085*tufts.a;
@@ -163,6 +165,8 @@ Shader "AzureFront/Alpine"
                 float3 woodland=lerp(floorTint, crowns, distant*treeMix);
                 moss=lerp(moss,woodland,stand);
                 float3 stone=lerp(float3(.049,.054,.061),float3(.38,.321,.254),saturate(.49+.84*rise));
+                stone*=1+strataTone+.19*convex-.26*channel;
+                stone=lerp(stone,float3(.245,.211,.17)*(.8+.34*relief+.21*broad),.49*debris);
                 float3 col=lerp(moss,stone,rock);
                 float shore=lerp(smoothstep(2,11+6*rise+3*tufts.g,p.y),1,smoothstep(.02,.18,steep));
                 col=lerp(float3(.31,.237,.16)*(.72+.42*tufts.g+.29*rise),col,shore);
@@ -170,6 +174,7 @@ Shader "AzureFront/Alpine"
                 float rough=lerp(.49,1.14,rock)*(1-.66*snow);
                 float3 litNormal=normalize(n+(tilt-n*dot(n,tilt))*rough);
                 float sky=map.b*saturate(.96+(surface.x-1)*rough*2.2);
+                sky*=1-.14*channel;
                 float2 sunXZ=_AFSun.xz;
                 float alignment=dot(sunXZ,float2(.788011,-.615661))/max(.001,length(sunXZ));
                 float horizon=_AFSun.y-2*map.a*length(sunXZ);

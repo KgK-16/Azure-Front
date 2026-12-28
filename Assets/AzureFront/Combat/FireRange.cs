@@ -44,11 +44,20 @@ namespace AzureFront.Combat
         public static Vector3 Position(int id) => Rotation(id)*Vector3.forward*400+Vector3.up*65;
     }
 
+    public sealed class Vitality
+    {
+        public int owner=-1;
+        public int hp;
+        public Action<int,Vector3> damaged;
+    }
+
     public sealed partial class FireRange
     {
         struct Shell
         {
-            public Vector3 p,v;
+            public PhysicsPoint point;
+            public Vector3 p { get=>point.position; set=>point.position=value; }
+            public Vector3 v { get=>point.velocity; set=>point.velocity=value; }
             public ushort ticks;
             public byte owner;
             public Round type;
@@ -58,8 +67,9 @@ namespace AzureFront.Combat
         {
             public readonly int ship, engine, armour;
             public readonly OrdnanceTarget ordnance;
-            public Part(int ship,int engine,int armour,OrdnanceTarget ordnance=null)
-            { this.ship=ship; this.engine=engine; this.armour=armour; this.ordnance=ordnance; }
+            public readonly Vitality actor;
+            public Part(int ship,int engine,int armour,OrdnanceTarget ordnance=null,Vitality actor=null)
+            { this.ship=ship; this.engine=engine; this.armour=armour; this.ordnance=ordnance; this.actor=actor; }
         }
 
         public readonly CombatFrame frame = new();
@@ -69,6 +79,8 @@ namespace AzureFront.Combat
         readonly List<Trace> bursts = new(256);
         readonly Dictionary<Collider,Part> parts = new();
         readonly Battery[] weapons;
+        readonly float[] nearest;
+        readonly int[] shield;
         readonly int[] runs;
         readonly int[] repair = new int[6];
         RaycastHit[] hits = new RaycastHit[24];
@@ -87,6 +99,8 @@ namespace AzureFront.Combat
         readonly SpearFlight[] ships;
         readonly PhysicsScene scene;
         readonly Transform[,] engines;
+        readonly Vector2[,] engineAngles;
+        internal bool RecordTraces=true;
         readonly SpearSetup setup;
         public const float Dt=0.02f;
         public const int TracerTicks=80;
@@ -98,8 +112,10 @@ namespace AzureFront.Combat
         {
             int count=Math.Max(2,ships?.Length??0);
             weapons=new Battery[count];
+            nearest=new float[count]; shield=new int[count];
             runs=new int[count];
             engines=new Transform[count,4];
+            engineAngles=new Vector2[count,4];
             if(count!=frame.guns.Length) frame.guns=new GunStatus[count];
             for(int i=0;i<count;i++) weapons[i]=new Battery();
             this.cellSize=cellSize;
@@ -147,7 +163,15 @@ namespace AzureFront.Combat
             parts.Remove(shape);
         }
 
-        bool Inactive(Part p) => p.ordnance!=null ? p.ordnance.Hp<=0 : p.ship<0 && frame.hp[p.armour]==0;
+        internal void CellLoad(int owner,float change)=>ships?[owner]?.CellLoad(change);
+        internal Magazine Stock(int id)=>weapons[id].magazine;
+        internal void BindActor(Collider shape,Vitality actor,int armor=0)=>
+            Register(shape,new Part(-1,-1,armor,actor:actor));
+        internal void Cancel(OrdnanceFlight f)
+        {
+            if(f.Active) UnbindOrdnance(f.shape);
+        }
+        bool Inactive(Part p) => p.actor!=null ? p.actor.hp<=0 : p.ordnance!=null ? p.ordnance.Hp<=0 : p.ship<0 && frame.hp[p.armour]==0;
 
         internal Match.SkirmishRules Rules;
         public void BindShip(int id, Transform root)
@@ -161,6 +185,7 @@ namespace AzureFront.Combat
                 obj.transform.SetParent(root,false);
                 obj.transform.localPosition=setup.Mount(i);
                 engines[id,i]=obj.transform;
+                engineAngles[id,i]=Vector2.positiveInfinity;
                 var box=obj.AddComponent<BoxCollider>();
                 box.isTrigger=true;
                 box.size=Turbine.Size;
@@ -170,12 +195,18 @@ namespace AzureFront.Combat
         }
 
         static Vector3 LaunchVelocity(FlightState carrier,Vector3 arm,Vector3 forward,float speed) =>
-            carrier.velocity+Vector3.Cross(carrier.angularVelocity,arm)+forward*speed;
+            PhysicsPoint.Flow(carrier.velocity,carrier.angularVelocity,arm)+forward*speed;
 
         public void Fire(int id,PilotCommand command,FlightState ship)
         {
             for(int i=0;i<4;i++)
-                if(engines[id,i]) engines[id,i].localRotation=Turbine.Rotation(ship.tilt[i],ship.swivel[i]);
+            {
+                if(!engines[id,i]) continue;
+                var angles=new Vector2(ship.tilt[i],ship.swivel[i]);
+                if(engineAngles[id,i].Equals(angles)) continue;
+                engineAngles[id,i]=angles;
+                engines[id,i].localRotation=Turbine.Rotation(angles.x,angles.y);
+            }
             if(runs[id]!=ship.run)
             {
                 runs[id]=ship.run;
@@ -218,13 +249,17 @@ namespace AzureFront.Combat
             shells.RemoveAt(shells.Count-1);
         }
 
-        public void Step()
+        public void Step() => Step(false);
+
+        internal void Step(bool syncScene)
         {
             frame.traces.Clear();
             for(int i=0;i<repair.Length;i++)
                 if(repair[i]>0 && --repair[i]==0) frame.hp[i]=Plates.MaxHp;
             CastsThisStep=0;
             if(flights.Count>0) MoveOrdnance();
+            // Include external scene writes and independent ordnance before spatial queries.
+            if(syncScene || flights.Count>0) Physics.SyncTransforms();
             bool moving=shells.Count>0 || flights.Count>0;
             if(moving && Search==ContactSearch.Hybrid) contacts.Rebuild();
             if(moving && Search==ContactSearch.Grid)
@@ -240,7 +275,7 @@ namespace AzureFront.Combat
             for(int i=bursts.Count-1;i>=0;i--)
             {
                 var fx=bursts[i];
-                frame.traces.Add(fx);
+                if(RecordTraces) frame.traces.Add(fx);
                 if(fx.kind==Trace.Ricochet)
                 {
                     // Reflected traces live for 0.4 s without further collision tests.
@@ -284,7 +319,7 @@ namespace AzureFront.Combat
         bool Travel(ref Shell s,in Ammunition ammo)
         {
             Vector3 from=s.p;
-            Ballistics.Advance(ref s.p,ref s.v,in ammo);
+            Ballistics.Advance(ref s.point.position,ref s.point.velocity,in ammo);
             return Sweep(ref s,from,in ammo,null);
         }
 
@@ -311,14 +346,14 @@ namespace AzureFront.Combat
             for(int j=0;j<n;j++)
             {
                 if(hits[j].distance>best || hits[j].collider==self || !parts.TryGetValue(hits[j].collider,out var p) ||
-                   (p.ship==s.owner && s.ticks<4) || Inactive(p)) continue;
+                   ((p.ship==s.owner || p.actor?.owner==s.owner) && s.ticks<4) || Inactive(p)) continue;
                 index=j;
                 best=hits[j].distance;
             }
             if(index<0 && !water && !ground) return true;
 
             s.p=index<0?from+direction*best:hits[index].point;
-            if(index<0 && !ground) s.p.y=0;
+            if(index<0 && !ground) s.point.position.y=0;
             bool small=s.type==Round.APDS20;
             bursts.Add(new Trace {a=s.p,b=Vector3.up,kind=index<0 && !ground?5:4,size=small?0.48f:1});
             if(index<0)
@@ -335,7 +370,7 @@ namespace AzureFront.Combat
                 bursts.Add(new Trace {a=s.p,b=s.p+reflected,kind=Trace.Ricochet,size=1});
             }
             else Blast(s,ammo,hit.collider,self);
-            Apply(s.owner,target,ammo,outcome);
+            Apply(s.owner,target,ammo,outcome,s.p);
             return false;
         }
 
@@ -343,18 +378,30 @@ namespace AzureFront.Combat
         {
             if(ammo.blastRadius<=0) return;
             bursts.Add(new Trace {a=shell.p,b=Vector3.up*ammo.blastRadius,kind=6,size=1});
-            // Each collider has its own HP pool here. See Docs/Decisions/Projectiles.md.
+            // Resolve the nearest surface once per vehicle. Hull protection gates interior splash.
+            // See Docs/Decisions/Projectiles.md.
+            Array.Fill(nearest,float.PositiveInfinity);
+            foreach(var pair in parts)
+            {
+                var part=pair.Value;
+                if(part.ship<0 || !pair.Key.enabled || !pair.Key.gameObject.activeInHierarchy) continue;
+                float sq=(pair.Key.ClosestPoint(shell.p)-shell.p).sqrMagnitude;
+                if(sq>=nearest[part.ship]) continue;
+                nearest[part.ship]=sq;
+                shield[part.ship]=part.armour;
+            }
             foreach(var pair in parts)
             {
                 Part part=pair.Value;
                 if(pair.Key==direct || pair.Key==self || Inactive(part) || !pair.Key.enabled || !pair.Key.gameObject.activeInHierarchy) continue;
                 Vector3 delta=pair.Key.ClosestPoint(shell.p)-shell.p;
-                if(delta.sqrMagnitude<=ammo.blastRadius*ammo.blastRadius)
-                    Apply(shell.owner,part,ammo,ammo.penetration>=part.armour?Result.Penetrated:Result.Blocked);
+                if(delta.sqrMagnitude>ammo.blastRadius*ammo.blastRadius) continue;
+                int armor=part.ship<0?part.armour:Math.Max(part.armour,shield[part.ship]);
+                Apply(shell.owner,part,ammo,ammo.penetration>=armor?Result.Penetrated:Result.Blocked,shell.p+delta);
             }
         }
 
-        void Apply(int owner,Part target,Ammunition ammo,Result outcome)
+        void Apply(int owner,Part target,Ammunition ammo,Result outcome,Vector3 point)
         {
             int damage=outcome==Result.Penetrated?ammo.damage:0;
             if(Rules!=null && target.ship>=0)
@@ -363,19 +410,33 @@ namespace AzureFront.Combat
                 damage=Mathf.RoundToInt(damage*(Rules.Fleet(owner).damage*.01f));
             }
             int remaining;
-            if(target.ordnance!=null)
+            if(target.actor!=null)
             {
+                damage=Mathf.Min(damage,target.actor.hp);
+                remaining=target.actor.hp-=damage;
+                if(damage>0) target.actor.damaged?.Invoke(damage,point);
+            }
+            else if(target.ordnance!=null)
+            {
+                damage=Mathf.Min(damage,target.ordnance.Hp);
                 remaining=target.ordnance.Hp=Mathf.Max(0,target.ordnance.Hp-damage);
                 target.ordnance.signature.alive=remaining>0;
             }
             else if(target.ship<0)
             {
                 int plate=target.armour;
+                damage=Mathf.Min(damage,frame.hp[plate]);
                 remaining=frame.hp[plate]=Mathf.Max(0,frame.hp[plate]-damage);
                 if(remaining==0) repair[plate]=250;
             }
-            else remaining=ships[target.ship].Hit(damage,target.engine);
-            int targetId=target.ordnance!=null ? (target.ordnance.kind==OrdnanceKind.Missile?11:12)
+            else
+            {
+                var ship=ships[target.ship];
+                var state=ship.SampledState;
+                damage=Mathf.Min(damage,target.engine<0?state.hullHp:(int)state.engineHp[target.engine]);
+                remaining=ship.Hit(damage,target.engine);
+            }
+            int targetId=target.actor!=null?6:target.ordnance!=null ? (target.ordnance.kind==OrdnanceKind.Missile?11:12)
                 : target.ship<0?target.armour:target.engine<0?6:7+target.engine;
             weapons[owner].Report(outcome,targetId,target.armour,damage,remaining);
         }

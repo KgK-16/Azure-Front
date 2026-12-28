@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seablade 6.1 · Flight comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:3vw;background:#091621;color:#ecf4f8;font:15px/1.5 system-ui}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:8px 0}small,th{font:12px monospace;letter-spacing:.11em;color:#95b3c8;text-transform:uppercase}p{color:#aec6d6;max-width:850px}section{display:flex;flex-wrap:wrap;gap:14px;align-items:center}select{font:inherit;background:#152d40;color:inherit;padding:9px;border:1px solid #37546a;border-radius:6px}article{background:#102334;border:1px solid #20384a;padding:20px;margin:24px 0;border-radius:12px}canvas{width:100%;height:315px;display:block;margin:10px 0}b,td:nth-child(3){color:#5ce2ce}strong,td:nth-child(4){color:#ffb36b}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:9px;border-bottom:1px solid #233b4b}td:nth-child(5){color:#96b1c2;font-size:13px}tbody tr{cursor:pointer}tbody tr:hover,.active{background:#1b3448}output{font:14px monospace}a{color:#b4d7ed}
+</style>
+<small>Azure Front &nbsp; / &nbsp; Flight test 01 &nbsp; / &nbsp; 20 scenarios + 12 checks</small>
+<h1>XFA Seablade 6.1</h1>
+<p>Paired sandbox and isolated physics runs. Speed is the magnitude of world velocity. The SP2 aircraft receives control inputs directly. Azure Front uses keyboard guidance with angle protection. Compare full aircraft responses, including the controllers.</p>
+<article id="panel"><section><select id="card" aria-label="Flight"></select><select id="channel" aria-label="Measurement"></select><b>● SP2</b><strong>● Azure Front</strong></section>
+<canvas id="chart"></canvas><output id="readout"></output></article>
+<section><h2>Measurements</h2><a href="Results.csv">Full summary CSV</a></section>
+<p>Choose a row to inspect its trace. Flight 28 extends the speed test. Flights 25–27 isolate configuration commands at 101 m/s. Flight 19 includes a crash in SP2. Disregard subsequent motion for flight dynamics. The glide and slow flight runs establish neither engine shutdown nor an exact stall boundary.</p>
+<div style="overflow:auto"><table><thead><tr><th>Flight</th><th>Measure</th><th>SP2</th><th>AF</th><th>Interpretation</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const [labels,fields,traces,pairs]=/*DATA*/;
+const el=id=>document.getElementById(id), card=el('card'), ch=el('channel'), canvas=el('chart');
+const units=['Time (s)','Height (m)','Speed (m/s)','Vertical speed (m/s)','Nose (°)','Bank (°)','Heading (°)','Body incidence (°)','Slip (°)','Pitch rate (°/s)','Roll rate (°/s)','Yaw rate (°/s)','Normal acceleration (g)','Horizontal path (m)','Throttle','Pitch command','Roll command','Yaw command','Gear command','Flap command','Brake command','Fuel (L)'];
+labels.forEach((v,i)=>card.add(new Option((i+1)+' · '+v,i+1)));
+fields.forEach((v,i)=>{if(i)ch.add(new Option(units[i],v))});
+function draw(frac=.5){
+ const id=+card.value,j=fields.indexOf(ch.value), data=traces[id],d=devicePixelRatio||1;
+ const w=canvas.clientWidth,h=canvas.clientHeight,span=w-85,ctx=canvas.getContext('2d');
+ canvas.width=w*d; canvas.height=h*d;ctx.scale(d,d);
+ const values=data.flat().map(x=>x[j]),low=Math.min(...values),high=Math.max(...values),delta=high-low||1;
+ const last=Math.max(...data.map(x=>x[x.length-1][0])),X=t=>65+span*t/last,Y=v=>h-39-(h-62)*(v-low)/delta;
+ ctx.font='12px monospace';ctx.fillStyle='#a5becf';ctx.strokeStyle='#294255';
+ for(let i=0;i<6;i++){
+ const y=Y(low+i*delta/5);ctx.fillText((low+i*delta/5).toFixed(2),0,y+3);
+ ctx.beginPath();ctx.moveTo(65,y);ctx.lineTo(w-20,y);ctx.stroke();
+ ctx.fillText((i*last/5).toFixed(1)+'s',X(i*last/5)-18,h-10)}
+ const t=frac*last;ctx.strokeStyle='#7690a2';ctx.beginPath();ctx.moveTo(X(t),16);ctx.lineTo(X(t),h-35);ctx.stroke();
+ const pick=data.map((a,i)=>{ctx.lineWidth=2;ctx.strokeStyle=i?'#ffb36b':'#5ce2ce';ctx.beginPath();a.forEach(v=>ctx.lineTo(X(v[0]),Y(v[j])));ctx.stroke();return a.reduce((r,x)=>Math.abs(x[0]-t)<Math.abs(r[0]-t)?x:r)[j]});
+ el('readout').textContent='≈ '+t.toFixed(2)+' s   /   SP2 '+pick[0].toFixed(2)+'   /   AF '+pick[1].toFixed(2);
+}
+pairs.forEach(([id,name,m,a,b,u,key,note])=>{
+ const row=el('rows').insertRow();
+ for(let text of [id+' · '+name,m,a+' '+u,b+' '+u,note])row.insertCell().textContent=text;
+ row.onclick=()=>{card.value=id===17?27:id===18?26:id;ch.value=key;draw();el('panel').scrollIntoView();};
+});
+canvas.onpointermove=e=>draw(Math.max(0,Math.min(1,(e.offsetX-65)/(canvas.clientWidth-85))));
+card.onchange=ch.onchange=window.onresize=()=>draw();
+card.value=28;ch.value='speed';draw();
+</script></html>

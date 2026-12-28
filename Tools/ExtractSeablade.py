@@ -65,6 +65,16 @@ def paint(i, slot=0):
 
 
 batches = {}
+# Static members share a draw batch only inside the same detachable group.
+owners = {26:0,19:1,37:2,35:3,34:4,23:5} if recon else {
+    15:0,12:1,35:2,33:3,44:4,54:4,43:5,48:5,16:6,23:7}
+if not spear and not recon:
+    for n,key in enumerate((11,85,91,97,103,109)):
+        for member in [key]+[m for m in links[key] if parts[m].get("partType").startswith("Missile")]:
+            owners[member]=20+n
+    for side,wing in enumerate((15,12)):
+        for m in links[wing]:
+            if parts[m].get("partType").startswith("Pylon"): owners[m]=side
 roles = {}
 areas = {}
 hinges = {}
@@ -72,7 +82,7 @@ hinges = {}
 
 def shell(rings, color, joint=-1, reverse=False, caps=True):
     """Stitch consistently ordered rings, splitting cap normals from the skin."""
-    xyz, faces = batches.setdefault((color, joint), ([], []))
+    xyz, faces = batches.setdefault((color, joint, -1 if spear else owners.get(i,-1)), ([], []))
     n = len(rings[0])
     start = len(xyz)
     def tri(a, b, c):
@@ -171,10 +181,12 @@ def panel(i, state):
             joint = -1
         if recon:
             joint = {26:0,19:1,37:2,35:3,34:4}[i]
+        if channel=="Flaps" and not spear:
+            joint={65:7,66:8,67:9,68:10}[child]
         if joint >= 0:
             anchor = point(i,[lo,0,za])
             axis = point(i,[hi,0,zb])-anchor
-            if channel in ("Roll","Pitch") and axis[0]>0:
+            if channel in ("Roll","Pitch","Flaps") and axis[0]>0:
                 axis = -axis
             if recon and channel=="Yaw" and axis[1]<0:
                 axis = -axis
@@ -278,8 +290,9 @@ for i,p in parts.items():
         roles[i] = "store band"
         tube(i,[(-.021,.063),(.021,.063)],paint(i),16)
     elif kind.startswith("GearBay"):
-        roles[i] = "closed door"
-        shell([point(i,rectangle(.19,.62,z)) for z in (-.016,.016)],paint(i))
+        roles[i]="animated door"
+        continue
+
     elif kind.startswith("Countermeasure"):
         roles[i] = "blank cover"
         shell([point(i,rectangle(.11,.04,z)) for z in (-.17,.17)],paint(i,2))
@@ -292,13 +305,38 @@ for i,p in parts.items():
     elif kind.startswith(("Seat","FlightComputer")):
         roles[i] = "internal"
 
-if roles.keys()!=parts.keys() or set(hinges)!=set(range(0 if spear else 7 if recon else 6)):
+expected = set() if spear else set(range(7)) if recon else set(range(11))-{6}
+if roles.keys()!=parts.keys() or set(hinges)!=expected:
     raise ValueError(f"Unmapped parts {parts.keys()-roles.keys()} or incomplete hinges")
 if abs(sum(row[0] for row in areas.values())-float(spec["WingArea"]))>.01:
     raise ValueError("Area convention changed")
 
+# Fit source wheel keyframes to the authored deployed wheel centers.
+if not spear:
+    def xyz(v):
+        return dict(zip("xyz",np.asarray(v).round(6).tolist()))
+    path = ROOT/"Docs/Fighter"/("Recon" if recon else "")/"Systems.json"
+    systems = json.loads(path.read_text())
+    legs = []
+    for leg,wheel in ([(50,51),(52,53),(31,32)] if recon else [(37,38),(49,50),(40,51)]):
+        frames = [(float(f.get("percent")),vec(w.get("position"))) for f in
+                  parts[leg].find("Animator.State") for w in f if w.get("element")=="Wheel"]
+        pivot = point(leg)
+        length = np.linalg.norm(point(wheel)-pivot)/np.linalg.norm(frames[-1][1])
+        keys = [dict(t=t,p=xyz(pivot+poses[leg][1].apply(pos*length))) for t,pos in frames]
+        # Extend the Recon nose oleo to level the loaded stance on the AF ground plane.
+        extension = .335 if recon and leg==31 else 0
+        keys[-1]["p"] = xyz(point(wheel)-np.array([0,extension,0]))
+        settings = parts[wheel].find("JWheelAssembly.State")
+        legs.append(dict(pivot=xyz(pivot),keys=keys,steer=float(settings.get("turningAngle")),
+                         radius=.25*float(settings.get("size")),duration=float(parts[leg].find("Animator.State").get("animationDuration"))))
+    systems["legs"]=legs
+    systems["doors"]=[dict(pos=xyz(point(i)),duration=float(p.find("Animator.State").get("animationDuration")))
+                      for i,p in parts.items() if p.get("partType")=="GearBay-1"]
+    path.write_text(json.dumps(systems,indent=2)+"\n")
+
 out = []
-for (color, joint),(vertices,faces) in batches.items():
+for (color, joint, owner),(vertices,faces) in batches.items():
     pivot, axis = hinges.get(joint, (np.zeros(3), np.zeros(3)))
     xyz = (np.array(vertices)-pivot).round(5)
     if spear or recon:
@@ -307,7 +345,7 @@ for (color, joint),(vertices,faces) in batches.items():
         a,b,c = xyz[triangles].transpose(1,0,2)
         keep = np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-10
         faces = triangles[keep].flatten().tolist()
-    out.append(dict(color=color, joint=joint, xyz=xyz.flatten().tolist(),
+    out.append(dict(owner=owner,color=color, joint=joint, xyz=xyz.flatten().tolist(),
                     indices=faces, pivot=np.round(pivot,6).tolist(), axis=np.round(axis,6).tolist()))
 bounds = np.concatenate([np.array(b[0]) for b in batches.values()])
 print("Mesh XYZ extents",np.ptp(bounds,axis=0), "triangles",sum(len(b["indices"])//3 for b in out))

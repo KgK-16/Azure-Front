@@ -317,10 +317,10 @@ namespace AzureFront.Lab
                 Array.Sort(t.times);
                 Array.Sort(t.flight);
                 int n=t.times.Length;
-                output.WriteLine($"{width},{scenario},{seed},{t.mode},{t.times[n/2]:F3},{t.times[(int)Math.Ceiling(n*0.95)-1]:F3},{t.flight[n/2]:F3},{t.segments},{t.rays},{t.tests},{hits},{miss},{extra},{part},{time},{flips},{angle:F5},{point:F5}");
+                output.WriteLine($"{width},{scenario},{seed},{t.mode},{(t.times[(n-1)/2]+t.times[n/2])*.5:F3},{t.times[(int)Math.Ceiling(n*0.95)-1]:F3},{(t.flight[(n-1)/2]+t.flight[n/2])*.5:F3},{t.segments},{t.rays},{t.tests},{hits},{miss},{extra},{part},{time},{flips},{angle:F5},{point:F5}");
                 if(t.mode==Mode.Grid && miss+extra+part+time+flips!=0) throw new Exception("Grid reference mismatch");
             }
-            Debug.Log($"[AF SPHERE] {width} {scenario} seed {seed} shots {nextId}");
+            Debug.Log($"[AF SPHERE] {width} {scenario} seed {seed} correctness=all {nextId} shots including warmup, counters and timings exclude {warm} ticks, samples={trials[0].times.Length}");
         }
     }
 }

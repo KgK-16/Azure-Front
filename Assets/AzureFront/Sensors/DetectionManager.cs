@@ -4,22 +4,28 @@ using AzureFront.Combat;
 
 namespace AzureFront.Sensors
 {
-    // Stable slots for one encounter. Each observer contributes at most one team vote per target.
+    // Visibility is sampled per target. See Docs/Decisions/Duel.md.
     public sealed class DetectionManager
     {
+        public const int Period=200; // Four simulation seconds at 50 Hz.
         public float CloseRange=5000;
-        const int Side=16;
-        const float CellSize=5000;
         readonly FjordMap map;
         readonly TerrainCollider terrain;
-        readonly int[] head=new int[Side*Side], next;
         readonly Track[] tracks;
-        readonly int[] search, follow, optical, revisit;
-        readonly byte[] votes;
-        readonly int[] active, activeCount, slot;
-        readonly float[] height, interference;
+        readonly bool[] returns, online;
+
+        // A shared track may come from optics or another ship. SAR needs this exact pair.
+        internal bool Paints(int observer,int slot) =>
+            (uint)observer<(uint)observers && (uint)slot<(uint)count &&
+            units[observer].alive && units[observer].radiating && sensors[observer].radar>0 &&
+            units[slot].alive && returns[observer*count+slot];
+
+        void ClearPaint(int slot)
+        {
+            for(int i=0;i<observers;i++) returns[i*count+slot]=false;
+        }
+        readonly int[] phase;
         readonly int count, observers;
-        readonly int[] jammers;
         public readonly DetectableComponent[] units;
         public readonly SensorComponent[] sensors;
         public struct Warning
@@ -31,200 +37,121 @@ namespace AzureFront.Sensors
         public readonly Warning[] warnings;
         public Track Contact(int team,int target) => tracks[team*count+target];
 
-        public DetectionManager(FjordMap map,int count,int observers,int teams=2)
+        public DetectionManager(FjordMap map,int count,int observers,int teams=2,int split=0,int extra=0)
         {
             this.map=map;
             terrain=map?map.Ground:null;
+            int carriers=count;
+            count+=extra;
             this.count=count;
             this.observers=observers;
             units=new DetectableComponent[count];
             sensors=new SensorComponent[observers];
-            next=new int[count];
-            jammers=new int[count];
-            height=new float[count];
-            interference=new float[count];
+            returns=new bool[observers*count];
+            online=new bool[observers];
             tracks=new Track[count*teams];
-            for(int i=0;i<tracks.Length;i++) tracks[i]=new Track();
-            votes=new byte[observers*count];
-            revisit=new int[votes.Length];
-            active=new int[votes.Length];
-            slot=new int[votes.Length];
-            activeCount=new int[observers];
+            for(int i=0;i<tracks.Length;i++) tracks[i]=new Track {Slot=i%count};
             warnings=new Warning[count];
-            search=new int[observers];
-            follow=new int[observers];
-            optical=new int[observers];
-            for(int i=0;i<observers;i++)
+
+            // Interleave the two fleets so both get contacts early. Keep slots stable after losses.
+            phase=new int[count];
+            for(int j=carriers;j<count;j++) phase[j]=-1;
+            int slot=0;
+            for(int i=0;i<Math.Max(split,carriers-split);i++)
             {
-                search[i]=i%50;
-                follow[i]=int.MaxValue;
-                optical[i]=(i+5)%13;
+                if(i<split) phase[i]=slot++*Period/carriers;
+                if(split+i<carriers) phase[split+i]=slot++*Period/carriers;
             }
         }
 
-        static int Cell(float x) => Mathf.Clamp(Mathf.FloorToInt(x/CellSize)+Side/2,0,Side-1);
+        // A recycled slot must not retarget an existing designation.
+        internal void BeginFlight(int slot,int tick)
+        {
+            phase[slot]=tick%Period;
+            ClearPaint(slot);
+            for(int k=slot;k<tracks.Length;k+=count)
+            {
+                tracks[k].IsDetected=tracks[k].IsAlive=false;
+                tracks[k]=new Track {Slot=slot};
+            }
+        }
+
         static float Square(float x) => x*x;
 
         public void Step(int tick)
         {
-            bool due=false,radarDue=false;
+            int now=tick%Period;
             for(int i=0;i<observers;i++)
             {
-                if(!units[i].alive)
-                {
-                    while(activeCount[i]>0) Vote(i,active[i*count+activeCount[i]-1],0);
-                    follow[i]=int.MaxValue;
-                    continue;
-                }
-                due|=tick>=optical[i];
-                radarDue|=tick>=search[i] || tick>=follow[i];
+                bool active=units[i].alive && units[i].radiating && sensors[i].radar>0;
+                if(online[i] && !active) Array.Clear(returns,i*count,count);
+                online[i]=active;
             }
-            if(due || radarDue) UpdateScans(tick,radarDue);
-            for(int i=0;i<tracks.Length;i++)
-            {
-                ref var u=ref units[i%count];
-                var t=tracks[i];
-                t.IsAlive=u.alive;
-                t.IsDetected=u.alive && t.reports>0;
-                if(t.IsDetected) { t.Position=u.position; t.Velocity=u.velocity; }
-                else t.Position+=t.Velocity*FireRange.Dt;
-            }
-        }
-
-        void UpdateScans(int tick,bool radarDue)
-        {
-            Array.Fill(head,-1);
-            float maxRadar=0,maxVisual=0;
-            int jammerCount=0;
-            for(int i=0;i<count;i++)
-            {
-                ref var u=ref units[i];
-                if(!u.alive) continue;
-                int cell=Cell(u.position.z)*Side+Cell(u.position.x);
-                next[i]=head[cell];
-                head[cell]=i;
-                maxVisual=Mathf.Max(maxVisual,u.Optical);
-                if(!radarDue) continue;
-                maxRadar=Mathf.Max(maxRadar,u.Signature);
-                if(u.jammerRadius>0) jammers[jammerCount++]=i;
-                height[i]=map?Mathf.Max(0,map.Height(u.position)):0;
-            }
-            for(int i=0;radarDue && i<count;i++)
-            {
-                ref var u=ref units[i];
-                interference[i]=Mathf.Clamp01(u.ecm);
-                for(int j=0;j<jammerCount;j++)
-                {
-                    ref var source=ref units[jammers[j]];
-                    if(source.team==u.team && (source.position-u.position).sqrMagnitude<=Square(source.jammerRadius))
-                        interference[i]=Mathf.Min(interference[i],Mathf.Clamp01(source.jammerFactor));
-                }
-            }
-            for(int i=0;i<observers;i++)
-            {
-                bool scan=tick>=search[i], track=tick>=follow[i], visual=tick>=optical[i];
-                if(!units[i].alive || (!scan && !track && !visual)) continue;
-                ref var s=ref sensors[i];
-                if(scan) search[i]=tick+Math.Max(1,s.searchTicks);
-                if(visual) optical[i]=tick+Math.Max(1,s.visualTicks);
-                Scan(i,tick,scan,track,visual,maxRadar,maxVisual);
-                if(!scan && !track) continue;
-                // Search can acquire new contacts between two visits to an existing track.
-                int earliest=int.MaxValue;
-                for(int k=0;k<activeCount[i];k++)
-                {
-                    int pair=i*count+active[i*count+k];
-                    if((votes[pair]&Radar)!=0) earliest=Math.Min(earliest,revisit[pair]);
-                }
-                follow[i]=earliest;
-            }
-        }
-
-        const byte Radar=1, Visual=2, Nearby=4;
-        void Vote(int i,int j,byte value)
-        {
-            ref byte old=ref votes[i*count+j];
-            int offset=i*count;
-            if(old==0 && value!=0)
-            {
-                Contact(units[i].team,j).reports++;
-                int index=offset+activeCount[i]++;
-                active[index]=j;
-                slot[offset+j]=index;
-            }
-            else if(old!=0 && value==0)
-            {
-                Contact(units[i].team,j).reports--;
-                activeCount[i]--;
-                int index=slot[offset+j], last=active[offset+activeCount[i]];
-                active[index]=last;
-                slot[offset+last]=index;
-            }
-            old=value;
-        }
-
-        void Scan(int i,int tick,bool scan,bool track,bool visual,float maxRadar,float maxVisual)
-        {
-            ref var own=ref units[i];
-            ref var s=ref sensors[i];
-            Vector3 p=own.position;
-            float radius=CloseRange;
-            if(scan || track) radius=Mathf.Max(radius,s.radar*Mathf.Max(1,maxRadar));
-            if(visual) radius=Mathf.Max(radius,s.optics*maxVisual*s.weather);
-            int x0=Cell(p.x-radius),x1=Cell(p.x+radius),z0=Cell(p.z-radius),z1=Cell(p.z+radius);
-            // Expire old reports even when their target has left the queried cells.
-            for(int k=activeCount[i]-1;k>=0;k--)
-            {
-                int j=active[i*count+k];
-                byte old=votes[i*count+j];
-                if(!units[j].alive) Vote(i,j,0);
-                else if((units[j].position-p).sqrMagnitude>radius*radius)
-                    Vote(i,j,(byte)(old & ~((tick>=revisit[i*count+j]?Radar:0)|(visual?Visual|Nearby:0))));
-            }
-            float cone=Square(Mathf.Sin(s.maxElevation*Mathf.Deg2Rad));
-            float arc=Mathf.Cos(s.halfArc*Mathf.Deg2Rad);
-            for(int z=z0;z<=z1;z++)
-            for(int x=x0;x<=x1;x++)
-            for(int j=head[z*Side+x];j>=0;j=next[j])
+            for(int j=0;j<count;j++)
             {
                 ref var target=ref units[j];
-                if(target.team==own.team) continue;
+                if(target.alive && phase[j]==now) ScanTarget(j,tick);
+                for(int k=j;k<tracks.Length;k+=count)
+                {
+                    var track=tracks[k];
+                    track.IsAlive=target.alive;
+                    if(!target.alive) track.IsDetected=false;
+                    if(track.IsDetected)
+                    {
+                        track.Position=target.position;
+                        track.Velocity=target.velocity;
+                    }
+                    else track.Position+=track.Velocity*FireRange.Dt;
+                }
+            }
+        }
+
+        void ScanTarget(int j,int tick)
+        {
+            ref var target=ref units[j];
+            ClearPaint(j);
+            for(int k=j;k<tracks.Length;k+=count) tracks[k].IsDetected=false;
+            float interference=Mathf.Clamp01(target.ecm);
+            for(int k=0;k<count;k++)
+            {
+                ref var source=ref units[k];
+                if(source.alive && source.team==target.team && source.jammerRadius>0 &&
+                   (source.position-target.position).sqrMagnitude<=Square(source.jammerRadius))
+                    interference=Mathf.Min(interference,Mathf.Clamp01(source.jammerFactor));
+            }
+            float height=map?Mathf.Max(0,map.Height(target.position)):0;
+            for(int i=0;i<observers;i++)
+            {
+                ref var own=ref units[i];
+                if(!own.alive || target.team==own.team) continue;
+                ref var s=ref sensors[i];
+                Vector3 p=own.position;
                 Vector3 d=target.position-p;
                 float sq=d.sqrMagnitude;
-                if(sq>radius*radius) continue;
-                byte bits=votes[i*count+j];
-                bool radar=(bits&Radar)!=0 ? tick>=revisit[i*count+j] : scan;
-                if(!radar && !visual) continue;
-                if(visual) bits=(byte)((bits&~(Visual|Nearby))|(sq<=Square(CloseRange)?Nearby:0));
-                if(radar) bits=(byte)(bits&~Radar);
+                bool nearby=sq<=Square(CloseRange);
+                var contact=Contact(own.team,j);
+                if(nearby) contact.IsDetected=true;
+
                 float dot=Vector3.Dot(own.forward,d);
+                float arc=Mathf.Cos(s.halfArc*Mathf.Deg2Rad);
                 bool sector=dot>=0 ? arc<=0 || dot*dot>=arc*arc*sq : arc<0 && dot*dot<=arc*arc*sq;
-                float range=0;
-                bool beam=radar && sector && s.radar>0 && d.y*d.y<=sq*cone;
-                if(beam)
+                if(!sector) continue;
+                float env=interference*(target.position.y-height<s.clutterHeight?s.clutter:1);
+                float range=s.radar*target.Signature*env;
+                bool beam=s.radar>0 && d.y*d.y<=sq*Square(Mathf.Sin(s.maxElevation*Mathf.Deg2Rad))
+                    && sq<=Square(Mathf.Max(range,s.radar));
+                bool eye=!nearby && s.optics>0 && sq<=Square(s.optics*target.Optical*s.weather)
+                    && Horizon(p,target.position);
+                if(!(beam || eye) || !Clear(p,d,sq)) continue;
+                if(eye) contact.IsDetected=true;
+                if(!beam) continue;
+                bool hit=sq<=range*range;
+                if(hit)
                 {
-                    float env=interference[j]*(target.position.y-height[j]<s.clutterHeight?s.clutter:1);
-                    range=s.radar*target.Signature*env;
-                    beam=sq<=Square(Mathf.Max(range,s.radar));
+                    contact.IsDetected=true;
+                    returns[i*count+j]=online[i];
                 }
-                bool eye=visual && (bits&Nearby)==0 && sector && sq<=Square(s.optics*target.Optical*s.weather) &&
-                    Horizon(p,target.position);
-                if((beam || eye) && Clear(p,d,sq,radius))
-                {
-                    if(eye) bits|=Visual;
-                    if(beam)
-                    {
-                        bool hit=sq<=range*range;
-                        if(hit)
-                        {
-                            bits|=Radar;
-                            revisit[i*count+j]=tick+Math.Max(1,s.trackTicks);
-                        }
-                        warnings[j]=new Warning { bearing=-d, tick=tick, painted=hit,
-                            duration=hit?s.trackTicks:s.searchTicks };
-                    }
-                }
-                Vote(i,j,bits);
+                warnings[j]=new Warning { bearing=-d, tick=tick, painted=hit, duration=Period };
             }
         }
 
@@ -236,10 +163,10 @@ namespace AzureFront.Sensors
             return gap<=0 || gap*gap<=4*x*y;
         }
 
-        bool Clear(Vector3 origin,Vector3 delta,float sq,float limit)
+        bool Clear(Vector3 origin,Vector3 delta,float sq)
         {
             if(!terrain || sq<.01f) return true;
-            limit=Mathf.Min(limit,Mathf.Abs(delta.x)+Mathf.Abs(delta.y)+Mathf.Abs(delta.z));
+            float limit=Mathf.Sqrt(sq);
             return !terrain.Raycast(new Ray(origin,delta),out var hit,limit) || hit.distance*hit.distance>=sq;
         }
     }

@@ -48,14 +48,12 @@ namespace AzureFront.Lab
             DefenceBarrel = Pivot(defenceJoint,"20 mm Gatling",Vector3.zero);
             DefenceBarrel.localRotation=Quaternion.Euler(90,0,0);
             float length=GunMount.Defence.Length;
-            for(int i=0;i<6;i++)
-            {
-                var radial=Quaternion.Euler(0,60*i,0)*Vector3.right*0.215f;
-                art.Part(DefenceBarrel,"Tube",radial+Vector3.up*(length/2),
-                    new Vector3(0.165f,length/2,0.165f),Dark,PrimitiveType.Cylinder);
-            }
-            foreach(float y in new[]{0.9f,length*0.6f,length-0.44f})
-                art.Part(DefenceBarrel,"Band",Vector3.up*y,new Vector3(0.69f,0.16f,0.69f),Steel,PrimitiveType.Cylinder);
+            art.Cylinders(DefenceBarrel,"Tubes",Dark,6,i=>
+                Matrix4x4.TRS(Quaternion.Euler(0,60*i,0)*Vector3.right*.215f+Vector3.up*(length/2),
+                    Quaternion.identity,new Vector3(.165f,length/2,.165f)));
+            art.Cylinders(DefenceBarrel,"Bands",Steel,3,i=>
+                Matrix4x4.TRS(Vector3.up*(i==0?.9f:i==1?length*.6f:length-.44f),
+                    Quaternion.identity,new Vector3(.69f,.16f,.69f)));
         }
 
         static Transform Pivot(Transform parent,string name,Vector3 position)
@@ -89,21 +87,30 @@ namespace AzureFront.Lab
                 piece.localEulerAngles = new Vector3(90, 0, 0);
             }
             Ring("Nacelle", -2.95f, 3.4f, 11.9f, Hull);
-            Ring("Collar", -7.7f, 3.5f, .6f, Steel);
-            Ring("Outlet", -8.65f, 3.25f, 1.1f, Dark);
-            Ring("Lip", 2.85f, 3.42f, .65f, Steel);
-            Ring("Intake", 3.18f, 2.89f, .12f, Dark);
+            static Matrix4x4 Pose(float z,float diameter,float depth) =>
+                Matrix4x4.TRS(Vector3.forward*z,Quaternion.Euler(90,0,0),new Vector3(diameter,depth*.5f,diameter));
+            art.Cylinders(frame,"Collar and lip",Steel,2,i=>i==0?Pose(-7.7f,3.5f,.6f):Pose(2.85f,3.42f,.65f));
+            art.Cylinders(frame,"Outlet and intake",Dark,2,i=>i==0?Pose(-8.65f,3.25f,1.1f):Pose(3.18f,2.89f,.12f));
             Ring("Hub", 3.2f, 1, .42f, "465B6A");
             Ring("Exhaust", -9.2f, 2.65f, .1f, Red);
             exhausts[index] = frame.GetChild(frame.childCount - 1).GetComponent<Renderer>();
             plumes[index] = art.Part(frame, "Thrust", Vector3.back * 9, Vector3.one, "FF846A", PrimitiveType.Sphere);
         }
 
-        float rotor, lastShots;
+        readonly string[] exhaustPaint=new string[4];
+        float rotor;
+        int lastShots;
+
+        public void Hide(int shots)
+        {
+            rotor=0;
+            lastShots=shots;
+        }
 
         public void Show(FlightState state,int shots)
         {
-            if(shots!=lastShots) rotor=Time.time+0.04f;
+            if(shots<lastShots) rotor=0;
+            if(shots>lastShots) rotor=Time.time+0.04f;
             if(Time.time<rotor) DefenceBarrel.Rotate(0,3000*Time.deltaTime,0);
             lastShots=shots;
             mainBase.localRotation = Quaternion.Euler(0,state.mainGun.x,0);
@@ -114,7 +121,8 @@ namespace AzureFront.Lab
             {
                 float p = state.enginePower[i];
                 pivots[i].localRotation = Turbine.Rotation(state.tilt[i], state.swivel[i]);
-                exhausts[i].sharedMaterial = art.Paint(state.engineHp[i] == 0 ? "110F14" : p > 0 ? "FF624A" : Red);
+                string paint=state.engineHp[i]==0?"110F14":p>0?"FF624A":Red;
+                if(exhaustPaint[i]!=paint) exhausts[i].sharedMaterial=art.Paint(exhaustPaint[i]=paint);
                 plumes[i].localScale = new Vector3(2.4f, 2.4f, 12) * p;
             }
         }

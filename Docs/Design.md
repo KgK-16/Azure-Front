@@ -34,21 +34,25 @@ Each service requires a specific building. Losing it disables that service. Cons
 
 ## Local command
 
-S-70 hulls default to 9,000 HP. The PvE lobby controls both fleet profiles, deployment, AI and sensor rules independently of Sandbox. Tab toggles targeting and command. Select a friendly AI ship on the chart and click a point for movement at current altitude. Hold the right button over a destination and scroll to change the requested altitude. Release to issue. Selecting an enemy instead assigns only the attack. Both AI teams favor detected attackers or the nearest contact and weave under fire. Team elimination decides the result. An optional time limit compares surviving ship counts, with ties drawn.
+S-70 hulls default to 9,000 HP. The PvE lobby controls both fleet profiles, deployment, AI and sensor rules independently of Sandbox. Tab toggles targeting and command. Select a friendly AI ship on the chart and click a point for movement at current altitude, subject to 100 m clearance over sea or destination terrain and the ship ceiling. Hold the right button over a destination and scroll to change the requested altitude. Release to issue. Selecting an enemy instead assigns only the attack. Both AI teams favor detected attackers or the nearest contact and weave under fire. Team elimination decides the result. An optional time limit compares surviving ship counts, with ties drawn.
 
 ## Detection and fire control
 
-Use mass centers for both ends of a detection line. Guarantee detection within 5 km through obstacles. Spear and Seablade search at 100 and 60 km times radar signature and environmental modifiers. Spear, Seablade and Recon signatures are 1, 0.8 and 0.4. Search every two seconds and recheck radar detections every second. Independent visual detection accounts for size, emissions, horizon, weather and terrain. Share live tracks across the team until the final report fails. Rendering and detection are separate.
+Use mass centers for both ends of a detection line. Guarantee detection within 5 km through obstacles. Spear and Seablade search at 100 and 60 km times radar signature and environmental modifiers. Spear, Seablade and Recon signatures are 1, 0.8 and 0.4. Check radar, optics and proximity together once per target every four simulation seconds. Stagger targets across the cycle. Optical detection accounts for size, emissions, horizon, weather and terrain. Share live tracks across the team until the next check fails or the target is destroyed. Rendering and detection are separate.
 
 A carrier has a shared most-recent-first target stack. Designation assigns the current group. Each group retains its target and automatic fire permission across switches. Guns lead the target mass center. Loss suspends fire and extrapolates from the last observation. Recovery restores authorized fire. Destruction removes the target. See [PvE Skirmish](Decisions/Duel.md) for controls and tuning.
 
-A missile salvo launches one missile per selected target. The allocation rule for insufficient stock remains open. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. A missile may lose guidance to decoys and never switches targets.
+A missile salvo launches one missile per selected target. Local salvo allocation uses most recent designations first and skips incompatible or empty cells. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. IR distraction can interrupt tracking. Only the original designation can be reacquired.
+
+## Ammunition and power
+
+Gun ammunition is counted per carrier and round without modifying mass. Aircraft stations are single-use until service. Only external stores contribute exposed drag and radar signature. A loaded silo contributes mass and has one weightless reserve round. Power is capped at 100 percent. Independent generation exceeds normal radar draw. Additional equipment can request sustained or discrete power. IR flares can break a lock. Fleet radar detection retains the existing four-second ping policy. An AR round uses its own radar after launch. SAR requires the actual launching unit’s radar return. All guided stores have a forward viewing cone. Missiles steer exclusively toward a predicted point for the observed contact. Glide bombs retain their descent profile. See [weapon decisions](Decisions/Projectiles.md).
 
 ## Motion and damage
 
 [XFA Recon](Fighter/Transfers.md) shares the solo fighter controls. Its five surfaces, one contra-rotating propeller assembly and body apply seven loads about the marked mass center.
 
-XFA Seablade 6.1 offers mouse-directed flight and direct keyboard control with two half-wings, two horizontal tails, two canted fins, two engines and one fuselage station on a single rigidbody. The [prototype](Fighter/Guide.md) has fixed loaded mass and independent station availability for engineering tests. The instructor commands the same physical actuators as direct input. Keyboard overrides apply per axis. Mouse assist and Keyboard share pitch-rate damping and a soft incidence limiter after input mixing. Full manual bypasses both. Both keyboard modes have continuous mouse orbit and no aiming cues. Combat damage remains future work for this vehicle.
+Seablade and Recon share [keyboard-first FBW](Fighter/Foundation.md) and mouse guidance at 50 Hz. L toggles incidence protection only. Physical actuators determine travel time. One rigidbody carries the loads. Wing subdivisions are capped at three per side. Fuel changes mass in quarter steps without shifting trim mass location. Stores and structural removal change balance. Detached groups disappear without independent debris bodies. Local training routes proxy hits to the nearest surviving station.
 
 Use shared physical units and motion rules. When a module fails, remove its contribution and allow remaining forces and moments to determine the outcome. Ships have a single hull and individually vulnerable external modules such as turrets and engines. Aircraft may lose a wing and its lift. Flight assist stabilizes attitude and angle of attack. Disabling it gives direct surface control. War Thunder arcade flight is a handling reference.
 
@@ -65,7 +69,7 @@ Gun rounds are non-interceptable points with position, velocity, age, type and o
 
 A strike at 70° or more from the normal removes the projectile and leaves a harmless reflected tracer. Otherwise penetration at least equal to armor deals full damage. Lower penetration deals zero. Reference 120 mm tank AP has damage 80 and penetration 3.
 
-For splash damage the intended rule is one armor check at the nearest surface of each vehicle, without ricochet. Intact armor shields its modules. On penetration apply damage once to the vehicle and each affected module. [Current independent part checks](Areas/02.md) differ from this rule.
+For splash damage the intended rule is one armor check at the nearest surface of each vehicle, without ricochet. Intact armor shields its modules. On penetration apply damage once to the vehicle and each affected module. The [implementation](Areas/02.md) retains a local armor floor for exposed modules.
 
 ## S-70 Spear
 

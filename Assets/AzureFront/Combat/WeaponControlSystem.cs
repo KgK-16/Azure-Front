@@ -8,6 +8,7 @@ namespace AzureFront.Combat
         public readonly WeaponGroup[] Groups={new(false),new(true)};
         public int Selected { get; private set; }
         public WeaponGroup Active => Groups[Selected];
+        internal IDetectableTarget Recent(int i)=>stack[Count-1-i];
         public int Count { get; private set; }
         public IDetectableTarget Top => Count==0?null:stack[Count-1];
 

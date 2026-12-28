@@ -30,9 +30,9 @@ At the midpoint speed select one interval for drag and external impulse response
 
 [OrdnanceFlight.cs](../../Assets/AzureFront/Combat/OrdnanceFlight.cs) uses the same lookup and integration as gun rounds. The launcher supplies owner, carrier state, an active independent collider, profile, warhead, HP, optional destination and armor. Its transform establishes the release position and axis. Use a stationary parent and no Rigidbody. Keep the collider alive until the range disables it on completion, or unbind it before pooling. External movement remains available through BindOrdnance.
 
-The prototype profiles use acceleration in m/s². Glide applies up to 8 of transverse lift. FreeFall has no lift. Cruise starts with 40 m/s of ejection, adds 25 of thrust for 2,000 ticks, and allows up to 32 of transverse guidance toward the supplied destination. The lift and steering terms fade below 60 m/s. These are provisional game values. LoseGuidance permanently removes steering. Other forces continue. There is no autonomous acquisition.
+The low-level compatibility profiles use acceleration in m/s². Glide applies up to 8 of transverse lift. FreeFall has no lift. Cruise starts with 40 m/s of ejection, adds 25 of thrust for 2,000 ticks, and allows up to 32 of transverse guidance toward the supplied destination. The lift and steering terms fade below 60 m/s. These are provisional game values. LoseGuidance permanently removes steering. Other forces continue. Direct Transform guidance remains a compatibility path for simulation callers.
 
-Update volumes and sync transforms before building the grid. Resolve gun fire first so an intercepted round cannot deliver its warhead later in the tick. Surviving ordnance sweeps its center segment, ignoring its own volume. Its collider supplies the target volume for other shots. Sweeps use the current target pose. There is no continuous relative-motion solver. Pilot launch input, silo inventory and network replication of these volumes are outside this prototype.
+Update volumes and sync transforms before building the grid. Resolve gun fire first so an intercepted round cannot deliver its warhead later in the tick. Surviving ordnance sweeps its center segment, ignoring its own volume. Its collider supplies the target volume for other shots. Sweeps use the current target pose. There is no continuous relative-motion solver. CombatOperations connects the local launcher and pool. The legacy gun link does not replicate these volumes.
 
 ## Why sweep a segment?
 
@@ -58,6 +58,55 @@ SegmentChecks accumulates distance once per calibration trajectory, fired horizo
 
 ## Damage boundary
 
-At 70 degrees from the normal or more, remove the shell and emit a harmless reflected trace for 0.4 s. No second hit or explosion. Expiry is also silent. For HE impacts keep the direct collider out of the radius pass to avoid a double hit. The prototype assumes one collider per HP pool. Hull shielding of nearby modules remains a [design requirement](../Design.md).
+At 70 degrees from the normal or more, remove the shell and emit a harmless reflected trace for 0.4 s. No second hit or explosion. Expiry is also silent. For HE impacts keep the direct collider out of the radius pass to avoid a double hit. The prototype assumes one collider per HP pool. ClosestPoint chooses a vehicle armor gate before the radius pass. Each affected collider also keeps its own armor floor. This is a conservative approximation of shielding without per-fragment raycasts.
 
 Run Editor/SegmentChecks.cs and CombatChecks.cs through FlightChecks.Run. Cover all four search modes, moving launch platforms, blast radius equality, ricochet and harmless expiry.
+
+## Local armament foundation
+
+[Armament](../../Assets/AzureFront/Combat/Armament.cs) is an indexed immutable catalog. Keep the existing numeric shell IDs stable for the tracer protocol. The 120 mm row is a non-firing calibration entry. Ammunition.For returns the same payload by reference. Hardpoints accept only allowed ordnance IDs. Weapons do not instantiate script components for individual Shell rounds. Shell is never offered to sensors.
+
+PhysicsPoint stores center and velocity and evaluates local flow at an offset. StationFlight and SpearFlight use that same rigid motion law, as can future ground carriers. A free bomb integrates one point. Guided or lifting stores sample one more point a meter aft. Exponential relative density scales drag and authority. The controller slews a bounded angular velocity, then applies transverse acceleration. Both angular rate and combined turn acceleration are limited. Thrust is an acceleration budget for a fixed number of ticks. No fin mesh solver, variable motor mass or independent attitude rigidbody is required. Paths and signatures are provisional gameplay parameters. Existing range tables for guns are unchanged.
+
+| Sensor | Local tracking contract |
+|---|---|
+| IR | Heat, view and terrain. A competing flare must overcome accumulated focus. When diversion ends, only the original designation can be observed again. |
+| AR | The designated target must pass the missile’s own cone, signature, ECM, range and terrain checks. No post-launch team updates or launcher dependency. |
+| SAR | Launch and continued observation require an actual return from the launching unit’s radar. Optical, proximity and allied radar contacts cannot substitute. The missile also checks its own field of view and visibility. |
+| AAR | Requires an emitting target. Radar silence matters even when proximity detection still works. |
+| Optical | Visibility, view and terrain. The same sensor supplies the cruise and glide controllers. |
+| None | Ballistic release without a target. |
+
+Targets are fixed at release. The common seeker test uses a cached cosine for the configured half-angle (60 degrees by default). Range and cone reject candidates before the terrain query. A vertical cell can use the frozen launch cue to turn, with no blind lock or launch-time cone exemption. AR uses its catalog range scaled by the target signature and passive ECM instead of the former 6 km terminal check and team fallback. Its private observation runs on the flight step. Fleet pings retain their existing four-second schedule.
+
+Missiles have one steering destination. The launch snapshot provides an initial prediction using detected track motion. Subsequent estimates use successive observed world positions. The game forecasts a waypoint each step with an approximate travel time. It does not simulate the future turns of either actor. The cone only gates visibility. Cruise missiles no longer use a separate height offset. Glide bombs retain their own descent profile. A stationary contact has zero predicted displacement.
+
+Temporary loss freezes the last predicted point for at most 60 ticks. Reacquisition needs two uninterrupted observations before steering resumes. A second gap during recovery cannot reuse the previous prediction. Diversion uses the active flare's predicted point. Only the original designation is eligible for recovery. Proximity checks use the measured contact and the swept segment, never the predicted point. Successful interception and expiry suppress warhead damage. The training drone is a stationary proxy. Press U only after its next radar update. The 16 flares have eight visual slots per carrier. Reuse invalidates old seeker references. Each IR flight maintains separate competition scores per flare. Brightness and overlap sustain competition while established contact adds resistance. Decoy expiry or loss of visibility triggers a fresh observation. Failure ends guidance immediately because the old position predates diversion.
+
+The detection manager keeps the original four-second carrier schedule. New ordnance gets an initial check on the next step. A reused slot invalidates old Track objects so designation cannot transfer. Local Skirmish reserves 32 ordnance slots per ship, shared across both teams. Sandbox has 48. A full pool refuses launch before consuming stock.
+
+The aircraft solver starts with the baked loaded reference. Seablade has six source positions. Recon has two empty provisional external positions. Removed reference mass changes first moment and inertia. Changed drag area changes local load. Internal racks suppress signature and drag. S-70 uses 16 provisional aft positions and its fully loaded scalar mass as reference. Only a loaded cell contributes physical store mass. One reserve becomes available after 600 ticks. Reserve stock has no mass or location. Service replaces the selected kit if requested and refills the current configuration. No in-flight rebuilding of a detached wing.
+
+A carrier bus regenerates one percentage point per second and an operating radar consumes 0.6. Radar is the only fitted continuous load. PowerBus.Spend and otherDraw support future loads. CombatOperations.SetCountermeasures connects to passive attenuation and allied area coverage without adding live jammer equipment. No missile economy is assumed.
+
+AI evaluates observed danger and assignment pressure independently of gun alignment and operator permission. Planned gun targets and surviving guided rounds influence ranking. Retaliation and explicit orders still take precedence. Existing fire permissions remain independent. Auto-launch uses the AI main designation, a seven-second interval and at most two currently guided commitments. Player salvos prioritize recent compatible designations. Gun counts are decremented only on release. See [local controls](../../README.md).
+
+## Fictional round brief
+
+Use one card per design. Relative traits and desired game outcomes are sufficient. Values are game parameters. Leave unknown fields blank.
+
+| Field | Example or units |
+|---|---|
+| Name, role and generation | Kestrel, light interceptor, early |
+| Platforms and station type | Seablade, external |
+| Carried mass and size | kg and m |
+| Sensor and path | IR, direct |
+| Flight feel | Quick initial turn, moderate sustained turn |
+| Speed and endurance | Desired speed class, powered seconds, total lifetime |
+| Handling constraints | Optional game rate in degrees per second and overload in G |
+| Observation | Range in km, full cone in degrees, narrow or wide |
+| Tracking | Calm or responsive, weak or strong IR focus |
+| Counterplay | Describe desired outcomes in the standard paired trials |
+| Payload and durability | Game damage, blast radius, projectile HP |
+
+StoreSpec uses half of the stated full cone. Response controls how quickly the game turns toward the waypoint. Focus controls resistance to IR competition. Both are game scales. The current catalog defaults are 3 and 0.9. Motor time and life are stored in 50 Hz ticks. Speed emerges from motion and is not a guaranteed maximum. The gun tables are unaffected. Verify new profiles with the same scripted cases before comparing results.

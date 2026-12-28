@@ -30,7 +30,7 @@ Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed
 | Tab | Settings |
 |---|---|
 | Deployment | Fjord or Sunrise Ocean, 0 to 7 friendly AI, 1 to 8 opponents, line/wedge/column, spacing, front separation, heading, clearance, time limit and friendly damage |
-| Deployment sensors | Guaranteed contact distance, radar search and tracking intervals, low-altitude radar range percentage |
+| Deployment sensors | Guaranteed contact distance, fixed 4 s detection cycle per target, low-altitude radar range percentage |
 | Your fleet / Enemy fleet | Hull and engine HP, hull armor, speed, shell damage, main reload duration, radar signature, radar and optical range, AI engagement distance, decision interval, evasion and targeting priority |
 
 The white chevron is your ship. Green and coral indicate friendly and hostile AI. The diagram shows relative positions looking forward along your formation heading. Defaults, 1 vs 1 and 5 vs 5 reset all fields. Copy from other fleet copies the other side's characteristics without changing counts. Your fleet settings include your ship except for AI behavior. Aircraft are available in Sandbox only.
@@ -44,34 +44,45 @@ Default victory requires eliminating the opposing fleet. At a time limit the sid
 | Mode | Action |
 |---|---|
 | Targeting | Center a detected enemy and click LMB, or click it on the chart. RMB removes the newest lock. |
-| Command, chart | LMB selects a green ally. LMB on empty terrain orders it to that point at its current altitude. |
+| Command, chart | LMB selects a green ally. LMB on empty terrain orders it there at its current altitude, with at least 100 m clearance over sea or destination terrain, up to the flight ceiling. |
 | Command, chart | Hold RMB at the destination and scroll to adjust altitude by 100 m per step. Release RMB to send. LMB during the preview cancels. |
 | Command, chart | With an ally selected, LMB on a detected hostile assigns an attack without changing the route. |
 | Command, either view | Green curves show approximate routes. WP marks a destination. Dashes connect an ally to its detected target. Labels show HP, km/h and altitude in meters. |
+
+Radar, optics and close-range detection check each target together every four simulation seconds. Ships take turns throughout the cycle, so first contact can take up to four seconds. A successful contact stays visible and moves in real time until the next check, even behind terrain. Destroyed ships disappear immediately.
 
 Settings > Combat HUD > Markers (also F4 in flight) adjusts marker scale independently at 25%, 50%, 75% or 100%. Apply saves the setting. The chart arrow shows the latest radar bearing. Yellow indicates a return and gray indicates illumination only. A lost contact suspends fire until detection resumes. Escape closes the chart or returns to the menu. Sandbox teleport, failure keys and scene shortcuts are disabled in battle. See [combat details](Docs/Decisions/Duel.md).
 
 ## XFA Seablade 6.1 and XFA Recon · solo flight
 
-Open **Singleplayer > Sandbox**, use **Change** to cycle from **S-70 Spear** to **XFA Seablade 6.1** or **XFA Recon** and select **Mouse assist**, **Keyboard** or **Full manual** on the Controls row before choosing an arena. The menu remembers the scheme. Both fighters start at 3,000 m. Seablade starts at 540 km/h and about 14.6% throttle. [Recon](Docs/Fighter/Transfers.md) starts at 450 km/h and about 11.8% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
+Open **Singleplayer > Sandbox**, use **Change** to cycle from **S-70 Spear** to **XFA Seablade 6.1** or **XFA Recon** and select **Keyboard** or **Mouse assist** on the Controls row before choosing an arena. The menu remembers the scheme. Both fighters start at 3,000 m. Seablade starts at 540 km/h and about 14.6% throttle. [Recon](Docs/Fighter/Transfers.md) starts at 450 km/h and about 11.8% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
 
-**Mouse assist** is the initial default. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold RMB to look around without moving that target. Release RMB to recenter the view.
+**Keyboard** is the default for new preferences. In **Mouse assist**, use the following controls. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold RMB to look around without moving that target. Release RMB to recenter the view.
 
 | Input | Fighter action |
 |---|---|
-| I | Cycle Mouse assist, Keyboard and Full manual |
+| I | Switch Keyboard / Mouse assist for this sortie |
+| L | Toggle AoA protection while retaining FBW |
+| G | Toggle gear. Retract before 135 m/s (486 km/h) |
+| F | Seablade high lift Auto / Up / Down |
+| B | Hold split airbrakes and wheel brakes |
+| X | Stop or restart engines |
+| V | Recon feather toggle, optional boost on equipped jets |
+| , / . | Decrease / increase Recon propeller pitch scale |
+| J | Jettison one Seablade store |
+| F8 | Start / stop CSV recording in the Unity persistent data directory |
 | W / S | Pitch down / up |
 | A / D | Bank left / right |
 | Q / E | Yaw left / right |
 | Shift / Ctrl | Increase / decrease throttle |
-| Mouse / RMB | Both keyboard modes always orbit with the mouse. Tap RMB to center. Mouse assist uses held RMB for free look |
+| Mouse / RMB | Keyboard always orbits with the mouse. Tap RMB to center. Mouse assist uses held RMB for free look |
 | Wheel | Zoom |
 | R / H | Restart in trim / toggle hints |
 | F2 / F3 | Range or Fjord / Ocean or Fjord |
 | F4 / F5 | HUD settings / performance |
 | Esc | Close settings or return to menu |
 
-Combine keys with mouse steering. For example, S and A override pitch and bank while assist coordinates yaw. Releasing a key blends that axis back toward the current target. Keyboard has free look with no aiming cues. Mouse assist and Keyboard both damp pitch rate and progressively limit pitch demand near stall, even while W or S is held. Keyboard release damps rotation without seeking a target. Full manual keeps free look and bypasses both corrections. Keys then request full travel and release commands trim. I changes mode for the sortie, including arena switches. The AoA numbers show section incidence in degrees. The wing table peaks near 15°. Reduce the pull and regain airspeed if stalled. R resets after impact. No fighter weapons, chart teleport, landing or multiplayer. See the [flight notes](Docs/Fighter/Guide.md).
+Keyboard has free look. Mouse guidance yields each held axis to the keyboard and resumes smoothly on release. Both use rate feedback. L leaves the normal rate commands and trim active. Sustained extreme positive g can black out the pilot for 3.5 seconds. The test range has a 4 km strip centered on X=0, Z=0. Open water is an impact boundary. Fighters support local ordnance training. PvE and network fighters remain unavailable. See the [foundation and limits](Docs/Fighter/Foundation.md).
 
 ## Choose a flight · Spear
 
@@ -88,7 +99,7 @@ Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedura
 ## First flight on the range
 
 1. Launch with `-afLab` or press F2 from Fjord. Leave the mouse still for 3–4 s, then fire. A 203 mm AP hit on plate 4 should remove exactly 300 HP. Press B and hold fire. The second barrel fires HE 6.5 s after the first shot. Armor 4 blocks it.
-2. Hold Shift to 100% and release. Throttle stays set. The timer measures the run from initial throttle input to 200 km/h. Expect 40.00 simulation seconds in a straight, undamaged run.
+2. Hold Shift to 100% and release. Throttle stays set. The timer measures the run from initial throttle input to 200 km/h. Custom fleets with a maximum level speed of 200 km/h or less hide this timer. Expect 40.00 simulation seconds in a straight, undamaged run.
 3. Press 2 and watch engine power and heading. Try turning both ways. Press R to reset.
 4. Press 2 again at zero throttle. Losing an idle turbine should not start a turn.
 5. Press R, then V and I at idle. Hold Down for 10 s. All four turbines should tilt about 20°. In manual mode they hold that angle after release. R restores horizontal nozzles.
@@ -123,7 +134,7 @@ The HEX color also applies to menu text, lines and chart markings. HUD panels st
 
 ## Navigation and aim
 
-The horizontal ring (green by default) passes through the ship center. North is 000° along world +Z and east is 090° along +X. Labels are spaced 30° apart with 5° marks. Symbols lie on a world-aligned sphere of radius 71.5 m.
+The horizontal ring (green by default) passes through the ship center. North is 000° along world +Z and east is 090° along +X. Labels are spaced 30° apart with 5° marks. Symbols lie on a world-aligned sphere of radius 63.8 m.
 
 | Symbol | Meaning |
 |---|---|
@@ -146,6 +157,24 @@ The host receives a unit view direction. Both mounts aim from their own pivots a
 | Twin 203 mm | 20°/s | 40°/s | +45° |
 | CIWS | 60°/s | 80°/s | +90° |
 
+## Local ordnance and service
+
+| Input | Action |
+|---|---|
+| N / K | Select next station / release one store. A guided round needs an eligible contact. The next loaded station is selected on release. |
+| Shift + K | Skirmish salvo from the selected cell onward, one compatible missile per designation, newest first. |
+| O / Z | Toggle radar / release one of 16 heat decoys. Recon has optics only. |
+| Y | Sandbox only. Place or remove a stationary training target 1.5 km ahead. Wait for LOCK. |
+| U | Sandbox requests an inbound IR shot from the trainer. In Skirmish designate the nearest detected hostile round within 3 km for CIWS. Space controls firing permission. |
+| P / Shift + P | Replenish at a service area / change the selected station to its next allowed store and replenish. |
+| Shift + R | Aircraft only. Restart with the next uniform kit (IR, AR, SAR, AAR, optical cruise, optical glide, free fall, default). R restores the default. |
+
+AR uses its onboard radar after launch. SAR needs your own radar return even when the target is otherwise visible. Turning radar off with O removes that support. After switching back on, wait for the next successful ping. AAR depends on target emissions. The cone applies at release, including a vertical launch where the initial turn can use the last known point.
+
+For a decoy trial fly straight, deploy the trainer with Y, wait for a contact, press U and release Z during approach. IR DIVERTED reports temporary diversion. The original contact can be reacquired. A miss still depends on geometry. The trainer can damage the player. Remove and replace it to change the encounter. Seablade starts loaded and Recon starts clean.
+
+Stop below 2 m/s on the test runway or Fjord pavement with both main wheels down. S-70 can service at 3–12 m clearance over a friendly site or within 150 m horizontally of spawn. Look for BASE before pressing P. Each cell has one 12-second reload. Service replenishes the reserve. Guns share 80 AP, 40 HE and 3,000 APDS rounds per ship. See [technical notes](Docs/Decisions/Projectiles.md).
+
 ## Gunnery
 
 | Round | Damage | Penetration | Muzzle speed | Blast radius | Reference path | Lifetime |
@@ -154,7 +183,7 @@ The host receives a unit view direction. Both mounts aim from their own pivots a
 | 203 mm HE | 500 | 2 | 800 m/s | 18 m | 40 km | 4304 ticks / 86.08 s |
 | 20 mm APDS | 5 | 1 | 1,000 m/s | — | 3 km | 254 ticks / 5.08 s |
 
-Hold fire to alternate left (0 and 13 s) and right (6.5 and 19.5 s). The right panel shows both reload timers and the next firing window. Switching weapons preserves timers. CIWS fires every 0.02 s. Test ammunition is unlimited.
+Hold fire to alternate left (0 and 13 s) and right (6.5 and 19.5 s). The right panel shows both reload timers and the next firing window. Switching weapons preserves timers. CIWS fires every 0.02 s. Stock is finite per round and carrier.
 
 Plate numbers indicate armor. Each has 1,000 HP and returns 5 s after destruction. The red bar shows remaining HP. Try HE on plates 0–2, AP on 3–4 and blocked shots on 5. Aim HE at the inner edge of plate 1 near plate 2 to hit both. At 70° or more from the normal the shell disappears on impact. The reflected trace fades over 0.4 s and cannot cause damage or explosions. At lower angles penetration at least equal to armor deals full damage.
 
@@ -227,4 +256,4 @@ Select-String -Path .\PhysicsCheck.log -Pattern 'AF CHECK|FAIL'
 
 The ship uses local +Z forward, +X right and +Y up, with sea at Y=0. Mount positions, width, drag, lift reserve, gyro strength and input sensitivity are experimental. The hull is a blockout from two supplied views with one box collider. Turbine clearance uses a conservative lateral boundary.
 
-On the test range the distant shore is decorative and sea collision is flat. Fjord has terrain collision. Hull and turbines have separate HP. Turrets, radar and silos do not. Gun rounds cannot be intercepted. The [ordnance API](Assets/AzureFront/Combat/OrdnanceFlight.cs) supports flight, guidance, interception and impacts in simulation tests. Pilot missile and bomb controls, target lists, working bases, economy, tactical orders and AI remain in [design](Docs/Design.md).
+On the test range the distant shore is decorative and sea collision is flat. Fjord has terrain collision. Hull and turbines have separate HP. Turrets, radar and silos do not. Gun rounds cannot be intercepted. The [ordnance API](Assets/AzureFront/Combat/OrdnanceFlight.cs) supports flight, guidance, interception and impacts in simulation tests. Ordnance is local only. Base buildings and economy remain in [design](Docs/Design.md).

@@ -1,8 +1,8 @@
 # Fjord surface lighting
 
-Preserve the 20 m heightfield, collision, silhouettes and LOD budget. The main viewing case is flight. The closest layer uses a 256 m faceted tile with a separate 362 m fracture tile. There is no separate ground-level layer.
+The [adaptive terrain](FjordTerrain.md) retains a 20 m collision field and renders separate visual meshes. The main viewing case is flight. The closest layer uses a 256 m faceted tile with a separate 362 m fracture tile. There is no separate ground-level layer.
 
-Run `python -B -X utf8 Tools/BakeAlpine.py` and `python -B -X utf8 Tools/BakeHighlands.py` after changing Heights.bytes. Material maps use linear data, mipmaps and BC7 compression. Stand uses uncompressed linear RGBA32 without mipmaps. The Windows build checks dimensions, compression, addressing and material bindings.
+Run `python -B -X utf8 Tools/BakeFjord.py` for height-dependent layers. BakeAlpine and BakeHighlands also contain the standalone generators for repeating detail assets. Material maps use linear data, mipmaps and BC7 compression. Stand uses uncompressed linear RGBA32 without mipmaps. The Windows build checks dimensions, compression, addressing and material bindings.
 
 * Massif covers 81920 m from southwest to northeast with one texel per cell. RG stores the horizontal components of the cell normal. B approximates visible sky from eight sampled horizons. A stores half the positive horizon slope towards the Highlands sun, capped at 1. This gives distant ridges a soft shadow at low cost. Elevation changes use the same horizon. Turning the sun away from heading -52 degrees fades this approximation out. It cannot resolve narrow occluders between ray samples.
 * Bedrock uses a periodic triangulation of 494 irregularly spaced points. Bake a 2048-square heightfield and average 4 by 4 samples into a 512-square texture. RG stores projected normal offsets, B sky visibility and A relative height blended with the mean height of each face. This retains the planes in shade. Only the texture uses these triangles.

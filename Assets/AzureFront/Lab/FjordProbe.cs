@@ -93,7 +93,7 @@ namespace AzureFront.Lab
                 tickMs.Sort();
                 valid &= tickMs.Count>0;
                 if(tickMs.Count>0)
-                    Debug.Log($"[AF MAP] {name} {fps:F1} fps, {tickMs.Count} script ticks, median {tickMs[tickMs.Count/2]:F3} ms p95 {tickMs[tickMs.Count*95/100]:F3} ms, CIWS shots {combat.guns[0].smallShots}");
+                    Debug.Log($"[AF MAP] {name} {fps:F1} fps, {tickMs.Count} script ticks, median {(tickMs[(tickMs.Count-1)/2]+tickMs[tickMs.Count/2])*.5:F3} ms p95 {tickMs[(tickMs.Count*95-1)/100]:F3} ms, CIWS shots {combat.guns[0].smallShots}");
                 if(pass==0) valid &= view[0].velocity.magnitude>.5f;
                 if(pass==1) valid &= combat.guns[0].smallShots>50;
                 camera.targetTexture=null;

@@ -13,10 +13,10 @@ namespace AzureFront.Sensors
 
     public sealed class Track : IDetectableTarget
     {
+        public int Slot { get; internal set; }
         public Vector3 Position { get; internal set; }
         public Vector3 Velocity { get; internal set; }
         public bool IsDetected { get; internal set; }
         public bool IsAlive { get; internal set; }
-        internal int reports;
     }
 }

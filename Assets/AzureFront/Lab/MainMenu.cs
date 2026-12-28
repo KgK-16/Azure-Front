@@ -161,7 +161,7 @@ namespace AzureFront.Lab
                 if (category=="MAP") scroll.contentContainer.Insert(maps++,entry);
                 else scroll.Add(entry);
             }
-            Option("back","Back",Home,"ESC");
+            Option("back","Back",Singleplayer,"ESC");
         }
 
         void Launch(int index)

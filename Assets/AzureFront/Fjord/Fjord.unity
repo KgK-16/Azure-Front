@@ -163,6 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1b5f706e6ea48b4b58819f0043e3625, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AzureFront.FjordMap
+  splits: {fileID: 4900000, guid: ebaf8021bf9342dbb7dd4e123b685fd5, type: 3}
   heights: {fileID: 4900000, guid: 8c44b0b1d9bd497f8f09deb097b9e54b, type: 3}
   layout: {fileID: 4900000, guid: ffce48c481ef4844b5f51f49c18a5a6e, type: 3}
   relief: {fileID: 2800000, guid: fa48b81b45f14f78803d349fd8ca4fab, type: 3}
@@ -170,6 +171,7 @@ MonoBehaviour:
   stands: {fileID: 2800000, guid: 5d9278b67781403b867b8bbeb44000a8, type: 3}
   pineAtlas: {fileID: 2800000, guid: 1b6e5a6ebd27431f8145c4915d673603, type: 3}
   forestShader: {fileID: 4800000, guid: 0b42257111c84befa5c68bc7ae8165b9, type: 3}
+  pavementShader: {fileID: 4800000, guid: d046f9a4d48e4d35bb347d12888aefe6, type: 3}
   seaShader: {fileID: 4800000, guid: 9e19b86820b54139929b6a4b349b77b4, type: 3}
   skyShader: {fileID: 4800000, guid: 523b493113e84fc6a40862a41e595f57, type: 3}
 --- !u!4 &1059573378

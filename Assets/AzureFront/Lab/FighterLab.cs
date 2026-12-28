@@ -6,9 +6,12 @@ using UnityEngine.UIElements;
 
 namespace AzureFront.Lab
 {
-    public sealed class FighterLab : MonoBehaviour
+    public sealed partial class FighterLab : MonoBehaviour
     {
         internal FighterFlight flight;
+        HudArmament stores;
+        int sortieKit;
+        GunneryView explosions;
         internal Camera chase;
         internal Label readout;
         internal bool review;
@@ -29,6 +32,24 @@ namespace AzureFront.Lab
         bool World => fjord || ocean;
 
         string callsign;
+        VisualElement blackout;
+        AudioSource warning;
+        bool pullUp;
+        float steering;
+        System.Func<Vector3,float> ground;
+        FlightRecorder recorder;
+        FlightSystems Systems => flight.solver.systems;
+
+        float Surface(Vector3 p)
+        {
+            if(fjord)
+            {
+                float height=fjord.Height(p);
+                if(height>0) return height;
+            }
+            if(!World && Mathf.Abs(p.x)<36 && Mathf.Abs(p.z)<2000) return 1;
+            return float.NegativeInfinity;
+        }
 
         internal void Initialize(Shapes art,FjordMap terrain,SunriseOcean sea,bool recon)
         {
@@ -41,8 +62,21 @@ namespace AzureFront.Lab
             var body=plane.AddComponent<Rigidbody>();
             body.interpolation=RigidbodyInterpolation.Interpolate;
             flight=new FighterFlight(body,AircraftData.Load(recon ? "ReconFlight" : "TwinFin"));
-            model=new FighterModel(plane.transform,art,recon ? "Recon" : "Seablade");
+            flight.solver.Prepare();
+            ground=Surface;
+            if(!World)
+            {
+                art.Part(null,"Test runway",Vector3.zero,new Vector3(72,2,4000),"454B50");
+                for(int i=-49;i<=49;i++)
+                    art.Part(null,"Centerline",new Vector3(0,1.015f,i*40),new Vector3(.5f,.02f,15),"F1F1E9");
+            }
+            model=new FighterModel(plane.transform,art,recon ? "Recon" : "Seablade",Systems.profile);
             start=fjord ? FjordMap.StartPoint(0) : ocean ? SunriseOcean.StartPoint(0,0) : Vector3.zero;
+            stores=new HudArmament(art,fjord,start,aircraft:flight);
+            explosions=new GunneryView(art,chase,false);
+            warning=chase.gameObject.AddComponent<AudioSource>();
+            warning.clip=Resources.Load<AudioClip>("PullUp");
+            warning.loop=true;
             heading=World ? FjordMap.Bearing(0) : 0;
             Restart();
 
@@ -83,6 +117,11 @@ namespace AzureFront.Lab
 
             settings=new HudSettings(overlay,true);
             host.AddComponent<HudPerformance>().Attach(overlay,false);
+            blackout=new VisualElement { pickingMode=PickingMode.Ignore };
+            blackout.StretchToParentSize();
+            blackout.style.backgroundColor=Color.black;
+            blackout.style.opacity=0;
+            overlay.Add(blackout);
             OnApplicationFocus(Application.isFocused);
         }
 
@@ -90,10 +129,13 @@ namespace AzureFront.Lab
         {
             flight.body.isKinematic=false;
             flight.Spawn(start,heading);
-            crashed=false;
+            stores.ops.Reset();
+            crashed=pullUp=false;
+            warning.Stop();
+            steering=0;
             throttleAxis=next=0;
             guidance.Reset(flight.body.rotation);
-            model.Show(flight.solver.state);
+            model.Show(flight.solver);
         }
 
         void OnApplicationFocus(bool focus)
@@ -109,7 +151,8 @@ namespace AzureFront.Lab
         void Update()
         {
             var k=Keyboard.current;
-            throttleAxis=0;
+            throttleAxis=steering=0;
+            Systems.braking=false;
 
             bool esc=k?.escapeKey.wasPressedThisFrame==true, toggle=k?.f4Key.wasPressedThisFrame==true;
             if(settings.Editing || toggle)
@@ -131,7 +174,46 @@ namespace AzureFront.Lab
                     (ocean?"Fjord":SunriseOcean.SceneName) : World?"FlightLab":"Fjord");
                 return;
             }
-            if(k.rKey.wasPressedThisFrame) { Restart(); return; }
+            if(Systems.Locked && !crashed) { guidance.Suspend(); return; }
+            if(k.rKey.wasPressedThisFrame)
+            {
+                sortieKit=k.shiftKey.isPressed?(sortieKit+1)%8:0;
+                Restart();
+                if(sortieKit>0)
+                {
+                    Systems.Rearm((Combat.Round)((int)Combat.Round.Heat+sortieKit-1));
+                    Systems.Balance(flight.body,flight.solver.state);
+                    model.Show(flight.solver);
+                }
+                return;
+            }
+            if(k.f8Key.wasPressedThisFrame)
+            {
+                if(recorder==null) recorder=new FlightRecorder(callsign);
+                else { recorder.Dispose(); recorder=null; }
+            }
+            if(k.gKey.wasPressedThisFrame && !Systems.gearBroken) Systems.gearDown=!Systems.gearDown;
+            if(Systems.profile.carrier)
+            {
+                if(k.cKey.wasPressedThisFrame) Systems.launch=!Systems.launch;
+                if(k.tKey.wasPressedThisFrame) Systems.hook=!Systems.hook;
+            }
+            if(Systems.profile.highLift && k.fKey.wasPressedThisFrame) Systems.flapMode=(Systems.flapMode+1)%3;
+            if(k.xKey.wasPressedThisFrame) Systems.off=!Systems.off;
+            if(k.vKey.wasPressedThisFrame)
+            {
+                if(Systems.profile.prop) Systems.feather=!Systems.feather;
+                else if(Systems.profile.afterburner>0) Systems.burner=!Systems.burner;
+            }
+            if(Systems.profile.prop)
+                Systems.propPitch=Mathf.Clamp(Systems.propPitch+Time.deltaTime*((k.periodKey.isPressed?1:0)-(k.commaKey.isPressed?1:0)),.45f,1);
+            if(Systems.profile.vectorAngle>0)
+                Systems.vector=Mathf.Clamp01(Systems.vector+Time.deltaTime*((k.pageUpKey.isPressed?1:0)-(k.pageDownKey.isPressed?1:0)));
+            if(!crashed && !Systems.Locked) stores.Input(k,flight.body.position,flight.body.rotation);
+            if(k.jKey.wasPressedThisFrame)
+                for(int i=0;i<Systems.released.Length;i++) if(Systems.Drop(i)) break;
+            Systems.braking=k.bKey.isPressed;
+            steering=(k.eKey.isPressed?1:0)-(k.qKey.isPressed?1:0);
             if(k.hKey.wasPressedThisFrame) help=!help;
             throttleAxis=(k.shiftKey.isPressed?1:0)-(k.ctrlKey.isPressed?1:0);
             guidance.Read(k,Mouse.current,flight.body.rotation*Vector3.forward);
@@ -140,9 +222,22 @@ namespace AzureFront.Lab
         void FixedUpdate()
         {
             if(crashed) return;
-            var p=flight.body.position;
-            if(p.y<=Mathf.Max(0,fjord ? fjord.Height(p) : 0)+1)
+            if(Systems.Locked)
             {
+                throttleAxis=steering=0;
+                Systems.braking=false;
+            }
+            var p=flight.body.position;
+            var sys=Systems;
+            sys.Detail(0,true,0);
+            sys.clearance=p.y-Mathf.Max(0,Surface(p));
+            var future=p+flight.body.linearVelocity*3;
+            pullUp= !sys.Extended && future.y<Mathf.Max(0,Surface(future))+18 && flight.body.linearVelocity.y< -4;
+            if(pullUp && !warning.isPlaying) warning.Play();
+            if(!pullUp && warning.isPlaying) warning.Stop();
+            if(sys.clearance<=1 || !stores.AircraftTick(!World))
+            {
+                warning.Stop();
                 crashed=true;
                 flight.body.isKinematic=true;
                 return;
@@ -151,6 +246,8 @@ namespace AzureFront.Lab
             flight.command.power=Mathf.Clamp01(flight.command.power+throttleAxis*flight.solver.data.throttle_per_s*dt);
             flight.command.axes=guidance.Command(flight,dt);
             flight.Tick(dt);
+            WheelContact.Step(flight,ground,steering,dt,!World);
+            recorder?.Write(flight,guidance.Demand,dt);
         }
 
         internal void Follow() => guidance.Follow(chase,flight.body.transform,fjord);
@@ -197,7 +294,9 @@ namespace AzureFront.Lab
         void LateUpdate()
         {
             if(review) return;
-            model.Show(flight.solver.state);
+            stores.Draw(explosions);
+            model.Show(flight.solver);
+            blackout.style.opacity=crashed ? 0 : Systems.darkness;
             Follow();
             showNose=guidance.Assisted && Project(flight.body.transform.forward,out nosePoint);
             showCommand=guidance.Assisted && Project(guidance.Target,out commandPoint);
@@ -219,23 +318,31 @@ namespace AzureFront.Lab
             Format(controls,15);
             settings.Layout(true);
             controls.visible=help && !settings.Editing;
-            controls.text=guidance.Assisted
-                ? "W S  PITCH    A D  BANK    Q E  YAW    I  MODE    SHIFT CTRL  POWER    RMB  VIEW    R  RESET    H  HELP    ESC  MENU"
-                : "W S  PITCH    A D  BANK    Q E  YAW    I  MODE    SHIFT CTRL  POWER    MOUSE  VIEW    RMB  CENTER    R  RESET    H  HELP";
-            title.text=callsign+"   /   "+(World ? SceneManager.GetActiveScene().name.ToUpperInvariant() : "TEST RANGE")+
-                "\n"+FighterGuidance.Name(FighterGuidance.Mode)+"    I  "+FighterGuidance.Name(FighterGuidance.Next(FighterGuidance.Mode));
+            controls.text="W S  PITCH   A D  ROLL   Q E  YAW   SHIFT CTRL  POWER   L  AOA   I  MODE   G  GEAR   B  BRAKE   F  FLAPS   R  RESET   H  HELP\nN NEXT   K FIRE   Z FLARE   O RADAR   Y DRONE   U INBOUND   P REARM   SHIFT P LOAD   SHIFT R KIT";
+            var sys=Systems;
+            string gear=sys.gearBroken?"LOST":sys.Extended?"DOWN":sys.gear==0?"UP":$"{sys.gear:P0}";
+            string flap=!sys.profile.highLift?"N/A":sys.flapMode==0?"AUTO":sys.flapMode==1?"UP":"DOWN";
+            title.text=callsign+"   /   "+FighterGuidance.Name(FighterGuidance.Mode)+
+                $"   FBW {sys.profile.assist:P0}   AOA {(guidance.Limit?"ON":"OFF")}\nGEAR {gear}   FLAPS {flap}   FUEL {sys.FuelFraction:P0}"+
+                (sys.off?"   ENGINE OFF":sys.feather?"   FEATHER":sys.burner?"   AB":"")+
+                (pullUp?"   PULL UP":"")+(recorder!=null?"   REC":"")+"\n"+stores.ops.Status();
             var v=rb.linearVelocity;
             var a=flight.solver.state;
             float bank=Mathf.DeltaAngle(rb.rotation.eulerAngles.z,0);
-            attitude.text=$"BANK  {bank:+0;-0;0}    VS  {v.y:+0;-0;0} M/S\nWING AOA  {a[0].alpha:F1}  /  {a[1].alpha:F1}";
-            string spool = callsign==FighterModel.Recon ? $"PROP {a[5].spool*100:F0}%"
-                : $"SPOOL {a[6].spool*100:F0} / {a[7].spool*100:F0}%";
+            string incidence=v.magnitude<5?"--":$"{a[0].alpha:F1}  /  {a[1].alpha:F1}";
+            attitude.text=$"{sys.load:F1} G    BANK  {bank:+0;-0;0}    VS  {v.y:+0;-0;0} M/S\nWING AOA  {incidence}";
+            string spool = callsign==FighterModel.Recon ? $"PROP {a[5].rpm:F0} RPM"
+                : $"THRUST {a[6].spool*100:F0} / {a[7].spool*100:F0}%";
             readout.text=crashed ? "IMPACT   /   R TO RESTART" :
                 $"{v.magnitude*3.6f:F0} KM/H     {rb.position.y:F0} M     POWER {flight.command.power*100:F0}%     {spool}";
         }
 
+
         void OnDestroy()
         {
+            recorder?.Dispose();
+            explosions?.Dispose();
+            flight?.solver.Dispose();
             if(panel) Destroy(panel);
             UnityEngine.Cursor.lockState=CursorLockMode.None;
             UnityEngine.Cursor.visible=true;

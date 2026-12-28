@@ -21,7 +21,7 @@ namespace AzureFront.Combat
                     bool alive=world.Travel(ref s,in ammo);
                     s.ticks++;
                     // Only visual traces are capped. Every shell still advances.
-                    if(s.ticks<=TracerTicks || s.type!=Round.APDS20)
+                    if(world.RecordTraces && (s.ticks<=TracerTicks || s.type!=Round.APDS20))
                         world.frame.traces.Add(new Trace {a=start,b=s.p,kind=(int)s.type,size=1});
                     if(!alive || s.ticks>=ammo.lifeTicks)
                         world.RemoveShell(i);
@@ -34,12 +34,12 @@ namespace AzureFront.Combat
         {
             var battery=weapons[id];
             carrier.Track(control,battery.status.next,he,Dt);
-            FlightState ship=carrier.Read();
+            FlightState ship=carrier.SampledState;
             // The common path updates engine hitboxes and advances all reload clocks once.
             Fire(id,default,ship);
             if(ship.hullHp<=0) return;
             if(control.Groups[0].Ready)
-                Launch(id,ship,battery.Main(),he?Round.HE203:Round.AP203);
+                Launch(id,ship,battery.Main(he?Round.HE203:Round.AP203),he?Round.HE203:Round.AP203);
             if(control.Groups[1].Ready)
                 Launch(id,ship,battery.Defence(),Round.APDS20);
         }

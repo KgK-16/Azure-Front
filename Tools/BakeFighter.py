@@ -77,13 +77,13 @@ def curves(rows, key, first=None, last=None):
 def polar(group):
     angles = [r['deg'] for r in group]
     for r in group:
-        r.require(r['deg']*4 == round(r['deg']*4), 'deg', 'use quarter degrees')
+        r.require(r['deg'] == round(r['deg']), 'deg', 'use whole degrees')
     result = {}
     for key in ('cl', 'cd'):
         group[-1].require(group[-1][key] == group[0][key], key, 'open seam')
         values = []
-        for i in range(-720, 720):
-            x = i/4
+        for i in range(-180, 180):
+            x = i
             j = bisect.bisect_right(angles, x)
             a, b = group[j-1], group[j]
             values.append(round(a[key]+(b[key]-a[key])*(x-angles[j-1])/(angles[j]-angles[j-1]), 8))
@@ -120,6 +120,8 @@ def bake(folder=SOURCE, aircraft="TwinFin"):
         p = r['profile']
         groups = dict(surface=profiles, engine=engines, body=bodies)[kind]
         r.require(p in groups, 'profile', 'unknown reference')
+        # Approximate removable masses inside the authored loaded mass budget.
+        r['massKg'] = a['kg']*(.044 if key.startswith('Wing') else .035 if kind=='engine' else .011 if kind=='surface' else 0)
         r.update(position=vector(r, 'x_m y_m z_m'), rotation=vector(r, 'pitch_deg yaw_deg roll_deg'),
                  type=['surface', 'engine', 'body'].index(kind), index=list(groups).index(p))
         if kind == 'surface':
@@ -128,6 +130,14 @@ def bake(folder=SOURCE, aircraft="TwinFin"):
             r.update(c)
             r['mix'] = vector(c, 'pitch roll yaw')
         a['stations'].append(r)
+    a['profile'] = json.loads((folder/'Systems.json').read_text(encoding='utf-8-sig'))
+    profile = a['profile']
+    if len(profile['trimCurve']) < 2 or profile['rollReference'] <= 0:
+        raise ValueError('Systems.json: invalid trim curve or roll authority')
+    if profile['wingSamples'] not in (1, 2, 3) or not 0 <= profile['assist'] <= 1:
+        raise ValueError('Systems.json: invalid wing subdivision or assist')
+    if len(profile['legs']) != 3 or any(len(leg['keys']) < 2 for leg in profile['legs']):
+        raise ValueError('Systems.json: expected three animated legs')
     a['jets'] = [dict(points=g) for g in engines.values()]
     a['hull'] = bodies[sections['Body']['profile']]
     return json.dumps(a, separators=(',', ':'), allow_nan=False).encode()

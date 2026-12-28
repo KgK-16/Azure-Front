@@ -121,8 +121,9 @@ namespace AzureFront.Lab
                 Number(b,"time","Time limit",()=>r.minutes,v=>r.minutes=v,0,60,5," min","None");
                 Choice(b,"friendly","Friendly damage",()=>r.friendlyFire,v=>r.friendlyFire=v,new[]{"Off","On"});
                 Number(b,"proximity","Guaranteed contact",()=>r.proximity,v=>r.proximity=v,1,10,1," km");
-                Number(b,"search","Radar search",()=>r.search,v=>r.search=v,1,8,1," s");
-                Number(b,"track","Radar tracking",()=>r.track,v=>r.track=v,1,r.search,1," s");
+                var cadence=Child(b,new VisualElement(),"field");
+                Child(cadence,new Label("All sensors"),"caption");
+                Child(cadence,new Label("4 s per target"),"caption");
                 Number(b,"clutter","Low flight range",()=>r.clutter,v=>r.clutter=v,10,100,5,"%");
             }
             else
@@ -171,7 +172,7 @@ namespace AzureFront.Lab
             {
                 step(dir);
                 draft.Validate();
-                if(id=="search" || id=="gap" || id=="formation" || id=="allies" || id=="opponents") { Panel(0); return; }
+                if(id=="gap" || id=="formation" || id=="allies" || id=="opponents") { Panel(0); return; }
                 label.text=read();
                 RefreshLobby();
             }

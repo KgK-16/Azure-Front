@@ -59,14 +59,14 @@ namespace AzureFront.Lab
             foreach(var group in groups) active+=group.ActiveShellCount;
             int expected=count*(Ammunition.For(Round.APDS20).lifeTicks-1);
             if(active!=expected) throw new Exception($"Lifetime cap {active} != {expected}");
-            const int samples=300;
             int modes=Enum.GetValues(typeof(ContactSearch)).Length;
+            int samples=100*modes;
             var durations=new double[modes,samples];
             var casts=new int[modes];
             var timer=new Watch();
             GC.Collect();
-            // Rotate test order across three 100-step samples.
-            for(int series=0;series<3;series++)
+            // Rotate test order across all starting positions.
+            for(int series=0;series<modes;series++)
             for(int order=0;order<modes;order++)
             {
                 int mode=(order+series)%modes;
@@ -77,14 +77,13 @@ namespace AzureFront.Lab
                     timer.Restart();
                     Tick();
                     timer.Stop();
+                    foreach(var group in groups) casts[mode]+=group.CastsThisStep;
                     durations[mode,series*100+i]=timer.ElapsedTicks*1000d/Watch.Frequency;
                 }
                 int after=0;
-                casts[mode]=0;
                 foreach(var group in groups)
                 {
                     after+=group.ActiveShellCount;
-                    casts[mode]+=group.CastsThisStep;
                 }
                 if(after!=active) throw new Exception($"Unsteady load {active} -> {after}");
             }
@@ -93,13 +92,13 @@ namespace AzureFront.Lab
             {
                 for(int i=0;i<samples;i++) sorted[i]=durations[mode,i];
                 Array.Sort(sorted);
-                Debug.Log($"[AF BENCH] {(ContactSearch)mode} guns={count} h={altitude} active={active} rays={casts[mode]} median={sorted[150]:F4}ms p95={sorted[284]:F4}ms");
+                Debug.Log($"[AF BENCH] {(ContactSearch)mode} guns={count} h={altitude} active={active} warm={warm} excludedPerBlock=10 samples={samples} raysTotal={casts[mode]} median={(sorted[samples/2-1]+sorted[samples/2])*.5:F4}ms p95={sorted[samples*95/100-1]:F4}ms");
             }
             targets.SetActive(false);
             UnityEngine.Object.Destroy(targets);
             if(count>2) return;
 
-            var snapshot=new LocalLink.Snapshot{tick=warm+990,host=shooters[0],guest=shooters[count-1],combat=groups[0].frame};
+            var snapshot=new LocalLink.Snapshot{tick=groups[0].StepIndex,host=shooters[0],guest=shooters[count-1],combat=groups[0].frame};
             LocalLink.Encode(snapshot);
             timer.Restart();
             int size=0;

@@ -38,8 +38,12 @@ namespace AzureFront.Combat
         internal readonly Collider shape;
         internal readonly Ammunition warhead;
         internal readonly byte owner;
-        public Vector3 Position { get; private set; }
-        public Vector3 Velocity { get; private set; }
+        PhysicsPoint center;
+        public Vector3 Position=>center.position;
+        public Vector3 Velocity=>center.velocity;
+        public Vector3 AngularVelocity { get; private set; }
+        internal Guidance guide;
+        internal bool reported;
         public int Age { get; private set; }
         public Transform Destination { get; private set; }
         public bool Active { get; internal set; }=true;
@@ -50,35 +54,75 @@ namespace AzureFront.Combat
         {
             this.target=target; this.shape=shape; this.owner=owner; this.profile=profile;
             this.warhead=warhead; Destination=destination;
-            Position=shape.transform.position;
-            Velocity=velocity;
+            center.position=shape.transform.position;
+            center.velocity=velocity;
         }
 
         public void LoseGuidance()=>Destination=null;
 
+        // Short game prediction from the observed motion. Re-evaluate each physics step.
+        internal Vector3 Preview(Vector3 point,Vector3 motion)
+        {
+            float speed=Velocity.magnitude;
+            float remaining=(profile.lifeTicks-Age)*FireRange.Dt;
+            float powered=Mathf.Max(0,profile.motorTicks-Age)*FireRange.Dt;
+            Vector3 forecast=point;
+            for(int i=0;i<3;i++)
+            {
+                float distance=Vector3.Distance(forecast,Position);
+                float estimate=(speed+Mathf.Sqrt(speed*speed+2*profile.thrust*distance))*.5f;
+                float pace=Mathf.Min(estimate,speed+profile.thrust*powered);
+                forecast=point+motion*Mathf.Min(remaining,distance/Mathf.Max(1,pace));
+            }
+            return forecast;
+        }
+
+        Vector3 previousDestination;
         internal void Move()
         {
             Vector3 p=previous=Position,v=Velocity;
-            Vector3 axis=shape.transform.forward;
-            Vector3 acceleration=Age<profile.motorTicks ? axis*profile.thrust : Vector3.zero;
-            if(Destination && !Destination.gameObject.activeInHierarchy) LoseGuidance();
-            // The wing and steering contributions are transverse and fade near standstill.
+            const float dt=FireRange.Dt;
+            float density=Mathf.Exp(-Mathf.Max(0,p.y)/8500f);
             float speed=v.magnitude;
-            if(speed>0.001f)
+            Vector3 axis=shape.transform.forward;
+            Vector3 travel=speed>.001f?v/speed:axis;
+            if(Destination && !Destination.gameObject.activeInHierarchy) LoseGuidance();
+            Vector3 aim=p;
+            bool guided=Destination;
+            if(Destination)
             {
-                Vector3 travel=v/speed;
-                float authority=Mathf.Clamp01(speed/60f);
-                Vector3 lift=Vector3.ProjectOnPlane(Vector3.up,travel)*profile.lift;
-                Vector3 steer=Vector3.zero;
-                if(Destination && profile.steering>0)
-                {
-                    Vector3 aim=(Destination.position-p).normalized;
-                    steer=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(aim,travel)*speed*2f,profile.steering);
-                }
-                acceleration+=(lift+steer)*authority;
+                Vector3 point=Destination.position;
+                aim=Preview(point,Age>0?(point-previousDestination)/dt:Vector3.zero);
+                previousDestination=point;
             }
-            Ballistics.Advance(ref p,ref v,profile.curve,profile.gravity,acceleration);
-            Position=p; Velocity=v; Age++;
+            if(guide!=null) guided=guide.Sample(this,out aim);
+            // Powered and lifting stores sample flow at a second point behind the center.
+            float flow=profile.steering>0 || profile.lift>0
+                ? PhysicsPoint.At(p,v,AngularVelocity,-axis).velocity.magnitude : speed;
+            float authority=density*Mathf.Clamp01(flow/60);
+            Vector3 acceleration=Age<profile.motorTicks?axis*profile.thrust:Vector3.zero;
+            if(speed>.001f)
+            {
+                acceleration+=Vector3.ProjectOnPlane(Vector3.up,travel)*(authority*profile.lift);
+                if(guided && profile.steering>0)
+                {
+                    var spec=guide?.spec;
+                    float cap=Mathf.Min(profile.steering,(spec?.limitG??30)*9.81f)*authority;
+                    float rate=Mathf.Min((spec?.rate??90)*Mathf.Deg2Rad,cap/speed);
+                    Vector3 desired=(aim-p).normalized;
+                    Vector3 cross=Vector3.Cross(travel,desired);
+                    // Only the predicted waypoint requests a turn. The cone controls sensing only.
+                    float demand=Vector3.Angle(travel,desired)*Mathf.Deg2Rad*(spec?.response??4);
+                    Vector3 turn=cross.normalized*Mathf.Min(rate,demand);
+                    AngularVelocity=Vector3.ClampMagnitude(Vector3.MoveTowards(AngularVelocity,turn,rate*dt*12),rate);
+                    acceleration+=Vector3.Cross(AngularVelocity,v);
+                }
+                else AngularVelocity=Vector3.zero;
+            }
+            Ballistics.Advance(ref p,ref v,profile.curve,profile.gravity,acceleration,density);
+            center.position=p; center.velocity=v; Age++;
+            target.signature.heat=Age<profile.motorTicks?1:.12f;
+            target.signature.forward=v.normalized;
             target.signature.position=p;
             target.signature.velocity=v;
             shape.transform.SetPositionAndRotation(p,v.sqrMagnitude>1e-6f?Quaternion.LookRotation(v):shape.transform.rotation);
@@ -114,7 +158,6 @@ namespace AzureFront.Combat
         {
             foreach(var flight in flights)
                 if(flight.target.Hp>0) flight.Move();
-            Physics.SyncTransforms();
         }
 
         void ResolveOrdnance()
@@ -124,8 +167,14 @@ namespace AzureFront.Combat
             {
                 if(f.target.Hp==0) continue;
                 var s=new Shell {p=f.Position,v=f.Velocity,owner=f.owner,ticks=(ushort)Math.Min(f.Age-1,4)};
-                if(!Sweep(ref s,f.previous,in f.warhead,f.shape) || f.Age>=f.profile.lifeTicks)
+                if(!Sweep(ref s,f.previous,in f.warhead,f.shape)) f.target.Hp=0;
+                else if(f.guide!=null && f.guide.Proximity(f.previous,f.Position,out var near))
+                {
+                    s.p=near;
+                    Blast(s,f.warhead,null,f.shape);
                     f.target.Hp=0;
+                }
+                else if(f.Age>=f.profile.lifeTicks) f.target.Hp=0;
             }
             for(int i=flights.Count-1;i>=0;i--)
             {

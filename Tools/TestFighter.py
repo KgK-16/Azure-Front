@@ -11,6 +11,7 @@ def main():
     assert baseline == TARGET.read_bytes(), 'Stale TwinFin.bytes'
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
+        shutil.copy(SOURCE/'Systems.json', folder)
         for table in SOURCE.glob('*.csv'):
             shutil.copy(table, folder)
 

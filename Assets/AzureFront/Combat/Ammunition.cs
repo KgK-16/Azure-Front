@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AzureFront.Combat
 {
-    public enum Round : byte { AP203, HE203, APDS20, ReferenceAP120 }
+    public enum Round : byte { AP203, HE203, APDS20, ReferenceAP120, Heat, Active, SemiActive, Emitter, Camera, Glide, Bomb }
     public enum Result { None, Water, Penetrated, Blocked, Ricochet }
     public enum DragCurve { Main, CIWS, Cruise, Glide, None }
 
@@ -21,23 +21,14 @@ namespace AzureFront.Combat
         public readonly bool gravity;
         public float drag=>Drag(curve);
         public readonly ushort lifeTicks;
-        Ammunition(int damage,int penetration,float speed,DragCurve curve,ushort lifeTicks,float blastRadius=0,bool gravity=true)
+        internal Ammunition(int damage,int penetration,float speed,DragCurve curve,ushort lifeTicks,float blastRadius=0,bool gravity=true)
         {
             this.damage=damage; this.penetration=penetration; this.speed=speed;
             this.curve=curve; this.blastRadius=blastRadius; this.gravity=gravity;
             this.lifeTicks=lifeTicks;
         }
 
-        // Fixed tick limits avoid tracking distance. See Docs/Decisions/Projectiles.md.
-        const ushort Life203=4304, Life20=254;
-        static readonly Ammunition[] Profiles = {
-            new(300,4,800,DragCurve.Main,Life203),
-            new(500,2,800,DragCurve.Main,Life203,18),
-            new(5,1,1000,DragCurve.CIWS,Life20,gravity:false),
-            new(80,3,0,DragCurve.None,0) // Damage reference only.
-        };
-
-        public static ref readonly Ammunition For(Round round) => ref Profiles[(int)round];
+        public static ref readonly Ammunition For(Round round) => ref Armament.Get(round).Payload;
 
         public static Ammunition Warhead(int damage,int penetration,float blastRadius=0)
         {
@@ -93,11 +84,11 @@ namespace AzureFront.Combat
             Apply(ref p,ref v,-k*v.x,g*response-k*v.y,-k*v.z);
         }
 
-        public static void Advance(ref Vector3 p,ref Vector3 v,DragCurve curve,bool gravity,Vector3 acceleration)
+        public static void Advance(ref Vector3 p,ref Vector3 v,DragCurve curve,bool gravity,Vector3 acceleration,float density=1)
         {
             Vector3 impulse=acceleration*FireRange.Dt;
             if(gravity) impulse.y+=gravityStep;
-            Weights(curve,(v+impulse*0.5f).sqrMagnitude,out float k,out float response);
+            Weights(curve,(v+impulse*0.5f).sqrMagnitude*density*density,out float k,out float response);
             Vector3 change=impulse*response-v*k;
             Apply(ref p,ref v,change.x,change.y,change.z);
         }

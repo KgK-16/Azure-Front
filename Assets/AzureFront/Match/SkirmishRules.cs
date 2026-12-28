@@ -31,7 +31,7 @@ namespace AzureFront.Match
         const string Key="AzureFront.Skirmish.v1";
         public FleetRules blue=new(), red=new();
         public int allies=2, opponents=3, arena, gap=15, spacing=2600, clearance=650, formation, heading;
-        public int minutes, friendlyFire=1, search=2, track=1, proximity=5, clutter=45;
+        public int minutes, friendlyFire=1, proximity=5, clutter=45;
         public int Count => allies+1+opponents;
         public int Side => allies+1;
         public FleetRules Fleet(int id) => id<Side?blue:red;
@@ -53,8 +53,6 @@ namespace AzureFront.Match
             heading=Mathf.Clamp(heading,0,8);
             minutes=Mathf.Clamp(minutes,0,60);
             friendlyFire=Mathf.Clamp(friendlyFire,0,1);
-            search=Mathf.Clamp(search,1,8);
-            track=Mathf.Clamp(track,1,search);
             proximity=Mathf.Clamp(proximity,1,10);
             clutter=Mathf.Clamp(clutter,10,100);
         }

@@ -9,6 +9,8 @@ namespace AzureFront.Sensors
         public Vector3 position, velocity, forward;
         public int team;
         public bool alive;
+        public bool radiating;
+        public float heat;
         public float baseline, stores, activity, visual, camouflage, emissions, ecm, jammerRadius, jammerFactor;
         public float Signature => Mathf.Max(0,baseline+stores+activity);
         public float Optical => Mathf.Max(0,visual*camouflage+emissions);

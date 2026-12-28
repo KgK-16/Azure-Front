@@ -6,7 +6,7 @@ namespace AzureFront.Flight
     public sealed class SpearFlight
     {
         readonly SpearSetup setup;
-        readonly Rigidbody body;
+        internal readonly Rigidbody body;
         readonly Vector3 start;
         readonly float heading;
         PilotCommand previous;
@@ -44,8 +44,23 @@ namespace AzureFront.Flight
             body.position=p;
             body.linearVelocity=body.angularVelocity=Vector3.zero;
             state.altitude=p.y;
+            elapsedTicks=0;
+            state.accelerationTime=0;
+            state.cruiseReached=false;
             state.throttle=0;
         }
+
+        // The configured hull mass includes sixteen loaded cells, never the abstract reserve.
+        internal void CellLoad(float delta)
+        {
+            float kg=setup.mass.kilograms+delta;
+            if(body.mass!=kg) body.mass=kg;
+        }
+
+        internal float ClimbRate => setup.climbRate;
+
+        // Valid after Read until physics advances or the body is repositioned.
+        internal FlightState SampledState => state;
 
         public FlightState Read()
         {
@@ -83,7 +98,7 @@ namespace AzureFront.Flight
                 // Cutting thrust alone must produce the failure response.
                 for (int i = 0; i < 4; i++)
                     if ((input.failures & (1 << i)) != 0) state.engineHp[i] = 0;
-                if (input.instructor != previous.instructor) state.assist = !state.assist;
+                if (((input.instructor ^ previous.instructor) & 1) != 0) state.assist = !state.assist;
             }
             previous = input;
             if (state.hullHp == 0)
@@ -102,7 +117,7 @@ namespace AzureFront.Flight
                 state.defenceGun = GunMount.Defence.Step(state.defenceGun,target,dt);
             }
             // The timer measures acceleration without driving it.
-            if (!state.cruiseReached && (input.throttle > 0 || elapsedTicks > 0))
+            if (setup.maximumKmh>setup.cruiseKmh && !state.cruiseReached && (input.throttle > 0 || elapsedTicks > 0))
             {
                 state.cruiseReached = body.linearVelocity.magnitude * 3.6f >= setup.cruiseKmh;
                 if (!state.cruiseReached) elapsedTicks++;
@@ -221,7 +236,7 @@ namespace AzureFront.Flight
 
         void Push(Vector3 worldForce, Vector3 localPoint)
         {
-            body.AddForceAtPosition(worldForce, body.position + body.rotation * localPoint);
+            body.AddForceAtPosition(worldForce, PhysicsPoint.On(body,localPoint).position);
         }
 
         void ApplyDrag()
@@ -238,7 +253,7 @@ namespace AzureFront.Flight
             void Resist(float z, float share)
             {
                 var point = Vector3.forward * z;
-                var v = velocity + Vector3.Cross(omega, point);
+                var v = PhysicsPoint.Flow(velocity,omega,point);
                 Vector3 drag = new(1120000 * v.x, 480000 * v.y, coefficient * v.z * Mathf.Abs(v.z));
                 Push(body.rotation * (-share * drag), point);
             }

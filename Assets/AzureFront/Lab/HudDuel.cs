@@ -123,7 +123,7 @@ namespace AzureFront.Lab
             Vector3 p=cam.WorldToScreenPoint(world);
             Vector2 center=new(Screen.width*.5f,Screen.height*.5f);
             Vector2 delta=new Vector2(p.x,Screen.height-p.y)-center;
-            if(p.z<=0) delta=-delta;
+            if(p.z<=0 && !cam.orthographic) delta=-delta;
             float extent=Mathf.Max(Mathf.Abs(delta.x)/(center.x-22),Mathf.Abs(delta.y)/(center.y-22));
             edge=p.z<=0 || extent>1;
             if(edge && extent<.001f) return new Vector2(center.x,Screen.height-22);
@@ -308,7 +308,7 @@ namespace AzureFront.Lab
             for(int i=1;i<tags.Length;i++)
                 tags[i].text.style.display=tags[i].visible?DisplayStyle.Flex:DisplayStyle.None;
             paths.MarkDirtyRepaint();
-            legend.text=duel.commandMode?"TAB Targeting    LMB Ally > Move / Enemy    RMB + Wheel Altitude":
+            legend.text=duel.Result!=null?"M Close    R Restart match":duel.commandMode?"TAB Targeting    LMB Ally > Move / Enemy    RMB + Wheel Altitude":
                 "TAB Command    LMB Lock    RMB Pop    1 / 2 Group    Space Auto fire";
             Place(commandLabel,map?8:x-170,map?8:y+78,340,25);
             Place(selectedLabel,map?Screen.width-348:x-170,map?8:y+103,340,22);

@@ -1,4 +1,4 @@
-# Fjord · Azure Front 0.2.4
+# Fjord · Azure Front
 
 [Fjord.unity](../Assets/AzureFront/Fjord/Fjord.unity) contains the bootstrap and resource references. On Play, [FjordMap](../Assets/AzureFront/Fjord/FjordMap.cs) creates Unity Terrain, a collider, water and sites. The editor initially shows only the bootstrap. All inputs are local. Play requires neither Python nor network access.
 
@@ -13,9 +13,9 @@
 
 The X and Z limits are −37,500 to +37,500 m, with north along +Z. The playable area contains 3751 × 3751 vertices and 28,125,000 full-resolution triangles. A 3,460 m border on each side extends the mountains and provides entry clearance. A HUD warning indicates the playable boundary. Land ends outside the border.
 
-[Heights.bytes](../Assets/AzureFront/Fjord/Heights.bytes) contains 4097 × 4097 headerless unsigned 16-bit little-endian samples. The first row is south. Spacing is 20 m. Height in meters is `sample × 5000 / 65535 − 1000`. Center indices are (2048, 2048). Exclude 173 samples on each side for the playable field. Unity Terrain renders with LOD while collision retains full resolution. Projectile tests first check cached peaks in 320 × 320 m blocks.
+[Heights.bytes](../Assets/AzureFront/Fjord/Heights.bytes) contains 4097 × 4097 headerless unsigned 16-bit little-endian samples. The first row is south. Spacing is 20 m. Height in meters is `sample × 5000 / 65535 − 1000`. Center indices are (2048, 2048). Exclude 173 samples on each side for the playable field. [Adaptive terrain](Decisions/FjordTerrain.md) uses four visual levels while Unity Terrain retains full-resolution collision. Projectile tests first check cached peaks in 320 × 320 m blocks.
 
-[Site coordinates](../Assets/AzureFront/Fjord/Sites.json) follow the supplied sketch. Each 2,500 × 60 m runway sits on a 3,500 × 1,200 m flat strip. Forward sites have a 620 × 620 m flat core. Slopes blend around the sites. Runways, markings and pads are visible. Buildings, garrisons, economy, repair, cities and vegetation are pending.
+[Site coordinates](../Assets/AzureFront/Fjord/Sites.json) follow the supplied sketch. Each 2,500 × 60 m runway sits on a 3,500 × 1,200 m flat strip. Forward sites have a 620 × 620 m flat core. Slopes blend around the sites. Runways, markings and pads are visible. Buildings, garrisons, economy, repair, and cities are pending. Fjord now renders [woodland](Decisions/Alpine.md).
 
 ## 0.2.4 verification flight
 
@@ -33,8 +33,8 @@ The timer covers FlightLab.FixedUpdate including flight and projectiles. PhysX s
 
 ## Sources and adaptation
 
-Reference center 68.425° N, 17.42° E. Terrarium z12 data were sampled at 20 m. Water outlines follow the original z9 atlas to preserve narrow land bridges and sites. Coastlines were refined procedurally. Underwater relief is approximate. Lowlands were raised above water. Slopes above 200 m were progressively amplified to 1.25× above 1,300 m source elevation. The playable peak is about 2,332 m.
+Reference center 68.425° N, 17.42° E. Terrarium z12 data were sampled at 20 m. Water outlines follow the original z9 atlas to preserve narrow land bridges and sites. Coastlines were refined procedurally. Underwater relief is approximate. Lowlands were raised above water. Slopes above 200 m were progressively amplified to 1.25× above 1,300 m source elevation. After procedural erosion the playable peak is about 2,339 m.
 
-Run `python -B -X utf8 Tools/Fjord.py` from the root with NumPy, SciPy and Pillow to replace Heights.bytes, Sites.json and Relief.png. Tiles are cached in work/terrain. Then run `python -B -X utf8 Tools/BakeAlpine.py` and `python -B -X utf8 Tools/BakeHighlands.py` to update the [terrain lighting maps](Decisions/Alpine.md). In the editor use Azure Front → Verify Fjord.
+Run `python -B -X utf8 Tools/BakeFjord.py` with NumPy, SciPy and Pillow for an offline rebuild of the heightfield, chart, drainage, lighting, ecology and visual hierarchy. The original source and site generator `Tools/Fjord.py` replaces the checkpoint and Sites.json before running the same bake. It uses work/terrain and downloads missing source tiles. See [generation and geometry](Decisions/FjordTerrain.md).
 
 Terrain Tiles was accessed on 2026-12-19 from [AWS Open Data](https://registry.opendata.aws/terrain-tiles/). [Mapzen attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Norway terrain data © Kartverket. Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.

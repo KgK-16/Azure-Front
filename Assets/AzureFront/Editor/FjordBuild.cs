@@ -24,8 +24,11 @@ namespace AzureFront.Editor
             try
             {
                 var map=scene.GetRootGameObjects()[0].GetComponent<FjordMap>();
-                if(!map || !map.relief || !map.layout || !map.alpine || !map.seaShader || !map.skyShader || !map.forestShader)
+                if(!map || !map.relief || !map.layout || !map.alpine || !map.seaShader || !map.skyShader || !map.forestShader || !map.pavementShader)
                     throw new System.Exception("Fjord assets missing");
+                if(!map.heights || !map.splits || map.splits.GetData<byte>().Length!=FjordMap.N*FjordMap.N)
+                    throw new System.Exception("Missing Fjord surface hierarchy");
+                CheckBake(map.alpine, "_Drainage", 2048, TextureWrapMode.Clamp);
                 CheckBake(map.alpine, "_Massif", 4096, TextureWrapMode.Clamp);
                 CheckBake(map.alpine, "_Bedrock", 512, TextureWrapMode.Repeat);
                 CheckBake(map.alpine, "_Fracture", 512, TextureWrapMode.Repeat);

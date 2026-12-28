@@ -6,7 +6,9 @@ With 20 continuous bursts at 3,000 m, the grid took 0.618 ms per 20 ms step. Pro
 
 ## Method
 
-Windows x64, Unity 6000.3.28f1, Core i7-11700F. Each gun fires 50 rounds per second horizontally over water with a plate 5 m beside its trajectory. Each pair has a FireRange and registers its own plates. The PhysX scene contains all plates. After a 300-step warmup, rotate mode order across three 100-step samples with 10 additional steps before each sample.
+Windows x64, Unity 6000.3.28f1, Core i7-11700F. Each gun fires 50 rounds per second horizontally over water with a plate 5 m beside its trajectory. Each pair has a FireRange and registers its own plates. The PhysX scene contains all plates. The historical run rotated three 100-step blocks per mode after 300 warmup steps, excluding 10 steps before each block. It reported the upper middle timing and final-step rays.
+
+The current runner rotates through every mode position. Each block records 100 steps after 10 excluded steps. Rays sum over measured steps. Median averages the middle pair and p95 uses nearest rank. The historical numbers below have not been regenerated.
 
 | Guns | Altitude, m | Rounds after step | Grid, ms | Nearby, ms | Direct, ms |
 |---:|---:|---:|---:|---:|---:|

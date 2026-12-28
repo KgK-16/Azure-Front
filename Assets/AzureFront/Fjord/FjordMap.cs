@@ -6,15 +6,17 @@ namespace AzureFront
 {
     public sealed class FjordMap : MonoBehaviour
     {
-        public TextAsset heights,layout;
+        public TextAsset heights,layout,splits;
+        FjordSurface surface;
         public Texture2D relief,pineAtlas,stands;
         public Material alpine;
-        public Shader seaShader,skyShader,forestShader;
+        public Shader seaShader,skyShader,forestShader,pavementShader;
         Mesh forestGrid;
         Material forest;
         Terrain land;
         TerrainData data;
-        Material sea,sky;
+        Material sea,sky,pavement;
+        readonly System.Collections.Generic.List<Mesh> planes=new();
         public Renderer Water { get; private set; }
 
         [Serializable] public class Site
@@ -36,14 +38,28 @@ namespace AzureFront
         public void Build(Shapes art,bool headless)
         {
             Sites=JsonUtility.FromJson<Layout>(layout.text).sites;
-            var raw=heights.bytes;
+            var raw=heights.GetData<byte>();
             if(raw.Length!=N*N*2) throw new InvalidOperationException("Expected 4097 x 4097 R16 LE");
             var elevation=new float[N,N];
             int i=0;
             for(int z=0;z<N;z++)
-            for(int x=0;x<N;x++,i+=2)
-                elevation[z,x]=(raw[i]+256*raw[i+1])/65535f;
-            CachePeaks(elevation);
+            {
+                int bz=Mathf.Min(z>>4,255);
+                int high=0;
+                for(int x=0;x<N;x++,i+=2)
+                {
+                    int sample=raw[i]+256*raw[i+1];
+                    elevation[z,x]=sample/65535f;
+                    high=Mathf.Max(high,sample);
+                    if(x==0 || (x&15)!=0) continue;
+                    int bx=(x>>4)-1;
+                    float top=high/65535f*5000-999;
+                    peaks[bz,bx]=(z&15)==0 && z<N-1?top:Mathf.Max(peaks[bz,bx],top);
+                    if(z>0 && z<N-1 && (z&15)==0)
+                        peaks[bz-1,bx]=Mathf.Max(peaks[bz-1,bx],top);
+                    high=sample;
+                }
+            }
             data=new TerrainData { heightmapResolution=N, size=new Vector3(81920,5000,81920) };
             data.SetHeights(0,0,elevation);
             var obj=Terrain.CreateTerrainGameObject(data);
@@ -51,19 +67,20 @@ namespace AzureFront
             obj.transform.position=new Vector3(-40960,-1000,-40960);
             land=obj.GetComponent<Terrain>();
             if(!Ground) obj.AddComponent<TerrainCollider>().terrainData=data;
-            land.heightmapPixelError=3;
-            land.basemapDistance=150000;
-            land.drawInstanced=true;
-            land.materialTemplate=alpine;
+            // Keep simulation heights independent of visual LOD.
+            land.drawHeightmap=false;
+            land.drawTreesAndFoliage=false;
             if(headless) return;
+            surface=new FjordSurface(this,elevation);
             BuildForest();
             sky=new Material(skyShader);
             RenderSettings.skybox=sky;
             sea=new Material(seaShader);
-            Water=art.Part(null,"Fjord sea",Vector3.down,new Vector3(81920,2,81920),"295976").GetComponent<Renderer>();
-            Water.sharedMaterial=sea;
-            Water.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            foreach(var site in Sites) BuildSite(site,art);
+            Water=Plane("Fjord sea",null,-40960,40960,40960,sea);
+            pavement=new Material(pavementShader);
+            foreach(var site in Sites)
+                if(site.airfield) Plane(site.id,site,-34,460,1252,pavement);
+                else Plane(site.id,site,-170,170,135,pavement);
         }
 
         // The shader anchors these crown slots to world cells. See Docs/Decisions/Alpine.md.
@@ -118,17 +135,27 @@ namespace AzureFront
         // Full-resolution collision is needed only below the highest point in the crossed blocks.
         // Each 320 m block includes the outer row and column of its neighbours.
         readonly float[,] peaks=new float[256,256];
-        void CachePeaks(float[,] samples)
+        // Bound each short segment by all terrain vertices supporting its cells.
+        public float RoutePeak(Vector3 a,Vector3 b)
         {
-            for(int z=0;z<256;z++)
-            for(int x=0;x<256;x++)
+            var raw=heights.GetData<byte>();
+            int steps=Mathf.Max(1,Mathf.CeilToInt(Mathf.Max(Mathf.Abs(b.x-a.x),Mathf.Abs(b.z-a.z))/20));
+            int high=0;
+            static int Cell(float v)=>Mathf.Clamp(Mathf.FloorToInt((v+40960)/20),0,N-2);
+            int x=Cell(a.x),z=Cell(a.z);
+            for(int i=1;i<=steps;i++)
             {
-                float high=0;
-                for(int v=0;v<=16;v++)
-                for(int u=0;u<=16;u++)
-                    high=Mathf.Max(high,samples[16*z+v,16*x+u]);
-                peaks[z,x]=high*5000-999;
+                var p=Vector3.Lerp(a,b,(float)i/steps);
+                int u=Cell(p.x),v=Cell(p.z);
+                for(int row=Mathf.Min(z,v);row<=Mathf.Max(z,v)+1;row++)
+                for(int col=Mathf.Min(x,u);col<=Mathf.Max(x,u)+1;col++)
+                {
+                    int offset=2*(row*N+col);
+                    high=Mathf.Max(high,raw[offset]+256*raw[offset+1]);
+                }
+                x=u; z=v;
             }
+            return Mathf.Max(0,high/65535f*5000-999);
         }
 
         static int Block(float v)=>Mathf.Clamp(Mathf.FloorToInt((v+40960)/320),0,255);
@@ -143,45 +170,32 @@ namespace AzureFront
             return false;
         }
 
-        // All pads sit on level terrain. The markings have no separate collision surface.
-        void BuildSite(Site s,Shapes art)
+        // A single draw per site. The same footprint is used in each depth and color pass.
+        Renderer Plane(string label,Site site,float left,float right,float length,Material material)
         {
-            var root=new GameObject(s.id).transform;
-            root.SetPositionAndRotation(s.Position,Quaternion.Euler(0,s.yaw,0));
-            string tint=s.id[0]=='B'?"3AA7EC":"EF6444";
-            void Slab(float x,float z,float w,float l,string paint,float h=.12f)
+            var obj=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer));
+            obj.transform.SetParent(transform,false);
+            var mesh=new Mesh {
+                name=label,
+                vertices=new[] {
+                    new Vector3(left,0,-length),new Vector3(left,0,length),
+                    new Vector3(right,0,length),new Vector3(right,0,-length)
+                },
+                triangles=new[]{0,1,2,0,2,3}
+            };
+            planes.Add(mesh);
+            if(site!=null)
             {
-                var t=art.Part(root,"Pavement",new Vector3(x,h-.04f,z),new Vector3(w,.08f,l),paint);
-                t.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                obj.transform.SetPositionAndRotation(site.Position+Vector3.up*.14f,Quaternion.Euler(0,site.yaw,0));
+                var flags=new Vector2(site.airfield?1:0,site.id[0]=='B'?1:0);
+                mesh.uv=new[]{flags,flags,flags,flags};
             }
-            if(s.airfield)
-            {
-                Slab(0,0,60,2500,"41494C");
-                Slab(218,0,34,2170,"667072");
-                Slab(335,0,200,720,"697375");
-                for(int end=-1;end<=1;end+=2)
-                {
-                    Slab(115,end*1068,170,34,"667072");
-                    Slab(end*28,0,1.4f,2480,"E7E5D6",.22f);
-                    for(int i=-5;i<=5;i++)
-                        Slab(i*4.6f,end*1210,2.4f,42,"E7E5D6",.22f);
-                    Slab(0,end*1160,52,6,tint,.22f);
-                    for(int i=0;i<3;i++)
-                        Slab(335,end*(65+110*i),158,4,"E7B948",.22f);
-                }
-                for(int i=-18;i<=18;i++) Slab(0,62*i,2,32,"E7E5D6",.22f);
-            }
-            else
-            {
-                Slab(0,0,340,270,"646D6C");
-                Slab(0,0,120,120,"41494C",.20f);
-                Slab(0,0,44,7,"EFE7CC",.28f);
-                for(int j=-1;j<=1;j+=2)
-                {
-                    Slab(21*j,0,7,60,"EFE7CC",.28f);
-                    Slab(0,112*j,300,9,tint,.22f);
-                }
-            }
+            obj.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=obj.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            return renderer;
         }
 
         public static Rect Bounds
@@ -207,9 +221,12 @@ namespace AzureFront
 
         void OnDestroy()
         {
+            surface?.Dispose();
             if(forestGrid) Destroy(forestGrid);
             if(forest) Destroy(forest);
             if(data) Destroy(data);
+            foreach(var plane in planes) Destroy(plane);
+            if(pavement) Destroy(pavement);
             if(sea) Destroy(sea);
             if(sky) Destroy(sky);
         }

@@ -98,18 +98,8 @@ for name,px,py,angle,alt in [
 # R16 little endian, south first. Same scaling as Unity terrain.
 q=np.round((h[::-1]+1000)*65535/5000)
 assert q.min()>=0 and q.max()<=65535
-q.astype('<u2').tofile(out/'Heights.bytes')
+from BakeFjord import SOURCE, build
+q=q.astype('<u2')
+np.savez_compressed(SOURCE,dx=np.diff(q,axis=1,prepend=np.zeros((len(q),1),dtype=q.dtype)))
 (out/'Sites.json').write_text(json.dumps(dict(sites=sites),indent=2)+'\n',encoding='utf8')
-h=h[173:-173,173:-173]
-print('Range',h.min(),h.max(),'water',round(float((h<0).mean()),4))
-# Shaded relief, north up. Colour bands, fine contours and two scales of ambient occlusion.
-a=nd.zoom(h,1536/3751,order=1)
-gy,gx=np.gradient(a,75000/1535)
-light=(.66+gx*1.35+gy*1.08)/(1+3*(gx**2+gy**2))**.5
-light=np.clip(.67+.54*light+.0011*(a-nd.gaussian_filter(a,7)),.43,1.56)
-levels=[-250,-40,0,1,80,330,600,900,1200,1500,1900,2400]
-palette=np.array([[7,36,55],[14,66,88],[66,148,158],[189,202,155],[133,172,137],[93,145,118],[79,118,107],[163,159,112],[176,147,114],[159,132,119],[201,202,197],[245,248,255]])
-rgb=np.stack([np.interp(a,levels,k) for k in palette.T],-1)
-rgb*=np.where(a>0,light,1)[:,:,None]
-rgb[abs(a)<2]=[167,218,206]
-Image.fromarray(np.uint8(np.clip(rgb,0,255))).save(out/'Relief.png')
+build()

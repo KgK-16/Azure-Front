@@ -27,6 +27,8 @@ namespace AzureFront.Match
         public Track Contact(int id) => detection.Contact(0,id);
         public float Height(Vector3 p) => map?Mathf.Max(0,map.Height(p)):0;
 
+        public float RoutePeak(Vector3 a,Vector3 b) => map?map.RoutePeak(a,b):0;
+
         public FjordDuel(FjordMap map,SkirmishRules rules)
         {
             this.map=map;
@@ -62,7 +64,7 @@ namespace AzureFront.Match
                     peak=Mathf.Max(peak,Height(Vector3.Lerp(spawn[i],end,j/(rules.gap*10f))));
             }
             float altitude=Mathf.Max(highestSpawn+100,Mathf.Min(3000,peak+rules.clearance));
-            detection=new DetectionManager(map,Count,Count) { CloseRange=rules.proximity*1000 };
+            detection=new DetectionManager(map,Count,Count,split:Side,extra:Count*32) { CloseRange=rules.proximity*1000 };
             for(int i=0;i<Count;i++)
             {
                 var fleet=rules.Fleet(i);
@@ -76,16 +78,27 @@ namespace AzureFront.Match
                 sensor.radar=fleet.radar*1000;
                 sensor.optics=fleet.optics*1000;
                 sensor.clutter=rules.clutter*.01f;
-                sensor.searchTicks=rules.search*50;
-                sensor.trackTicks=rules.track*50;
             }
         }
 
-        public void BeforeStep(SpearFlight[] ships,int tick)
+        internal CombatOperations operations;
+        internal int Committed(int id,int target)
+        {
+            int assigned=operations?.Assigned(target)??0;
+            var track=detection.Contact(Team(id),target);
+            for(int i=0;i<Count;i++)
+            {
+                if(i==id || Team(i)!=Team(id) || !detection.units[i].alive) continue;
+                var main=control[i].Groups[0];
+                if(main.Target==track && main.Authorized) assigned++;
+            }
+            return assigned;
+        }
+        public void BeforeStep(SpearFlight[] ships,FlightState[] view,int tick)
         {
             for(int i=0;i<Count;i++)
             {
-                var state=ships[i].Read();
+                var state=view[i]=ships[i].Read();
                 ref var u=ref detection.units[i];
                 u.position=state.position;
                 u.velocity=state.velocity;
@@ -93,10 +106,15 @@ namespace AzureFront.Match
                 u.alive=state.hullHp>0;
                 u.emissions=tick<flashUntil[i]?.3f:0;
             }
+            operations?.Observe(view,tick);
             detection.Step(tick);
             for(int i=1;i<Count;i++)
-                if((tick+i)%rules.Fleet(i).reaction==0 && detection.units[i].alive)
-                    pilots[i].Think(ships[i].Read(),this,tick,ref commands[i]);
+            {
+                if(!detection.units[i].alive) continue;
+                if((tick+i)%rules.Fleet(i).reaction==0)
+                    pilots[i].Think(view[i],this,tick,ships[i].ClimbRate);
+                pilots[i].Steer(view[i],ref commands[i]);
+            }
         }
 
         // A designation alone is silent. Notify only after the battery really released a round.
@@ -118,7 +136,7 @@ namespace AzureFront.Match
                 var guns=frame.guns[i];
                 if(guns.mainShots!=lastMain[i]) Threat(i,0,tick);
                 if(guns.smallShots!=lastSmall[i]) Threat(i,1,tick);
-                if(guns.mainShots!=lastMain[i] || guns.smallShots!=lastSmall[i]) flashUntil[i]=tick+20;
+                if(guns.mainShots!=lastMain[i] || guns.smallShots!=lastSmall[i]) flashUntil[i]=tick+21;
                 lastMain[i]=guns.mainShots;
                 lastSmall[i]=guns.smallShots;
                 if(view[i].hullHp>0)

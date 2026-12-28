@@ -94,8 +94,25 @@ namespace AzureFront.Lab
             indices.Add(v); indices.Add(v+2); indices.Add(v+3);
         }
 
-        public void Draw(CombatFrame frame,int local)
+        CombatFrame drawn;
+        int drawnStep,drawnCount;
+        Vector3 drawnPosition;
+        Quaternion drawnRotation;
+
+        public void Draw(CombatFrame frame,int local,bool hidden,int step)
         {
+            var current=frame.guns[local];
+            if(current.mainShots>last.mainShots) sound.PlayOneShot(heavy,0.65f);
+            if(current.smallShots>last.smallShots) sound.PlayOneShot(light,0.22f);
+            last=current;
+            if(hidden) { drawn=null; return; }
+            if(drawn==frame && drawnStep==step && drawnCount==frame.traces.Count &&
+                drawnPosition.Equals(eye.position) && drawnRotation.Equals(eye.rotation)) return;
+            drawn=frame;
+            drawnStep=step;
+            drawnCount=frame.traces.Count;
+            drawnPosition=eye.position;
+            drawnRotation=eye.rotation;
             for(int i=0;i<plates.Length;i++)
             {
                 if(plates[i].activeSelf!=(frame.hp[i]>0)) plates[i].SetActive(frame.hp[i]>0);
@@ -103,10 +120,6 @@ namespace AzureFront.Lab
                 health[i].localScale=new Vector3(width,6,0.1f);
                 health[i].localPosition=new Vector3((width-42)*0.5f,-29,-1.06f);
             }
-            var current=frame.guns[local];
-            if(current.mainShots>last.mainShots) sound.PlayOneShot(heavy,0.65f);
-            if(current.smallShots>last.smallShots) sound.PlayOneShot(light,0.22f);
-            last=current;
             vertices.Clear(); colors.Clear(); indices.Clear(); coords.Clear();
             Vector3 right=eye.right, up=eye.up;
             foreach(var fx in frame.traces)
@@ -120,6 +133,7 @@ namespace AzureFront.Lab
                     float width=Mathf.Max(0.24f,Vector3.Distance(p,eye.position)*0.00155f);
                     Vector3 path=fx.b-p;
                     Vector3 side=Vector3.Cross(eye.forward,path).normalized;
+                    if(side.sqrMagnitude==0) side=right;
                     Glow(p+path*0.5f,path*0.59f,side*width,orange);
                     Glow(fx.b,right*width*1.6f,up*width*1.6f,new Color(1,0.66f,0.13f,size));
                     continue;
@@ -146,6 +160,7 @@ namespace AzureFront.Lab
             }
             mesh.Clear();
             if(vertices.Count==0) return;
+            if(vertices.Count>65535 && mesh.indexFormat!=UnityEngine.Rendering.IndexFormat.UInt32) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetUVs(0,coords);
             mesh.SetTriangles(indices,0);
         }

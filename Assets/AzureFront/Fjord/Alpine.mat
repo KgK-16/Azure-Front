@@ -37,6 +37,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 9f1e03236dc24fbea9938a9a095c285c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Drainage:
+        m_Texture: {fileID: 2800000, guid: 010d3ea8013a412cbf0ce8d218fcac9c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Meadow:
         m_Texture: {fileID: 2800000, guid: 7053113e75ab408a95081ee0de3f0e0d, type: 3}
         m_Scale: {x: 1, y: 1}

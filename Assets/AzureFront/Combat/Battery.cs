@@ -17,11 +17,13 @@ namespace AzureFront.Combat
     {
         public const int Reload=650, Interval=325, AutoInterval=1;
         public GunStatus status;
+        public readonly Magazine magazine=new();
         internal int reloadTicks=Reload;
         int previousTrigger, autoDelay;
 
         public void Reset(int trigger)
         {
+            magazine.Fill();
             previousTrigger=trigger;
             status=default;
             autoDelay=0;
@@ -42,21 +44,21 @@ namespace AzureFront.Combat
             {
                 return Defence();
             }
-            return Main();
+            return Main(type);
         }
 
         internal int Defence()
         {
-            if(autoDelay>0) return -1;
+            if(autoDelay>0 || !magazine.Take(Round.APDS20)) return -1;
             status.smallShots++;
             autoDelay=AutoInterval;
             return 2;
         }
 
-        internal int Main()
+        internal int Main(Round type)
         {
             int barrel=status.next;
-            if(status.delay>0 || (barrel==0?status.left:status.right)>0) return -1;
+            if(status.delay>0 || (barrel==0?status.left:status.right)>0 || !magazine.Take(type)) return -1;
             if(barrel==0) status.left=reloadTicks;
             else status.right=reloadTicks;
             status.delay=reloadTicks/2;

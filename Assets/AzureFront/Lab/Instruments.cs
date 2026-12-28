@@ -268,7 +268,7 @@ namespace AzureFront.Lab
                 >=0 and <6 => "PLATE "+gun.target, 6 => "HULL", 11 => "MISSILE", 12 => "BOMB",
                 >=7 and <=10 => "TURBINE "+(gun.target-6), _ => ""
             };
-            string result = gun.result == Result.Penetrated ? $"-{gun.damage} HP" : gun.result.ToString().ToUpperInvariant();
+            string result = gun.result == Result.Penetrated ? (gun.damage==0?"0 HP":$"-{gun.damage} HP") : gun.result.ToString().ToUpperInvariant();
             return $"{part}  ARMOR {gun.armour}  {result}  {gun.remaining} HP LEFT";
         }
 
@@ -297,7 +297,7 @@ namespace AzureFront.Lab
             timing.text = $"{ship.mass.Tonnes:F0} T" + (s.accelerationTime > 0 ?
                 $"    0-{ship.cruiseKmh:F0} KM/H  {s.accelerationTime:F2}s" : "");
             assist.text = (s.assist ? "ASSIST" : "MANUAL") + (pilot.freeLook && commandLabel==null ? "   MOUNTS LOCKED" : "");
-            hull.text = s.hullHp<=0 ? "HULL LOST   /   R RESET" : $"HULL  {s.hullHp} HP";
+            hull.text = s.hullHp<=0 ? (commandLabel==null ? "HULL LOST   /   R RESET" : "HULL LOST   /   R RESTART MATCH") : $"HULL  {s.hullHp} HP";
             Vector3 angles = s.rotation.eulerAngles;
             heading.text = $"{Mathf.RoundToInt(angles.y)%360:000}°";
             course.text = !s.assist ? "" : $"HDG SET  {Mathf.Repeat(Mathf.Round(s.heading),360):000}°";

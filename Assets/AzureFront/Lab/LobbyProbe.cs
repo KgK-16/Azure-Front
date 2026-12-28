@@ -27,34 +27,45 @@ namespace AzureFront.Lab
 
     public sealed partial class FlightLab
     {
-        static bool CheckRadarTiming()
+        static bool CheckDetectionTiming()
         {
-            var radar=new Sensors.DetectionManager(null,3,1);
-            radar.sensors[0]=Sensors.SensorComponent.Create(Sensors.ContactType.Spear);
-            radar.sensors[0].searchTicks=150;
-            radar.sensors[0].trackTicks=100;
-            radar.sensors[0].optics=0;
-            for(int i=0;i<3;i++)
+            // Targets at phases 50, 100 and 150 use radar, optics and proximity respectively.
+            var manager=new Sensors.DetectionManager(null,4,1);
+            manager.sensors[0]=Sensors.SensorComponent.Create(Sensors.ContactType.Spear);
+            for(int i=0;i<4;i++)
             {
-                radar.units[i]=Sensors.DetectableComponent.Create(Sensors.ContactType.Spear,i==0?0:1);
-                radar.units[i].position=new Vector3(0,1000,15000*i);
+                ref var unit=ref manager.units[i];
+                unit=Sensors.DetectableComponent.Create(Sensors.ContactType.Spear,i==0?0:1);
+                unit.position=new Vector3(0,1000,i==0?0:i==1?15000:i==2?9000:3000);
+                if(i>=2) unit.baseline=0;
+                if(i==3) unit.visual=0;
             }
-            radar.units[2].baseline=0;
-            for(int tick=0;tick<=250;tick++)
+            for(int tick=0;tick<=550;tick++)
             {
-                if(tick==110) { radar.units[1].baseline=0; radar.units[2].baseline=1; }
-                if(tick==160) radar.units[2].baseline=0;
-                radar.Step(tick);
-                if(radar.Contact(0,1).IsDetected!=(tick<200) ||
-                    radar.Contact(0,2).IsDetected!=(tick>=150 && tick<250)) return false;
+                for(int j=1;j<=3;j++)
+                {
+                    if(tick==50*j+1) manager.units[j].position.z+=150000;
+                    if(tick==50*j+201) manager.units[j].position.z-=150000;
+                }
+                manager.Step(tick);
+                for(int j=1;j<=3;j++)
+                {
+                    int age=tick-50*j;
+                    bool visible=(age>=0 && age<200) || age>=400;
+                    var contact=manager.Contact(0,j);
+                    if(contact.IsDetected!=visible || (visible && contact.Position!=manager.units[j].position))
+                        return false;
+                }
             }
-            return true;
+            manager.units[3].alive=false;
+            manager.Step(551);
+            return !manager.Contact(0,3).IsDetected;
         }
 
         IEnumerator CheckLobbyMatch()
         {
-            while(ticks<35) yield return null;
-            bool timing=CheckRadarTiming();
+            yield return WaitForProbeTick("-afLobbyProbe",55);
+            bool timing=CheckDetectionTiming();
             bool ok=timing && ocean && count==6 && duel.Side==2 && duel.rules.opponents==4 &&
                 view[0].hullHp==9000 && view[2].hullHp==9500 && duel.detection.sensors[5].radar==95000 &&
                 duel.Contact(2).IsDetected && duel.pilots[5].Target>=0;

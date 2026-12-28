@@ -34,21 +34,35 @@ namespace AzureFront.AI
             if(forced>=0) return forced;
             if(fleet.priority==0 && tick<evadeUntil && attacker>=0 && sensors.Contact(team,attacker).IsDetected) return attacker;
             int nearest=-1;
-            float best=float.MaxValue;
+            float best=float.NegativeInfinity;
             for(int i=team==0?battle.Side:0;i<(team==0?battle.Count:battle.Side);i++)
             {
                 var track=sensors.Contact(team,i);
                 if(!track.IsDetected) continue;
                 float sq=(track.Position-origin).sqrMagnitude;
-                if(sq<best) { best=sq; nearest=i; }
+                float danger=FireAssessment.Threat(track,origin,attacker==i && tick<evadeUntil);
+                float score=FireAssessment.Priority(sq,danger,battle.Committed(id,i));
+                if(score>best) { best=score; nearest=i; }
             }
             return nearest;
         }
 
-        public void Think(in FlightState ship,FjordDuel battle,int tick,ref PilotCommand command)
+        float desiredHeading,desiredAltitude,desiredPower;
+        bool ready;
+
+        public void Steer(in FlightState ship,ref PilotCommand command)
         {
             command.ReleaseAxes();
             command.freeLook=true;
+            if(!ready) return;
+            float turn=Mathf.DeltaAngle(ship.heading,desiredHeading);
+            command.yaw=turn>1?1:turn< -1?-1:0;
+            command.throttle=ship.throttle<desiredPower-.02f?1:ship.throttle>desiredPower+.02f?-1:0;
+            command.climb=ship.altitude<desiredAltitude-1?1:ship.altitude>desiredAltitude+1?-1:0;
+        }
+
+        public void Think(in FlightState ship,FjordDuel battle,int tick,float climbRate)
+        {
             var weapons=battle.control[id];
             Target=Choose(ship.position,battle,tick);
             var track=Target>=0?battle.detection.Contact(team,Target):null;
@@ -71,7 +85,7 @@ namespace AzureFront.AI
             float sq=delta.sqrMagnitude;
             float distance=Mathf.Sqrt(sq);
             Vector3 axis=distance>1?delta/distance:ship.rotation*Vector3.forward;
-            float speed=ship.velocity.magnitude;
+            float speed=new Vector2(ship.velocity.x,ship.velocity.z).magnitude;
             float remaining=Moving?distance:Mathf.Max(0,distance-(live?fleet.standoff:0));
             // Start braking before arrival. The S-70 coasts for a long time at idle.
             float throttle=Mathf.Clamp01((remaining-10*speed)/1800);
@@ -98,16 +112,27 @@ namespace AzureFront.AI
                 throttle=0;
             }
             else if(holding) heading=ship.heading;
-            float turn=Mathf.DeltaAngle(ship.heading,heading);
-            command.yaw=turn>1?1:turn< -1?-1:0;
-            if(Mathf.Abs(turn)>65) throttle=0;
-            command.throttle=ship.throttle<throttle-.02f?1:ship.throttle>throttle+.02f?-1:0;
+            if(Mathf.Abs(Mathf.DeltaAngle(ship.heading,heading))>65) throttle=0;
             Vector3 course=Quaternion.Euler(0,heading,0)*Vector3.forward;
-            Vector3 ahead=position+ship.velocity*12;
-            float safe=100+Mathf.Max(0,Mathf.Max(battle.Height(ahead),battle.Height(position)));
-            safe=Mathf.Max(safe,100+battle.Height(position+course*Mathf.Min(distance,1100)));
-            altitude=Mathf.Max(altitude,safe);
-            command.climb=ship.altitude<altitude-1?1:ship.altitude>altitude+1?-1:0;
+            float safe=100+Mathf.Max(battle.RoutePeak(position,position+ship.velocity*12),
+                battle.RoutePeak(position,position+course*Mathf.Min(distance,1100)));
+            // Reserve the first 12 s for response lag. Start climbing before a distant ridge
+            // enters the braking window, without forcing a climb to every distant summit.
+            if(speed>1)
+            {
+                for(int seconds=12;seconds<60;seconds+=12)
+                {
+                    var from=position+ship.velocity*seconds;
+                    var to=from+ship.velocity*12;
+                    float required=100+battle.RoutePeak(from,to)-climbRate*(seconds-12);
+                    altitude=Mathf.Max(altitude,required);
+                }
+            }
+            if(ship.position.y<safe-1) throttle=0;
+            desiredAltitude=altitude=Mathf.Max(altitude,safe);
+            desiredHeading=heading;
+            desiredPower=throttle;
+            ready=true;
             HasRoute=Moving || (live && (remaining>100 || dodge));
             Goal=Moving?Destination:position+axis*remaining;
             if(!Moving) Goal= new Vector3(Goal.x,altitude,Goal.z);

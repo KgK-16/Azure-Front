@@ -2,7 +2,7 @@
 
 **Archived baseline.** The executable at the delivery path now contains [XFA Seablade 6.1](../Fighter/Guide.md). The captures, controls, measurements and hashes below apply only to the earlier Twin-Fin build.
 
-Unity 6000.3.28f1, project 0.2.5, Windows x64, URP. The [player](../../Builds/Windows/Azure%20Front.exe) was tested in the delivery folder. Keep its companion files together. [File hashes](Windows.sha256) cover the 170 files present after verification.
+Unity 6000.3.28f1, project 0.2.5, Windows x64, URP. The player at `Builds/Windows/Azure Front.exe` was tested in the delivery folder. Keep its companion files together. [File hashes](Windows.sha256) cover the 170 files present after verification.
 
 [Controls](../../README.md) · [Editing and assumptions](../Fighter/Guide.md) · [Flight code](../../Assets/AzureFront/Flight/StationFlight.cs) · [Model source](../../Assets/AzureFront/Lab/FighterModel.cs) · [Player adapter](../../Assets/AzureFront/Lab/FighterLab.cs)
 

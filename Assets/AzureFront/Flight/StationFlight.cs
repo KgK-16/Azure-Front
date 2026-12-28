@@ -1,4 +1,6 @@
 using System;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace AzureFront.Flight
@@ -8,6 +10,7 @@ namespace AzureFront.Flight
     {
         public float kg, alt_m, speed_mps, throttle, throttle_per_s;
         public Vector3 com, inertia, axes;
+        public FlightProfile profile;
         public Station[] stations;
         public Polar[] polars;
         public Jet[] jets;
@@ -17,7 +20,8 @@ namespace AzureFront.Flight
         {
             public string id;
             public int type, index;
-            public Vector3 position, rotation, mix;
+            public Vector3 position, rotation, mix, sampleOffset;
+            public float massKg;
             public float area_m2, trim_deg, limit_deg, rate_dps, effect;
         }
 
@@ -49,11 +53,12 @@ namespace AzureFront.Flight
         public float power;
     }
 
-    public sealed class StationFlight
+    public sealed class StationFlight : IDisposable
     {
         public struct State
         {
-            public float deflection, spool, integrity, alpha;
+            public float deflection, spool, integrity, alpha, rpm, strength;
+            public bool detached, failed;
             public Vector3 force, lift, drag;
         }
 
@@ -66,7 +71,19 @@ namespace AzureFront.Flight
         public StationFlight(AircraftData config)
         {
             data = config;
+            systems=config.profile!=null ? new FlightSystems(config) : null;
+            while(surfaces<config.stations.Length && config.stations[surfaces].type==0) surfaces++;
+            offsets=new int[config.polars.Length+1];
+            for(int j=0;j<config.polars.Length;j++) offsets[j+1]=offsets[j]+config.polars[j].cl.Length;
             int n = config.stations.Length;
+            samples=systems==null ? 1 : Mathf.Clamp(data.profile.wingSamples,1,3);
+            arms=new Vector3[surfaces+2*(samples-1)];
+            cruise=new float[surfaces];
+            for(int j=0;j<surfaces;j++)
+            {
+                var station=config.stations[j];
+                cruise[j]=config.polars[station.index].Sample(-station.rotation.x).x;
+            }
             chord = new Vector3[n];
             normal = new Vector3[n];
             state = new State[n];
@@ -81,77 +98,197 @@ namespace AzureFront.Flight
 
         public void Reset()
         {
-            for (int i=0; i<state.Length; i++)
-                state[i] = new State { integrity=1, deflection=data.stations[i].trim_deg, spool=data.throttle };
-        }
-
-        // All cross products use body axes. The adapter rotates both resultants once.
-        public void Step(Vector3 velocity, Vector3 omega, Vector3 com, float altitude, Stick stick, float dt)
-        {
-            var air = data.air;
-            int j = 1;
-            while (j < air.Length-1 && air[j].alt_m < altitude) j++;
-            var low = air[j-1];
-            var high = air[j];
-            float t = Mathf.InverseLerp(low.alt_m, high.alt_m, altitude);
-            float rho = Mathf.Lerp(low.rho_kg_m3, high.rho_kg_m3, t);
-            float power = Mathf.Lerp(low.thrust, high.thrust, t);
+            systems?.Reset();
             Force = Moment = Vector3.zero;
             for (int i=0; i<state.Length; i++)
+                state[i] = new State { integrity=1, strength=1, deflection=data.stations[i].trim_deg, spool=data.throttle };
+        }
+
+        readonly int surfaces, samples;
+        readonly float[] cruise;
+        readonly Vector3[] arms;
+        readonly int[] offsets;
+        PanelLoads job;
+        bool persistent;
+        public readonly FlightSystems systems;
+        public float Density { get; private set; }
+
+        public void Prepare()
+        {
+            persistent=true;
+            Allocate(Allocator.Persistent);
+        }
+
+        void Allocate(Allocator allocator)
+        {
+            if(job.panels.IsCreated) return;
+            job.panels=new NativeArray<PanelLoads.Panel>(arms.Length,allocator);
+            job.loads=new NativeArray<PanelLoads.Load>(arms.Length,allocator);
+            job.table=new NativeArray<Vector2>(offsets[offsets.Length-1],allocator);
+            for(int j=0;j<data.polars.Length;j++)
             {
-                var s = data.stations[i];
-                ref var a = ref state[i];
-                a.force = a.lift = a.drag = Vector3.zero;
-                a.alpha = 0;
-                if (a.integrity <= 0) continue;
-                var r = s.position - com;
-                var v = velocity + Vector3.Cross(omega,r);
-                if (s.type == 0)
+                var p=data.polars[j];
+                for(int i=0;i<p.cl.Length;i++) job.table[offsets[j]+i]=new Vector2(p.cl[i],p.cd[i]);
+            }
+        }
+
+        public void Dispose()
+        {
+            if(!job.panels.IsCreated) return;
+            job.panels.Dispose();
+            job.loads.Dispose();
+            job.table.Dispose();
+            persistent=false;
+        }
+
+        public float Atmosphere(float altitude,out float power)
+        {
+            var air=data.air;
+            int j=1;
+            while(j<air.Length-1 && air[j].alt_m<altitude) j++;
+            var low=air[j-1];
+            var high=air[j];
+            float t=Mathf.InverseLerp(low.alt_m,high.alt_m,altitude);
+            power=Mathf.Lerp(low.thrust,high.thrust,t);
+            return Mathf.Lerp(low.rho_kg_m3,high.rho_kg_m3,t);
+        }
+
+        public void Step(Vector3 velocity, Vector3 omega, Vector3 com, float altitude, Stick stick, float dt)
+        {
+            Allocate(Allocator.TempJob);
+            Density=job.density=Atmosphere(altitude,out float power);
+            Force=Moment=Vector3.zero;
+            var sys=systems;
+            var profile=data.profile;
+            float ground=sys==null || sys.reduced ? 0 : Mathf.InverseLerp(profile.span*.6f,0,sys.clearance);
+            int count=sys!=null && sys.reduced ? 1 : samples;
+            int panelCount=0;
+            for(int i=0;i<surfaces;i++)
+            {
+                var s=data.stations[i];
+                ref var a=ref state[i];
+                float demand=Vector3.Dot(s.mix,stick.axes);
+                float target=s.limit_deg>0 ? s.trim_deg+demand-Mathf.Abs(demand)*s.trim_deg/s.limit_deg : 0;
+                a.deflection=Mathf.MoveTowards(a.deflection,Mathf.Clamp(target,-s.limit_deg,s.limit_deg),s.rate_dps*dt);
+                bool wing=s.id=="WingL" || s.id=="WingR";
+                float sweep=wing && sys!=null ? Mathf.Cos(sys.sweep*Mathf.Deg2Rad) : 1;
+                int slices=wing ? count : 1;
+                var panel=new PanelLoads.Panel {
+                    chord=chord[i],normal=normal[i],area=s.area_m2*sweep/slices,wing=wing,
+
+                    offset=offsets[s.index],count=data.polars[s.index].cl.Length,
+                    angle=a.deflection*s.effect,strength=a.detached ? 0 : a.integrity,
+                    cruiseCl=cruise[i],ground=ground,flap=sys?.flap??0,brake=sys?.brake??0,
+                    spoiler=(profile?.spoiler??0)*(sys?.brake??0)
+                };
+                // Symmetric samples preserve the area and centroid of an intact panel.
+                for(int j=0;j<slices;j++)
                 {
-                    // Full input reaches either stop even when neutral is trimmed off center.
-                    float demand = Vector3.Dot(s.mix,stick.axes);
-                    float target = s.limit_deg>0 ? s.trim_deg + demand - Mathf.Abs(demand)*s.trim_deg/s.limit_deg : 0;
-                    target = Mathf.Clamp(target,-s.limit_deg,s.limit_deg);
-                    a.deflection = Mathf.MoveTowards(a.deflection,target,s.rate_dps*dt);
-                    float u = Vector3.Dot(v,chord[i]), w = Vector3.Dot(v,normal[i]);
-                    float square = u*u + w*w;
-                    if (square < 1e-8f) continue;
-                    a.alpha = Mathf.Atan2(-w,u) * Mathf.Rad2Deg;
-                    var c = data.polars[s.index].Sample(a.alpha + a.deflection*s.effect);
-                    // One speed factor is already in the unnormalized direction.
-                    float k = .5f*rho*s.area_m2*Mathf.Sqrt(square)*a.integrity;
-                    a.lift = (u*normal[i] - w*chord[i]) * (k*c.x);
-                    a.drag = -(u*chord[i] + w*normal[i]) * (k*c.y);
-                    a.force = a.lift + a.drag;
+                    var r=s.position-com;
+                    if(slices>1) r.x+=(j-(slices-1)*.5f)*profile.sampleSpacing;
+                    arms[panelCount]=r;
+                    panel.v=PhysicsPoint.Flow(velocity,omega,r+s.sampleOffset);
+                    job.panels[panelCount++]=panel;
                 }
-                else if (s.type == 1)
+            }
+            var handle=job.Schedule(panelCount,2);
+            float burn=0;
+            for(int i=surfaces;i<state.Length;i++)
+            {
+                var s=data.stations[i];
+                ref var a=ref state[i];
+                a.force=a.lift=a.drag=Vector3.zero;
+                if(a.detached || a.integrity<=0) { a.spool=0; continue; }
+                var v=PhysicsPoint.Flow(velocity,omega,s.position-com);
+                float speed=v.magnitude;
+                if(s.type==1)
                 {
-                    var jet = data.jets[s.index].points;
-                    float speed = v.magnitude;
-                    int k = 1;
-                    while (k < jet.Length-1 && jet[k].speed_mps < speed) k++;
-                    var p = jet[k-1];
-                    var q = jet[k];
-                    float f = Mathf.InverseLerp(p.speed_mps,q.speed_mps,speed);
-                    float tau = Mathf.Lerp(p.tau_s,q.tau_s,f);
-                    a.spool = Mathf.Lerp(a.spool,Mathf.Clamp01(stick.power),1-Mathf.Exp(-dt/tau));
-                    a.force = chord[i] * (Mathf.Lerp(p.newton,q.newton,f)*a.spool*power*a.integrity);
+                    var jet=data.jets[s.index].points;
+                    int k=1;
+                    while(k<jet.Length-1 && jet[k].speed_mps<speed) k++;
+                    var p=jet[k-1];
+                    var q=jet[k];
+                    float f=Mathf.InverseLerp(p.speed_mps,q.speed_mps,speed);
+                    float tau=Mathf.Lerp(p.tau_s,q.tau_s,f);
+                    bool running=!a.failed && (sys==null || (!sys.off && sys.fuel>0));
+                    float demand=running ? Mathf.Clamp01(stick.power) : 0;
+                    a.spool=Mathf.Lerp(a.spool,demand,1-Mathf.Exp(-dt/tau));
+                    float thrust=Mathf.Lerp(p.newton,q.newton,f)*a.spool*power;
+                    if(sys!=null)
+                    {
+                        if(profile.prop)
+                        {
+                            float rpm=sys.feather ? 0 : Mathf.Sqrt(a.spool);
+                            if(!running && !sys.feather) rpm=Mathf.Max(rpm,Mathf.Clamp01(speed/280));
+                            a.rpm=rpm*1100;
+                            thrust=Mathf.Min(thrust,14980000f*a.spool/Mathf.Max(40,speed))*sys.propPitch;
+                            if(sys.feather) thrust=0;
+                        }
+                        float boost=sys.burner && stick.power>.95f ? profile.afterburner : 0;
+                        thrust*=1+boost;
+                        if(running) burn+=profile.burn*a.spool*(1+boost*3)/(state.Length-surfaces-1);
+                    }
+                    var axis=sys==null || profile.vectorAngle==0 ? chord[i] :
+                        Quaternion.AngleAxis(-sys.vector*profile.vectorAngle,Vector3.right)*chord[i];
+                    a.force=running ? axis*thrust : Vector3.zero;
+                    if(profile!=null && profile.prop && !running && !sys.feather)
+                        a.force-=v*(.14f*Density*speed);
                 }
                 else
                 {
-                    if (v.sqrMagnitude < 1e-8f) continue;
-                    var hull = data.hull;
-                    float angle = Vector3.Angle(v,chord[i]);
-                    int k = 1;
-                    while (k < hull.Length-1 && hull[k].deg < angle) k++;
-                    var p = hull[k-1];
-                    var q = hull[k];
-                    float cd = Mathf.Lerp(p.cd,q.cd,Mathf.InverseLerp(p.deg,q.deg,angle));
-                    a.force = a.drag = v * (-.5f*rho*s.area_m2*cd*v.magnitude*a.integrity);
+                    var hull=data.hull;
+                    float angle=Vector3.Angle(v,chord[i]);
+                    int k=1;
+                    while(k<hull.Length-1 && hull[k].deg<angle) k++;
+                    var p=hull[k-1];
+                    var q=hull[k];
+                    float cd=Mathf.Lerp(p.cd,q.cd,Mathf.InverseLerp(p.deg,q.deg,angle));
+                    float area=s.area_m2*cd+(sys!=null && sys.Extended ? .72f : 0);
+                    a.force=a.drag=v*(-.5f*Density*area*speed);
+                    a.force.x-=.5f*Density*v.x*Mathf.Abs(v.x)*s.area_m2;
+                    // Lifting body contribution vanishes at the original level trim.
+                    a.force.y-=.5f*Density*v.y*(Mathf.Abs(v.y)*.4f+Mathf.Abs(v.z)*.65f)*s.area_m2;
                 }
-                Force += a.force;
-                Moment += Vector3.Cross(r,a.force);
             }
+            handle.Complete();
+            int cursor=0;
+            for(int i=0;i<state.Length;i++)
+            {
+                ref var a=ref state[i];
+                if(i<surfaces)
+                {
+                    int slices=i<2 ? count : 1;
+                    a.alpha=0;
+                    a.lift=a.drag=Vector3.zero;
+                    for(int j=0;j<slices;j++,cursor++)
+                    {
+                        var result=job.loads[cursor];
+                        a.alpha+=result.alpha/slices;
+                        a.lift+=result.lift;
+                        a.drag+=result.drag;
+                        Moment+=Vector3.Cross(arms[cursor],result.lift+result.drag);
+                    }
+                    a.force=a.lift+a.drag;
+                }
+                Force+=a.force;
+                if(i>=surfaces) Moment+=Vector3.Cross(data.stations[i].position-com,a.force);
+            }
+            if(sys!=null)
+            {
+                sys.Consume(burn*dt);
+                for(int j=0;j<sys.released.Length;j++)
+                {
+                    // Loaded trim already includes mounted stores. Remove their contribution on release.
+                    float area=profile.stores[j].dragArea-sys.racks[j].DragArea;
+                    if(area==0) continue;
+                    var store=profile.stores[j];
+                    var flow=PhysicsPoint.Flow(velocity,omega,store.position-com);
+                    var drag=flow*(.5f*Density*flow.magnitude*area);
+                    Force+=drag;
+                    Moment+=Vector3.Cross(store.position-com,drag);
+                }
+            }
+            if(!persistent) Dispose();
         }
     }
 
@@ -183,6 +320,7 @@ namespace AzureFront.Flight
             body.linearVelocity = body.rotation * Vector3.forward * config.speed_mps;
             body.angularVelocity = Vector3.zero;
             solver.Reset();
+            solver.systems?.Balance(body,solver.state);
             command = new Stick { power=config.throttle };
         }
 
@@ -190,9 +328,13 @@ namespace AzureFront.Flight
         {
             var q = body.rotation;
             var inverse = Quaternion.Inverse(q);
+            var sys=solver.systems;
+            sys?.Travel(body.linearVelocity.magnitude,dt);
+            sys?.Balance(body,solver.state);
             var center = body.worldCenterOfMass;
             solver.Step(inverse*(body.linearVelocity-wind), inverse*body.angularVelocity,
                 inverse*(center-body.position), center.y, command, dt);
+            sys?.Pilot(solver.Force.y/(body.mass*9.81f),dt);
             body.AddForce(q*solver.Force,ForceMode.Force);
             body.AddTorque(q*solver.Moment,ForceMode.Force);
         }

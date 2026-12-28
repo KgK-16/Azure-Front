@@ -1,6 +1,6 @@
 # Projectile flight and sphere benchmark
 
-Historical comparison with gravity on APDS. The [hybrid benchmark](HybridBench.md) supersedes this choice of contact search.
+Historical comparison with gravity on APDS. The archived timings use the upper middle sample. Current medians average both middle values for even sample counts. Correctness covers all launches including warmup. Timing and work counters exclude warmup. The [hybrid benchmark](HybridBench.md) supersedes this choice of contact search.
 
 Azure Front 0.2.5, Unity 6000.3.28f1, Windows x64, i7-11700F, headless player with Burst enabled. [Raw results from both processes](SphereResults.csv).
 

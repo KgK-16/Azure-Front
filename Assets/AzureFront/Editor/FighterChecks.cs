@@ -57,7 +57,8 @@ namespace AzureFront.Editor
             foreach (float x in new[]{-10,0,10,14,15,16,18,22,30,90,180})
                 Debug.Log($"[FIGHTER] incidence {x} CL/CD {wing.Sample(x):F4}");
             Check(wing.Sample(22).x<wing.Sample(15).x && wing.Sample(22).y>wing.Sample(15).y,"stall");
-            var s = new StationFlight(data);
+            using var s = new StationFlight(data);
+            s.Prepare();
             var v = Vector3.forward*data.speed_mps;
             Vector3 Evaluate(Vector3 air, Vector3 input=default, Vector3 rate=default, int off=-1)
             {

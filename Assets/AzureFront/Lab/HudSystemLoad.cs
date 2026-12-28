@@ -115,7 +115,11 @@ namespace AzureFront.Lab
                     {
                         size=0;
                         if (PdhGetFormattedCounterArrayW(counter,doubles,ref size,out _,IntPtr.Zero)!=moreData ||
-                            size==0 || size>16*1024*1024) continue;
+                            size==0 || size>16*1024*1024)
+                        {
+                            Graphics=GameGraphics="--";
+                            continue;
+                        }
                         Marshal.FreeHGlobal(buffer);
                         buffer=IntPtr.Zero;
                         capacity=size;

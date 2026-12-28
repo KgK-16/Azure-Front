@@ -45,7 +45,11 @@ def catchments():
     gz, gx = np.gradient(ribs)
     patches = gaussian_filter(rng.standard_normal(h.shape, dtype="f"), 3)*10
     patch = .55*patches + .38*field(rng, z/2048, x/2048, 56, 61) + .27*seed
-    forest = smooth(-.48,.31,patch-.39*ribs+.12)
+    # Use the same drainage and exposure as Alpine. World-space tree positions stay stable.
+    with Image.open(ROOT/'Drainage.png') as image:
+        drainage = np.asarray(image,dtype='f')[::-1]/255
+    moisture = drainage[...,0]-.48*drainage[...,1]-.34*(drainage[...,2]-.5)
+    forest = smooth(-.48,.31,patch-.39*ribs+.08+.46*(moisture-.24))
     forest *= smooth(6,23,h)*(1-smooth(350,720,h+100*ribs))*(1-smooth(.36,.83,slope))
     for s in json.loads((ROOT/"Sites.json").read_text())["sites"]:
         a = np.deg2rad(s["yaw"])

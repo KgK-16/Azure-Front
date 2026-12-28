@@ -48,7 +48,7 @@ Shader "AzureFront/Atmosphere"
 
                 float bottom=_AFLayer.x;
                 float height=_AFLayer.y;
-                float dy=abs(ray.y)<.00001 ? .00001 : ray.y;
+                float dy=ray.y<0 ? min(ray.y,-.00001) : max(ray.y,.00001);
                 float2 slab=(float2(bottom,bottom+height)-eye.y)/dy;
                 float start=max(0,min(slab.x,slab.y));
                 float stop=min(min(end,58000),max(slab.x,slab.y));
