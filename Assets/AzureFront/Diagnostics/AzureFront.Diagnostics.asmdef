@@ -1,0 +1,18 @@
+{
+    "name": "AzureFront.Diagnostics",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "AzureFront.Core",
+        "AzureFront.Data",
+        "AzureFront.Sim",
+        "AzureFront.Net",
+        "AzureFront.Client",
+        "Unity.InputSystem",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "defineConstraints": [
+        "UNITY_EDITOR || AF_DIAGNOSTICS"
+    ]
+}

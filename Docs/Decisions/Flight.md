@@ -19,3 +19,9 @@ Both wings use positive local up and geometric incidence. The canted fin normals
 The saved reference area includes all eight wing panels. Keep separate main and horizontal tail stations. Combine the upper and lower fins on each side at the area-weighted quarter chord and use the dominant upper panel normal. This preserves the nine-station contract but approximates the smaller ventral fins' vertical coupling.
 
 Both player schemes use a common normal-load and rate controller. Preserve physical lift, fixed wing incidence and 50 Hz. Use inverse trim and roll feedforward to avoid steady rate error. See [validation](../FighterChecks/Envelope.md). Per-axis manual overrides precede FBW. Only the diagnostic path can bypass it. L disables incidence protection independently. Rate errors use current physics data without simulated electronics lag. [Decisions and measurements](../Fighter/Foundation.md) describe aircraft settings, exclusions and feature boundaries.
+
+## 0.2.5 surface contacts
+
+[HullImpact](../../Assets/AzureFront/Flight/HullImpact.cs) runs on simulated S-70 hulls. Use the largest absolute normal component of relative speed at contact entry. Above 4 m/s, round three times the squared excess to hull damage. This avoids scaling the threshold with a multi-million-kilogram ship mass. The tuning is provisional. Assisted altitude has a local 10 m terrain floor up to the ceiling. This cannot anticipate every slope.
+
+FighterModel extracts left, right, forward and aft extrema at load. FighterLab rotates them with the physics body and checks terrain, water and the test runway alongside the original center check. These fixed points approximate the intact shape and do not follow individual control deflections or detached parts.

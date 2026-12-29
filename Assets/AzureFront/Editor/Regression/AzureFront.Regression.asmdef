@@ -1,0 +1,17 @@
+{
+    "name": "AzureFront.Regression",
+    "references": [
+        "AzureFront.Tests",
+        "AzureFront.Core",
+        "AzureFront.Data",
+        "AzureFront.Sim",
+        "AzureFront.Client",
+        "AzureFront.Net"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

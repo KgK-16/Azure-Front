@@ -1,0 +1,7 @@
+{
+    "name": "AzureFront.Data",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "AzureFront.Core"
+    ]
+}

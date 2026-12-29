@@ -8,8 +8,8 @@ namespace AzureFront.Flight
         public const float Radius = 1.75f;
         public const float Reach = 9.25f; // Upper bound from pivot to nozzle rim.
 
-        public static readonly Vector3 Size = new(3.5f,3.5f,12.5f);
-        public static readonly Vector3 Center = new(0,0,-3);
+        public static readonly Vector3 Size = new(3.5f, 3.5f, 12.5f);
+        public static readonly Vector3 Center = new(0, 0, -3);
 
         public static float SideLimit(float distanceToHull)
         {

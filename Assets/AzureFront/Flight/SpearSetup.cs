@@ -24,12 +24,38 @@ namespace AzureFront.Flight
         public Vector3 rightMid = new(9.136148f, -2.792319f, 8.298384f);
         public float pivotRate = 2f;
         public float hullClearance = 6.8f;
-        public Vector3 fore = new(0,3.148438f,20.635978f);
-        public Vector3 starboard = new(3.2188f,3.148438f,-2.726562f);
-        public Vector3 aft = new(0,3.148438f,-22.564042f);
-        public Vector3 port = new(-3.2188f,3.148438f,-2.726562f);
-        public Vector3 HullSize => new(13.6f,10,length);
-        public Vector3 HullCenter => new(0,1,5.98285f);
+        public Vector3 fore = new(0, 3.148438f, 20.635978f);
+        public Vector3 starboard = new(3.2188f, 3.148438f, -2.726562f);
+        public Vector3 aft = new(0, 3.148438f, -22.564042f);
+        public Vector3 port = new(-3.2188f, 3.148438f, -2.726562f);
+        public Vector3 HullSize => new(13.6f, 10, length);
+        public Vector3 HullCenter => new(0, 1, 5.98285f);
+
+        public UnitDef Definition(int armour = 4, float signature = 1)
+        {
+            var modules = new ModuleDef[5];
+            modules[0] = new ModuleDef("Hull", ModuleKind.Hull, hullHp, armour, new Bounds(HullCenter, HullSize));
+            for (int i = 0; i < 4; i++)
+                modules[i + 1] = new ModuleDef("Turbine " + (i + 1), ModuleKind.Engine, engineHp, 1,
+                    new Bounds(Mount(i) + Turbine.Center, Turbine.Size), 0);
+            static MountDef MountData(GunMount mount, int barrels) => new MountDef
+            {
+                axis = mount.Axis,
+                barrels = barrels,
+                yawRate = mount.YawRate,
+                pitchRate = mount.ElevationRate,
+                ceiling = mount.Ceiling
+            };
+            return new UnitDef
+            {
+                kind = UnitClass.Airship,
+                motion = MotionKind.Hover,
+                massKg = mass.kilograms,
+                modules = modules,
+                signature = signature,
+                mounts = new[] { MountData(GunMount.Main, 2), MountData(GunMount.Defence, 1) }
+            };
+        }
 
         public void FitHull(BoxCollider box)
         {

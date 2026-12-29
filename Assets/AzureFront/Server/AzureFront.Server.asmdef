@@ -1,0 +1,10 @@
+{
+    "name": "AzureFront.Server",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "AzureFront.Core",
+        "AzureFront.Sim",
+        "AzureFront.Data",
+        "AzureFront.Net"
+    ]
+}

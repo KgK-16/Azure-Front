@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UIElements;
-using AzureFront.Match;
 
 namespace AzureFront.Lab
 {
@@ -8,19 +7,21 @@ namespace AzureFront.Lab
     {
         VisualElement overlay, paths, arrow;
         Label commandLabel, crosshair, selectedLabel;
-        int lastDetails=-1;
-        readonly string[] locks=new string[1101];
-        readonly string[] distances=new string[1101];
+        int lastDetails = -1;
+        readonly string[] locks = new string[1101];
+        readonly string[] distances = new string[1101];
         Tag[] tags;
         Vector2[] bends;
         int[] links;
-        string[] allyNames,selectedNames;
-        int fleetSize,blueCount,lastSecond=-1;
+        string[] allyNames, selectedNames;
+        int fleetSize, blueCount, lastSecond = -1;
         Label battleClock;
-        static readonly Color Friendly=new(.39f,1,.65f);
+        static readonly Color Friendly = new(.39f, 1, .65f);
         float markerScale;
         int selectedShip;
         bool showOrders;
+        readonly int[] captions = new int[16];
+        int captionCount;
 
         sealed class Tag
         {
@@ -28,304 +29,323 @@ namespace AzureFront.Lab
             public Vector2 point;
             public Rect bounds;
             public Color color;
-            public bool visible, edge;
-            public int hp=-1, speed=-1, altitude=-1;
+            public bool visible, edge, captioned;
+            public int hp = -1, speed = -1, altitude = -1;
             public string details;
         }
 
-        static readonly Color Amber=new(1,.83f,.2f);
-        static readonly Color Hostile=new(1,.38f,.25f);
-        static readonly Color Backing=new(.025f,.055f,.085f,.86f);
-        static readonly string[] Orders={
+        static readonly Color Amber = new(1, .83f, .2f);
+        static readonly Color Hostile = new(1, .38f, .25f);
+        static readonly Color Backing = new(.025f, .055f, .085f, .86f);
+        static readonly string[] Orders ={
             "203 HOLD    /    CIWS HOLD", "203 AUTO    /    CIWS HOLD",
             "203 HOLD    /    CIWS AUTO", "203 AUTO    /    CIWS AUTO"
         };
 
-        internal void EnableDuel(FjordDuel battle)
+        bool remotePicture;
+        internal void EnableDuel(int side, int count, bool remote = false, bool replay = false)
         {
-            blueCount=battle.Side;
-            fleetSize=battle.Count;
-            tags=new Tag[fleetSize+blueCount];
-            bends=new Vector2[blueCount];
-            links=new int[blueCount];
-            allyNames=new string[blueCount];
-            selectedNames=new string[blueCount];
-            for(int i=1;i<blueCount;i++)
+            remotePicture = remote;
+            blueCount = side;
+            fleetSize = count;
+            tags = new Tag[fleetSize + blueCount];
+            bends = new Vector2[blueCount];
+            links = new int[blueCount];
+            allyNames = new string[blueCount];
+            selectedNames = new string[blueCount];
+            for (int i = 1; i < blueCount; i++)
             {
-                allyNames[i]="ALLY "+i;
-                selectedNames[i]="COMMAND    /    ALLY "+i;
+                allyNames[i] = "ALLY " + i;
+                selectedNames[i] = "COMMAND    /    ALLY " + i;
             }
-            var root=document.rootVisualElement;
-            overlay=new VisualElement { pickingMode=PickingMode.Ignore };
-            root.Insert(root.IndexOf(chart)+1,overlay);
+            var root = document.rootVisualElement;
+            overlay = new VisualElement { pickingMode = PickingMode.Ignore };
+            root.Insert(root.IndexOf(chart) + 1, overlay);
             overlay.StretchToParentSize();
-            paths=new VisualElement { pickingMode=PickingMode.Ignore };
+            paths = new VisualElement { pickingMode = PickingMode.Ignore };
             overlay.Add(paths);
             paths.StretchToParentSize();
-            paths.generateVisualContent+=DrawPaths;
-            for(int i=1;i<tags.Length;i++)
+            paths.generateVisualContent += DrawPaths;
+            for (int i = 1; i < tags.Length; i++)
             {
-                var label=Text(overlay,0,0,140,14);
-                label.style.backgroundColor=Backing;
-                label.style.whiteSpace=WhiteSpace.NoWrap;
-                tags[i]=new Tag { text=label };
+                var label = Text(overlay, 0, 0, 140, 14);
+                label.style.backgroundColor = Backing;
+                label.style.whiteSpace = WhiteSpace.NoWrap;
+                tags[i] = new Tag { text = label };
             }
-            hints.text="W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\n1 MAIN   2 CIWS   TAB COMMAND   B AP/HE\nLMB LOCK   RMB POP   SPACE AUTO FIRE\nM MAP   H HELP   R RESTART   ESC MENU";
-            legend.text="LMB  Lock contact      RMB  Pop      1 / 2  Group      Space  Auto fire      M  Close";
-            arrow=Box(chart,Color.white);
-            for(int i=-1;i<=1;i+=2)
+            hints.text = "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\n1 MAIN   2 CIWS   TAB COMMAND   B AP/HE\nLMB LOCK   RMB POP   SPACE AUTO FIRE\nM MAP   H HELP   R RESTART   ESC MENU";
+            if (remote) hints.text = replay ? "REPLAY    M MAP    H HELP    ESC QUIT" :
+                "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nLMB FIRE   F MOUNT   B AP/HE   RMB FREE LOOK\nK LAUNCH   Z DECOY   M MAP   ESC QUIT";
+            legend.text = "LMB  Lock contact      RMB  Pop      1 / 2  Group      Space  Auto fire      M  Close";
+            arrow = Box(chart, Color.white);
+            for (int i = -1; i <= 1; i += 2)
             {
-                var wing=Box(arrow,Color.white);
-                Place(wing,55,i*3,11,2);
-                wing.style.rotate=new Rotate(new Angle(-i*35,AngleUnit.Degree));
+                var wing = Box(arrow, Color.white);
+                Place(wing, 55, i * 3, 11, 2);
+                wing.style.rotate = new Rotate(new Angle(-i * 35, AngleUnit.Degree));
             }
-            battleClock=Text(overlay,0,0,150,15);
-            battleClock.style.backgroundColor=Backing;
-            battleClock.style.color=Color.white;
-            crosshair=Text(overlay,0,0,24,20);
-            crosshair.text="+";
-            crosshair.style.color=Color.white;
-            for(int i=0;i<distances.Length;i++) distances[i]=(i*.1f).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" KM";
-            for(int i=0;i<distances.Length;i++)
+            battleClock = Text(overlay, 0, 0, 150, 15);
+            battleClock.style.backgroundColor = Backing;
+            battleClock.style.color = Color.white;
+            crosshair = Text(overlay, 0, 0, 24, 20);
+            crosshair.text = "+";
+            crosshair.style.color = Color.white;
+            for (int i = 0; i < distances.Length; i++) distances[i] = (i * .1f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " KM";
+            for (int i = 0; i < distances.Length; i++)
             {
-                locks[i]="LOCK "+distances[i];
-                distances[i]="TGT "+distances[i];
+                locks[i] = "LOCK " + distances[i];
+                distances[i] = "TGT " + distances[i];
             }
-            selectedLabel=Text(overlay,0,0,340,14);
-            selectedLabel.style.color=Color.white;
-            selectedLabel.style.backgroundColor=Backing;
-            commandLabel=Text(overlay,0,0,340,16);
-            commandLabel.style.backgroundColor=Backing;
-            commandLabel.style.color=Amber;
+            selectedLabel = Text(overlay, 0, 0, 340, 14);
+            selectedLabel.style.color = Color.white;
+            selectedLabel.style.backgroundColor = Backing;
+            commandLabel = Text(overlay, 0, 0, 340, 16);
+            commandLabel.style.backgroundColor = Backing;
+            commandLabel.style.color = Amber;
         }
 
-        internal int PickShip(Vector2 point,bool allies)
+        internal int PickShip(Vector2 point, bool allies)
         {
-            int best=-1;
-            float limit=Mathf.Max(11,17*markerScale);
-            float closest=limit*limit;
-            for(int i=allies?1:blueCount;i<fleetSize;i++)
+            int best = -1;
+            float limit = Mathf.Max(11, 17 * markerScale);
+            float closest = limit * limit;
+            for (int i = allies ? 1 : blueCount; i < fleetSize; i++)
             {
-                var tag=tags[i];
-                if(!tag.visible || tag.edge) continue;
-                float sq=(tag.point-point).sqrMagnitude;
-                if(sq<closest) { closest=sq; best=i; }
+                var tag = tags[i];
+                if (!tag.visible || tag.edge) continue;
+                float sq = (tag.point - point).sqrMagnitude;
+                if (sq < closest) { closest = sq; best = i; }
             }
-            if(best>=0) return best;
-            for(int i=allies?1:blueCount;i<fleetSize;i++)
-                if(tags[i].visible && !tags[i].edge && tags[i].bounds.Contains(point)) return i;
+            if (best >= 0) return best;
+            for (int i = allies ? 1 : blueCount; i < fleetSize; i++)
+                if (tags[i].visible && tags[i].captioned && !tags[i].edge && tags[i].bounds.Contains(point)) return i;
             return -1;
         }
 
-        static Vector2 Project(Camera cam,bool map,Vector3 world,out bool edge)
+        static Vector2 Project(Camera cam, bool map, Vector3 world, out bool edge)
         {
-            if(map) { edge=false; return Pixel(world); }
-            Vector3 p=cam.WorldToScreenPoint(world);
-            Vector2 center=new(Screen.width*.5f,Screen.height*.5f);
-            Vector2 delta=new Vector2(p.x,Screen.height-p.y)-center;
-            if(p.z<=0 && !cam.orthographic) delta=-delta;
-            float extent=Mathf.Max(Mathf.Abs(delta.x)/(center.x-22),Mathf.Abs(delta.y)/(center.y-22));
-            edge=p.z<=0 || extent>1;
-            if(edge && extent<.001f) return new Vector2(center.x,Screen.height-22);
-            return center+(edge?delta/extent:delta);
+            if (map) { edge = false; return Pixel(world); }
+            Vector3 p = cam.WorldToScreenPoint(world);
+            Vector2 center = new(Screen.width * .5f, Screen.height * .5f);
+            Vector2 delta = new Vector2(p.x, Screen.height - p.y) - center;
+            if (p.z <= 0 && !cam.orthographic) delta = -delta;
+            float extent = Mathf.Max(Mathf.Abs(delta.x) / (center.x - 22), Mathf.Abs(delta.y) / (center.y - 22));
+            edge = p.z <= 0 || extent > 1;
+            if (edge && extent < .001f) return new Vector2(center.x, Screen.height - 22);
+            return center + (edge ? delta / extent : delta);
         }
 
-        void ShowTag(int i,Vector2 point,Color color,string caption,bool detailed,bool map)
+        void ShowTag(int i, Vector2 point, Color color, string caption, bool detailed, bool map)
         {
-            var tag=tags[i];
-            tag.visible=true;
-            tag.point=point;
-            tag.color=color;
-            float w=(detailed?156:112)*markerScale, h=(detailed?41:22)*markerScale;
-            float side=point.x+w+20>Screen.width || (map && point.x>Screen.width*.5f)?-1:1;
-            float left=point.x+(side>0?15*markerScale:-15*markerScale-w);
-            float top=point.y-h*.5f;
-            Rect box=new(Mathf.Clamp(left,1,Screen.width-w-1),Mathf.Clamp(top,2,Screen.height-h-2),w,h);
-            for(int attempt=0;attempt<10;attempt++)
+            var tag = tags[i];
+            tag.visible = true;
+            tag.point = point;
+            tag.color = color;
+            tag.text.style.opacity = color.a;
+            tag.captioned = captionCount < captions.Length;
+            if (!tag.captioned) { tag.bounds = default; return; }
+            float w = (detailed ? 156 : 112) * markerScale, h = (detailed ? 41 : 22) * markerScale;
+            float side = point.x + w + 20 > Screen.width || (map && point.x > Screen.width * .5f) ? -1 : 1;
+            float left = point.x + (side > 0 ? 15 * markerScale : -15 * markerScale - w);
+            float top = point.y - h * .5f;
+            Rect box = new(Mathf.Clamp(left, 1, Screen.width - w - 1), Mathf.Clamp(top, 2, Screen.height - h - 2), w, h);
+            for (int attempt = 0; attempt < 10; attempt++)
             {
-                bool blocked=false;
-                for(int j=1;j<tags.Length;j++)
+                bool blocked = false;
+                for (int k = 0; k < captionCount; k++)
                 {
-                    if(i==j || !tags[j].visible) continue;
-                    if(box.Overlaps(tags[j].bounds) || box.Contains(tags[j].point)) { blocked=true; break; }
+                    int j = captions[k];
+                    if (box.Overlaps(tags[j].bounds) || box.Contains(tags[j].point)) { blocked = true; break; }
                 }
-                if(!blocked) break;
-                box.y=Mathf.Clamp(top+(attempt%2==0?1:-1)*(1+attempt/2)*(h+3),2,Screen.height-h-2);
+                if (!blocked) break;
+                box.y = Mathf.Clamp(top + (attempt % 2 == 0 ? 1 : -1) * (1 + attempt / 2) * (h + 3), 2, Screen.height - h - 2);
             }
-            tag.bounds=box;
-            var label=tag.text;
-            label.text=caption;
-            label.style.color=color;
-            label.style.fontSize=14*markerScale;
-            Place(label,box.x,box.y,w,h);
+            captions[captionCount++] = i;
+            tag.bounds = box;
+            var label = tag.text;
+            label.text = caption;
+            label.style.color = color;
+            label.style.fontSize = 14 * markerScale;
+            Place(label, box.x, box.y, w, h);
         }
 
         void DrawPaths(MeshGenerationContext ctx)
         {
-            var pen=ctx.painter2D;
-            float size=10*markerScale;
-            pen.lineWidth=Mathf.Max(1,1.65f*markerScale);
-            for(int i=1;i<tags.Length;i++)
+            var pen = ctx.painter2D;
+            float size = 10 * markerScale;
+            pen.lineWidth = Mathf.Max(1, 1.65f * markerScale);
+            for (int i = 1; i < tags.Length; i++)
             {
-                var tag=tags[i];
-                if(!tag.visible) continue;
-                Vector2 c=tag.point;
-                pen.strokeColor=tag.color;
+                var tag = tags[i];
+                if (!tag.visible) continue;
+                Vector2 c = tag.point;
+                pen.strokeColor = tag.color;
                 pen.BeginPath();
-                pen.MoveTo(c+new Vector2(-size,-size));
-                pen.LineTo(c+new Vector2(size,-size));
-                pen.LineTo(c+new Vector2(size,size));
-                pen.LineTo(c+new Vector2(-size,size));
+                pen.MoveTo(c + new Vector2(-size, -size));
+                pen.LineTo(c + new Vector2(size, -size));
+                pen.LineTo(c + new Vector2(size, size));
+                pen.LineTo(c + new Vector2(-size, size));
                 pen.ClosePath();
-                if(i==selectedShip || i>=fleetSize)
+                if (i == selectedShip || i >= fleetSize)
                 {
-                    pen.MoveTo(c-Vector2.right*size*1.5f);
-                    pen.LineTo(c+Vector2.right*size*1.5f);
-                    pen.MoveTo(c-Vector2.up*size*1.5f);
-                    pen.LineTo(c+Vector2.up*size*1.5f);
+                    pen.MoveTo(c - Vector2.right * size * 1.5f);
+                    pen.LineTo(c + Vector2.right * size * 1.5f);
+                    pen.MoveTo(c - Vector2.up * size * 1.5f);
+                    pen.LineTo(c + Vector2.up * size * 1.5f);
                 }
-                var anchor=new Vector2(Mathf.Clamp(c.x,tag.bounds.xMin,tag.bounds.xMax),tag.bounds.center.y);
-                if((anchor-c).sqrMagnitude>500)
+                var anchor = new Vector2(Mathf.Clamp(c.x, tag.bounds.xMin, tag.bounds.xMax), tag.bounds.center.y);
+                if (tag.captioned && (anchor - c).sqrMagnitude > 500)
                 {
                     pen.MoveTo(c);
                     pen.LineTo(anchor);
                 }
                 pen.Stroke();
-                if(!showOrders || i>=blueCount) continue;
-                var waypoint=tags[fleetSize+i];
-                if(waypoint.visible)
+                if (!showOrders || i >= blueCount) continue;
+                var waypoint = tags[fleetSize + i];
+                if (waypoint.visible)
                 {
-                    pen.strokeColor=Friendly;
+                    pen.strokeColor = Friendly;
                     pen.BeginPath();
                     pen.MoveTo(c);
-                    pen.QuadraticCurveTo(bends[i],waypoint.point);
+                    pen.QuadraticCurveTo(bends[i], waypoint.point);
                     pen.Stroke();
                 }
-                int target=links[i];
-                if(target<0 || !tags[target].visible) continue;
-                Vector2 delta=tags[target].point-c;
-                int steps=Mathf.Clamp(Mathf.CeilToInt(delta.magnitude/12),1,96);
-                pen.strokeColor=new Color(.8f,1,.86f,.75f);
+                int target = links[i];
+                if (target < 0 || !tags[target].visible) continue;
+                Vector2 delta = tags[target].point - c;
+                int steps = Mathf.Clamp(Mathf.CeilToInt(delta.magnitude / 12), 1, 96);
+                pen.strokeColor = new Color(.8f, 1, .86f, .75f);
                 pen.BeginPath();
-                for(int k=0;k<steps;k++)
+                for (int k = 0; k < steps; k++)
                 {
-                    pen.MoveTo(c+delta*(k/(float)steps));
-                    pen.LineTo(c+delta*((k+.46f)/steps));
+                    pen.MoveTo(c + delta * (k / (float)steps));
+                    pen.LineTo(c + delta * ((k + .46f) / steps));
                 }
                 pen.Stroke();
             }
         }
 
-        internal void DrawDuel(FjordDuel duel,Camera camera,bool map,Flight.FlightState[] view,int tick)
+        internal void DrawDuel(HudBattle duel, Camera camera, bool map, int tick)
         {
-            var own=view[0];
-            var control=duel.control[0];
-            var warning=duel.detection.warnings[0];
-            float fade=warning.duration==0?0:1-(tick-warning.tick)/(float)warning.duration;
-            arrow.style.display=map && fade>0 && duel.Result==null?DisplayStyle.Flex:DisplayStyle.None;
-            if(map && fade>0)
+            var warning = duel.warning;
+            float fade = warning.duration == 0 ? 0 : 1 - (tick - warning.tick) / (float)warning.duration;
+            arrow.style.display = map && fade > 0 && duel.Result == null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (map && fade > 0)
             {
-                Vector2 dir=new Vector2(warning.bearing.x,-warning.bearing.z).normalized;
-                Vector2 mid=Pixel(own.position)+dir*42;
-                Place(arrow,mid.x-32,mid.y-1,64,2);
-                arrow.style.rotate=new Rotate(new Angle(Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg,AngleUnit.Degree));
-                Color tint=warning.painted?Amber:Color.gray;
-                arrow.style.backgroundColor=tint;
-                arrow[0].style.backgroundColor=arrow[1].style.backgroundColor=tint;
-                arrow.style.opacity=fade;
+                Vector2 dir = new Vector2(warning.bearing.x, -warning.bearing.z).normalized;
+                Vector2 mid = Pixel(duel.own) + dir * 42;
+                Place(arrow, mid.x - 32, mid.y - 1, 64, 2);
+                arrow.style.rotate = new Rotate(new Angle(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, AngleUnit.Degree));
+                Color tint = warning.painted ? Amber : Color.gray;
+                arrow.style.backgroundColor = tint;
+                arrow[0].style.backgroundColor = arrow[1].style.backgroundColor = tint;
+                arrow.style.opacity = fade;
             }
-            float x=Screen.width*.5f,y=Screen.height*.5f;
-            Place(crosshair,x-12,y-14,24,28);
-            crosshair.style.display=!map && duel.Result==null?DisplayStyle.Flex:DisplayStyle.None;
-            battleClock.style.display=duel.rules.minutes>0 && duel.Result==null?DisplayStyle.Flex:DisplayStyle.None;
-            if(duel.rules.minutes>0)
+            float x = Screen.width * .5f, y = Screen.height * .5f;
+            Place(crosshair, x - 12, y - 14, 24, 28);
+            crosshair.style.display = !map && duel.Result == null ? DisplayStyle.Flex : DisplayStyle.None;
+            battleClock.style.display = duel.minutes > 0 && duel.Result == null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (duel.minutes > 0)
             {
-                Place(battleClock,x-75,map?46:158,150,23);
-                int left=Mathf.Max(0,duel.rules.minutes*60-tick/50);
-                if(lastSecond!=left) battleClock.text=$"TIME   {left/60:00}:{left%60:00}";
-                lastSecond=left;
+                Place(battleClock, x - 75, map ? 46 : 158, 150, 23);
+                int left = Mathf.Max(0, duel.minutes * 60 - tick / 50);
+                if (lastSecond != left) battleClock.text = $"TIME   {left / 60:00}:{left % 60:00}";
+                lastSecond = left;
             }
-            markerScale=Style.markerSize*.01f;
-            selectedShip=duel.commandMode?duel.selected:-1;
-            showOrders=duel.commandMode && duel.Result==null;
-            for(int i=1;i<tags.Length;i++) tags[i].visible=false;
-            for(int i=1;i<fleetSize && duel.Result==null;i++)
-            {
-                bool ally=i<blueCount;
-                var track=duel.Contact(i);
-                if(ally?view[i].hullHp<=0:!track.IsDetected) continue;
-                var tag=tags[i];
-                Vector3 world=ally?view[i].position:track.Position;
-                Vector2 pixel=Project(camera,map,world,out tag.edge);
-                if(map && !FjordMap.Bounds.Contains(pixel)) continue;
-                if(!ally)
+            markerScale = Style.markerSize * .01f;
+            selectedShip = duel.commandMode ? duel.selected : -1;
+            showOrders = duel.commandMode && duel.Result == null;
+            captionCount = 0;
+            for (int i = 1; i < tags.Length; i++) tags[i].visible = false;
+            for (int priority = 0; priority < 3; priority++)
+                for (int i = 1; i < fleetSize && duel.Result == null; i++)
                 {
-                    bool locked=control.Active.Target==track;
-                    int bin=Mathf.Min(distances.Length-1,Mathf.RoundToInt((world-own.position).magnitude*.01f));
-                    ShowTag(i,pixel,locked?Amber:Hostile,locked?locks[bin]:distances[bin],false,map);
-                    continue;
-                }
-                if(showOrders && (tag.details==null || tick/10!=lastDetails))
-                {
-                    int speed=Mathf.RoundToInt(view[i].velocity.magnitude*3.6f);
-                    int altitude=Mathf.RoundToInt(world.y);
-                    if(tag.hp!=view[i].hullHp || tag.speed!=speed || tag.altitude!=altitude)
+                    bool ally = i < blueCount;
+                    ref var marker = ref duel.markers[i];
+                    if (priority != (marker.locked || selectedShip == i ? 0 : ally ? 2 : 1)) continue;
+                    if (!marker.visible) continue;
+                    var tag = tags[i];
+                    Vector3 world = marker.position;
+                    Vector2 pixel = Project(camera, map, world, out tag.edge);
+                    if (map && !FjordMap.Bounds.Contains(pixel)) continue;
+                    if (!ally)
                     {
-                        tag.hp=view[i].hullHp;
-                        tag.speed=speed;
-                        tag.altitude=altitude;
-                        tag.details=$"A{i}   {tag.hp} HP\n{speed} KM/H   {altitude} M";
+                        bool locked = marker.locked;
+                        int bin = Mathf.Min(distances.Length - 1, Mathf.RoundToInt((world - duel.own).magnitude * .01f));
+                        var tone = locked ? Amber : Hostile;
+                        tone.a = Mathf.Lerp(.2f, 1, marker.quality);
+                        ShowTag(i, pixel, tone, locked ? locks[bin] : distances[bin], false, map);
+                        continue;
                     }
-                }
-                ShowTag(i,pixel,i==selectedShip?Amber:Friendly,showOrders?tag.details:allyNames[i],showOrders,map);
-                var ai=duel.pilots[i];
-                links[i]=ai.Target;
-            }
-            if(showOrders)
-            {
-                lastDetails=tick/10;
-                for(int i=1;i<blueCount;i++)
-                {
-                    if(!tags[i].visible) continue;
-                    bool preview=duel.placing && selectedShip==i;
-                    var ai=duel.pilots[i];
-                    if(!preview && !ai.HasRoute) continue;
-                    int id=fleetSize+i;
-                    var waypoint=tags[id];
-                    Vector3 goal=preview?duel.pending:ai.Goal;
-                    Vector2 end=Project(camera,map,goal,out waypoint.edge);
-                    Vector3 bend=preview?Vector3.Lerp(view[i].position,goal,.5f):ai.Steering;
-                    bends[i]=Project(camera,map,bend,out _);
-                    int height=Mathf.RoundToInt(goal.y);
-                    if(waypoint.altitude!=height || waypoint.details==null)
+                    if (showOrders && (tag.details == null || tick / 10 != lastDetails))
                     {
-                        waypoint.altitude=height;
-                        waypoint.details=$"WP{i}   {height} M";
+                        int speed = Mathf.RoundToInt(marker.speed * 3.6f);
+                        int altitude = Mathf.RoundToInt(world.y);
+                        if (tag.hp != marker.hp || tag.speed != speed || tag.altitude != altitude)
+                        {
+                            tag.hp = marker.hp;
+                            tag.speed = speed;
+                            tag.altitude = altitude;
+                            tag.details = $"A{i}   {tag.hp} HP\n{speed} KM/H   {altitude} M";
+                        }
                     }
-                    ShowTag(id,end,preview?Amber:Friendly,waypoint.details,false,map);
+                    ShowTag(i, pixel, i == selectedShip ? Amber : Friendly, showOrders ? tag.details : allyNames[i], showOrders, map);
+                    var ai = duel.markers[i];
+                    links[i] = ai.target;
+                }
+            if (showOrders)
+            {
+                lastDetails = tick / 10;
+                for (int i = 1; i < blueCount; i++)
+                {
+                    if (!tags[i].visible) continue;
+                    bool preview = duel.placing && selectedShip == i;
+                    var ai = duel.markers[i];
+                    if (!preview && !ai.hasRoute) continue;
+                    int id = fleetSize + i;
+                    var waypoint = tags[id];
+                    Vector3 goal = preview ? duel.pending : ai.goal;
+                    Vector2 end = Project(camera, map, goal, out waypoint.edge);
+                    Vector3 bend = preview ? Vector3.Lerp(ai.position, goal, .5f) : ai.steering;
+                    bends[i] = Project(camera, map, bend, out _);
+                    int height = Mathf.RoundToInt(goal.y);
+                    if (waypoint.altitude != height || waypoint.details == null)
+                    {
+                        waypoint.altitude = height;
+                        waypoint.details = $"WP{i}   {height} M";
+                    }
+                    ShowTag(id, end, preview ? Amber : Friendly, waypoint.details, false, map);
                 }
             }
-            for(int i=1;i<tags.Length;i++)
-                tags[i].text.style.display=tags[i].visible?DisplayStyle.Flex:DisplayStyle.None;
+            for (int i = 1; i < tags.Length; i++)
+                tags[i].text.style.display = tags[i].visible && tags[i].captioned ? DisplayStyle.Flex : DisplayStyle.None;
             paths.MarkDirtyRepaint();
-            legend.text=duel.Result!=null?"M Close    R Restart match":duel.commandMode?"TAB Targeting    LMB Ally > Move / Enemy    RMB + Wheel Altitude":
-                "TAB Command    LMB Lock    RMB Pop    1 / 2 Group    Space Auto fire";
-            Place(commandLabel,map?8:x-170,map?8:y+78,340,25);
-            Place(selectedLabel,map?Screen.width-348:x-170,map?8:y+103,340,22);
-            selectedLabel.style.display=duel.Result==null?DisplayStyle.Flex:DisplayStyle.None;
-            if(duel.commandMode && duel.Result==null)
+            if (remotePicture)
             {
-                commandLabel.text=selectedShip>0?selectedNames[selectedShip]:blueCount==1?"COMMAND    /    NO ALLIES":"COMMAND    /    SELECT ALLY";
-                selectedLabel.text=map?(duel.placing?"RELEASE RMB SEND   /   LMB CANCEL":"TAB   /   RETURN TO TARGETING"):"M   /   GIVE ORDERS ON MAP";
+                legend.text = "TEAM CONTACTS    /    M CLOSE";
+                selectedLabel.style.display = DisplayStyle.None;
+                commandLabel.style.display = DisplayStyle.None;
+                crosshair.style.display = DisplayStyle.None;
                 return;
             }
-            bool assigned=control.Active.Target!=null;
-            selectedLabel.text=control.Selected==0?(assigned?"1 MAIN   /   TRACK":"1 MAIN   /   NO TARGET"):
-                (assigned?"2 CIWS   /   TRACK":"2 CIWS   /   NO TARGET");
-            if(duel.Result!=null) commandLabel.text=duel.Result=="VICTORY"?"VICTORY    /    R RESTART":
-                duel.Result=="DEFEAT"?"DEFEAT    /    R RESTART":"DRAW    /    R RESTART";
-            else if(control.Active.Target!=null && !control.Active.Target.IsDetected) commandLabel.text="CONTACT LOST    /    FIRE HELD";
-            else commandLabel.text=Orders[(control.Groups[0].IsFiringEnabled?1:0)|(control.Groups[1].IsFiringEnabled?2:0)];
+            legend.text = duel.Result != null ? "M Close    R New match    Alt+R Same seed" : duel.commandMode ? "TAB Targeting    LMB Ally > Move / Enemy    RMB + Wheel Altitude" :
+                "TAB Command    LMB Lock    RMB Pop    1 / 2 Group    Space Auto fire";
+            float width = duel.Result == null ? 340 : 590;
+            Place(commandLabel, map ? 8 : x - width * .5f, map ? 8 : y + 78, width, 25);
+            Place(selectedLabel, map ? Screen.width - 348 : x - 170, map ? 8 : y + 103, 340, 22);
+            selectedLabel.style.display = duel.Result == null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (duel.commandMode && duel.Result == null)
+            {
+                commandLabel.text = selectedShip > 0 ? selectedNames[selectedShip] : blueCount == 1 ? "COMMAND    /    NO ALLIES" : "COMMAND    /    SELECT ALLY";
+                selectedLabel.text = map ? (duel.placing ? "RELEASE RMB SEND   /   LMB CANCEL" : "TAB   /   RETURN TO TARGETING") : "M   /   GIVE ORDERS ON MAP";
+                return;
+            }
+            bool assigned = duel.assigned;
+            selectedLabel.text = duel.group == 0 ? (assigned ? "1 MAIN   /   TRACK" : "1 MAIN   /   NO TARGET") :
+                (assigned ? "2 CIWS   /   TRACK" : "2 CIWS   /   NO TARGET");
+            if (duel.Result != null) commandLabel.text = duel.Summary + "  /  R RESTART";
+            else if (duel.lost) commandLabel.text = "CONTACT LOST    /    FIRE HELD";
+            else commandLabel.text = Orders[duel.orders];
         }
     }
 }

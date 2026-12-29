@@ -31,7 +31,7 @@ The first trim trial drifted 11.57 m vertically. Fin profile drag acted above th
 
 ## Windows evidence
 
-[Player results](Player.txt) · [Spear regression](Spear.txt) · [Probe source](../../Assets/AzureFront/Lab/FighterProbe.cs)
+[Player results](Player.txt) · [Spear regression](Spear.txt) · [Probe source](../../Assets/AzureFront/Diagnostics/FighterProbe.cs)
 
 The actual player ran at 1280 × 720 with UI Toolkit submit events and virtual keyboard input. [Sandbox](Sandbox.png) opened on Spear. Changing vehicle launched the [range](FlightLab.png) airborne. The run opened and closed F4, raised throttle, rolled and yawed right, restarted and flew through stall with S then W. Left wing incidence fell from 37.96° to 4.15° at 2,989.1 m after centering. R restored trim. F3 reached [Sunrise Ocean](Sunrise%20Ocean.png) and [Fjord](Fjord.png) with the same aircraft. Escape restored the menu and the default [Spear](Spear.png). The separate Spear player probe passed camera, failure, restart, aim and gun checks. Editor FlightChecks, CombatChecks and SegmentChecks passed including the 200 km/h crossing on tick 2,000.
 

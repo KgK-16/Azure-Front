@@ -6,7 +6,7 @@ $managed="$Game/SimplePlanes 2_Data/Managed"
 $mono="$Editor/Data/MonoBleedingEdge"
 New-Item -ItemType Directory -Force "$Kit/Assets/Editor","$Kit/ProjectSettings" | Out-Null
 Copy-Item "$PSScriptRoot/Bundle.cs" "$Kit/Assets/Editor/"
-$probe=Get-Content "$PSScriptRoot/../../Assets/AzureFront/Lab/PairedProbe.cs" -Raw
+$probe=Get-Content "$PSScriptRoot/../../Assets/AzureFront/Diagnostics/PairedProbe.cs" -Raw
 $card=$probe.Substring($probe.IndexOf('using UnityEngine;')).Split([string[]]@('namespace AzureFront.Lab'),[StringSplitOptions]::None)[0]
 Set-Content "$Kit/Card.cs" $card -Encoding UTF8
 Push-Location $Kit

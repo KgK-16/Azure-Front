@@ -1,0 +1,19 @@
+{
+    "name": "AzureFront.Tests",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "AzureFront.Core",
+        "AzureFront.Data",
+        "AzureFront.Sim",
+        "AzureFront.Net",
+        "AzureFront.Server",
+        "AzureFront.Client",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

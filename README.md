@@ -8,7 +8,7 @@ Unity 6.3 LTS (6000.3.28f1), URP, Windows x64. Open the **Azure Front** root in 
 
 ## Main menu
 
-Normal launch shows an empty Sunrise Ocean. Choose Singleplayer for PvE Skirmish, Quick battle or Sandbox. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. The local two-process test still uses launch flags.
+Normal launch shows an empty Sunrise Ocean. Choose Singleplayer for PvE Skirmish, Quick battle or Sandbox. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. Use launch flags for local multiplayer.
 
 Settings adjusts master volume, frame limit (60, 100, 120, 144 FPS or unlimited), display settings and Combat HUD. Volume and frame limit apply immediately and are saved locally. Settings > Cloud quality cycles Low, Medium (default) and High. The choice updates the sky preview immediately and persists for both maps. Combat HUD shares settings with F4 in flight. Back or Escape returns to the previous menu.
 
@@ -18,6 +18,26 @@ Press **F5** or select **Settings > Performance** to cycle Off (default), FPS an
 - PC shows total CPU load, the busiest Windows 3D engine across applications and used/total physical RAM. Memory is in GiB. A dash means a sample is pending or unavailable.
 
 Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed. Use the arrows to select a resolution reported by the monitor. Fullscreen offers available refresh rates. Borderless fills the desktop at its refresh rate and scales the game image to fit. Apply starts a 15-second preview. If the system substitutes another mode, MODE UNAVAILABLE appears with the actual mode. Keep saves the actual mode locally. Revert, Escape or timeout restores the previous mode. Explicit -screen- arguments bypass the saved preference.
+
+## Controls, local fleets and recordings
+
+Open Settings > Controls and select a binding. Press a keyboard key or gamepad control to save it locally. Escape cancels the change. Restore defaults removes saved overrides. Mouse aiming remains separate. On the solo S-70 test range, G cycles the trainer, moving tank and depot for store targeting. Fighter G retains landing gear control.
+
+The following Windows launch flags use a standard three-versus-three S-70 match on Fjord. Add `-afOcean` to every process for Sunrise Ocean. Use the same build on one PC.
+
+| Flag | Effect |
+| --- | --- |
+| `-afFleetHost` | Host the match as the first blue ship. AI controls open seats. |
+| `-afSeat 1` through `-afSeat 4` | Join one distinct seat per process. Seats 1 and 2 are blue, 3 and 4 are red. Fly and aim manually. K requests a compatible store against the nearest eligible track and Z requests a decoy. |
+| `-afRecord` | Record a local skirmish or combine with `-afFleetHost`. One file per launch under Replays in the Unity persistent data directory. |
+| `-afReplay` | Play the newest recording for the selected map with the flight camera, team markers and instrument HUD. M toggles the chart. Escape exits. |
+
+Recordings contain the host's tactical picture. They cannot restore a live battle or reveal an undetected ship. Fleet networking is experimental and restricted to loopback. The paired gunnery mode remains separate.
+
+## Additional launch options
+
+- `-afDetached` opens an S-70 skirmish on Sunrise Ocean using the independent open-water physics backend. It can be combined with `-afRecord` or `-afFleetHost`. Guests use their usual seat and `-afOcean`. The match runs at 50 Hz. The default PhysX mode remains available without this flag. Contact response can differ between the two modes.
+- `-afFighterHost` and `-afFighterClient` open a paired formation flight over Sunrise Ocean in two rendered processes on the same PC. Both use Seablade by default. Add `-afRecon` on both for Recon. The guest predicts its aircraft and reconciles it with host snapshots. Both pilots have flight controls, individual R resets and Escape to return to the menu. This mode excludes weapons, ground servicing, scene switching and recording. It is separate from fleet seats and uses UDP loopback port 39132.
 
 ## Singleplayer
 
@@ -30,16 +50,18 @@ Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed
 | Tab | Settings |
 |---|---|
 | Deployment | Fjord or Sunrise Ocean, 0 to 7 friendly AI, 1 to 8 opponents, line/wedge/column, spacing, front separation, heading, clearance, time limit and friendly damage |
-| Deployment sensors | Guaranteed contact distance, fixed 4 s detection cycle per target, low-altitude radar range percentage |
-| Your fleet / Enemy fleet | Hull and engine HP, hull armor, speed, shell damage, main reload duration, radar signature, radar and optical range, AI engagement distance, decision interval, evasion and targeting priority |
+| Deployment sensors | Guaranteed contact distance, adaptive target scans, low-altitude radar range percentage |
+| Your fleet / Enemy fleet | Hull and engine HP, hull armor, speed, weapon damage, main reload duration, radar signature, radar and optical range, AI engagement distance, decision interval, evasion and targeting priority |
 
 The white chevron is your ship. Green and coral indicate friendly and hostile AI. The diagram shows relative positions looking forward along your formation heading. Defaults, 1 vs 1 and 5 vs 5 reset all fields. Copy from other fleet copies the other side's characteristics without changing counts. Your fleet settings include your ship except for AI behavior. Aircraft are available in Sandbox only.
 
-Default victory requires eliminating the opposing fleet. At a time limit the side with more live ships wins. Equal counts draw. You can command surviving allies after losing your own ship. R replays the same rules at a new random position.
+Eliminate the opposing fleet to win. At the time limit, the side with more surviving ships wins. If neither fleet has ammunition that can penetrate the opposing hulls, the battle waits for rounds in flight and compares the fraction of initial fleet hull HP remaining. In unlimited battles after hull damage, ten minutes of unchanged total hull HP also triggers this comparison. Ties draw. You can command surviving allies after losing your own ship.
+
+AI ships low on AP return to their launch area or a friendly Fjord site for 50 seconds of resupply. They resume their previous orders afterward. The result shows the match seed. **R** starts a fresh encounter with the same rules. **Alt + R** repeats the deployment and pilot settings. For a seeded default encounter use `-afDuel -afSeed 851` and add `-afOcean` for Sunrise Ocean.
 
 ### Combat controls
 
-**Tab** toggles targeting and command in flight or on the **M** chart. 1 / 2 select the main guns or CIWS, F cycles them and Space toggles automatic fire for the current group. B switches AP and HE in flight view. Use AP against armored hulls.
+**Tab** toggles targeting and command in flight or on the **M** chart. 1 / 2 select the main guns or CIWS, F cycles them and Space toggles automatic fire for the current group. B switches AP and HE in flight view. Use AP against armored hulls. Store selection, launch, radar, flare and CIWS designation remain available on the chart.
 
 | Mode | Action |
 |---|---|
@@ -49,7 +71,7 @@ Default victory requires eliminating the opposing fleet. At a time limit the sid
 | Command, chart | With an ally selected, LMB on a detected hostile assigns an attack without changing the route. |
 | Command, either view | Green curves show approximate routes. WP marks a destination. Dashes connect an ally to its detected target. Labels show HP, km/h and altitude in meters. |
 
-Radar, optics and close-range detection check each target together every four simulation seconds. Ships take turns throughout the cycle, so first contact can take up to four seconds. A successful contact stays visible and moves in real time until the next check, even behind terrain. Destroyed ships disappear immediately.
+Radar, optics and close-range detection check each target together. The scan queue prioritizes incoming rounds and nearby, closing or designated contacts. A first return can show a contact before fire is authorized. Missed returns reduce confidence and the marker follows the last known velocity. Destroyed ships disappear immediately.
 
 Settings > Combat HUD > Markers (also F4 in flight) adjusts marker scale independently at 25%, 50%, 75% or 100%. Apply saves the setting. The chart arrow shows the latest radar bearing. Yellow indicates a return and gray indicates illumination only. A lost contact suspends fire until detection resumes. Escape closes the chart or returns to the menu. Sandbox teleport, failure keys and scene shortcuts are disabled in battle. See [combat details](Docs/Decisions/Duel.md).
 
@@ -94,7 +116,7 @@ Keyboard has free look. Mouse guidance yields each held axis to the keyboard and
 
 In solo flight F2 opens the range or returns to Fjord. F3 opens Sunrise Ocean from either scene and returns from the ocean to Fjord. Switching scenes restarts the flight. M opens a map in Fjord or Sunrise Ocean. Click to move Spear in solo play. M or Esc closes the map. R in flight restores the entry state. Map viewing does not pause simulation.
 
-Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedural shading supplies ripples and highlights. Both maps have fixed sky lighting, high cirrus, a static cloud layer and height-dependent haze. The sky extends the horizon visually. Water collision stays at Y=0. Use `-afOceanProbe` for a flight check.
+Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedural shading supplies ripples and highlights. Both maps have fixed sky lighting, high cirrus, a static cloud layer and height-dependent haze. The sky extends the horizon visually. Water collision stays at Y=0. Player probes and benchmarks require a build with the `AF_DIAGNOSTICS` scripting define. The standard player excludes them.
 
 ## First flight on the range
 
@@ -162,12 +184,12 @@ The host receives a unit view direction. Both mounts aim from their own pivots a
 | Input | Action |
 |---|---|
 | N / K | Select next station / release one store. A guided round needs an eligible contact. The next loaded station is selected on release. |
-| Shift + K | Skirmish salvo from the selected cell onward, one compatible missile per designation, newest first. |
+| Alt + K | Skirmish salvo from the selected cell onward, one compatible missile per designation, newest first. |
 | O / Z | Toggle radar / release one of 16 heat decoys. Recon has optics only. |
 | Y | Sandbox only. Place or remove a stationary training target 1.5 km ahead. Wait for LOCK. |
 | U | Sandbox requests an inbound IR shot from the trainer. In Skirmish designate the nearest detected hostile round within 3 km for CIWS. Space controls firing permission. |
-| P / Shift + P | Replenish at a service area / change the selected station to its next allowed store and replenish. |
-| Shift + R | Aircraft only. Restart with the next uniform kit (IR, AR, SAR, AAR, optical cruise, optical glide, free fall, default). R restores the default. |
+| P / Alt + P | Replenish at a service area / change the selected station to its next allowed store and replenish. |
+| Alt + R | Aircraft only. Restart with the next uniform kit (IR, AR, SAR, AAR, optical cruise, optical glide, free fall, default). R restores the default. |
 
 AR uses its onboard radar after launch. SAR needs your own radar return even when the target is otherwise visible. Turning radar off with O removes that support. After switching back on, wait for the next successful ping. AAR depends on target emissions. The cone applies at release, including a vertical launch where the initial turn can use the last known point.
 
@@ -185,9 +207,9 @@ Stop below 2 m/s on the test runway or Fjord pavement with both main wheels down
 
 Hold fire to alternate left (0 and 13 s) and right (6.5 and 19.5 s). The right panel shows both reload timers and the next firing window. Switching weapons preserves timers. CIWS fires every 0.02 s. Stock is finite per round and carrier.
 
-Plate numbers indicate armor. Each has 1,000 HP and returns 5 s after destruction. The red bar shows remaining HP. Try HE on plates 0–2, AP on 3–4 and blocked shots on 5. Aim HE at the inner edge of plate 1 near plate 2 to hit both. At 70° or more from the normal the shell disappears on impact. The reflected trace fades over 0.4 s and cannot cause damage or explosions. At lower angles penetration at least equal to armor deals full damage.
+Plate numbers indicate armor. Each has 1,000 HP and returns 5 s after destruction. The red bar shows remaining HP. Try HE on plates 0–2, AP on 3–4 and blocked shots on 5. Aim HE at the inner edge of plate 1 near plate 2 to hit both. At 70° or more from the normal the shell disappears on impact. The reflected trace fades over 0.4 s and cannot cause damage or explosions. At lower angles, AP hits on vehicles account for effective armor and the energy absorbed by earlier modules. Plates use the listed penetration threshold.
 
-HE detonates on non-ricochet impacts, including water or a blocked hit. Each eligible part with armor ≤2 and a nearest surface within 18 m takes 500 damage once, including the direct target. Splash ignores angle and shielding in this prototype. The hull has 9,000 HP and armor 4. Each turbine has 100 HP and armor 1. Hull loss ends thrust, lift and firing.
+HE detonates on non-ricochet impacts, including water or a blocked hit. A direct hit on armor ≤2 deals 500 damage once. Splash on eligible parts falls with squared distance to the nearest surface, from 500 at the center to 375 at 9 m and zero at 18 m. Splash ignores angle. The hull shields turbines on the far side. A destroyed turbine stops no further rounds. The hull has 9,000 HP and armor 4. Each turbine has 100 HP and armor 1. Hull loss ends thrust, lift and firing. Impacts with land, sea or another hull can damage the ship above 4 m/s normal speed. The HUD keeps three recent hit groups and combines repeated hits.
 
 Rounds inherit ship motion and rotation at the muzzle. [Baked flight data](Docs/Decisions/Projectiles.md) encode gravity and quadratic drag. Main rounds drop with gravity. CIWS retains drag and ignores gravity. A 64 m grid and bounding spheres shortlist the surfaces to test. Wind and recoil are pending. Every 0.02 s a segment tests the nearest eligible surface and supplies the incidence direction. Tracer thickness is cosmetic. CIWS tracers last at most 1.6 s, after which rounds can still hit until expiry.
 
@@ -230,7 +252,7 @@ The four horizontal turbines supply 7.354 MN at full power. Three hull stations 
 | [TargetGrid](Assets/AzureFront/Combat/TargetGrid.cs), [FireRange](Assets/AzureFront/Combat/FireRange.cs) | Candidate rejection, hits, explosions and damage |
 | [SpearModel](Assets/AzureFront/Lab/SpearModel.cs), [GunneryView](Assets/AzureFront/Lab/GunneryView.cs), [Instruments](Assets/AzureFront/Lab/Instruments.cs) | Geometry, effects, sound and HUD |
 | [FlightChecks](Assets/AzureFront/Editor/FlightChecks.cs), [CombatChecks](Assets/AzureFront/Editor/CombatChecks.cs), [SegmentChecks](Assets/AzureFront/Editor/SegmentChecks.cs) | Physics experiments on copied settings, damage, firing cadence and expiry |
-| [ShootingBench](Assets/AzureFront/Lab/ShootingBench.cs), [LabProbe](Assets/AzureFront/Lab/LabProbe.cs) | [CPU and snapshot benchmarks](Docs/ShootingBench.md) and player input checks with `-afProbe` |
+| [ShootingBench](Assets/AzureFront/Diagnostics/ShootingBench.cs), [LabProbe](Assets/AzureFront/Diagnostics/LabProbe.cs) | [CPU and snapshot benchmarks](Docs/ShootingBench.md) and player input checks with `-afProbe` |
 
 ## Two pilots and builds
 
@@ -241,7 +263,7 @@ Run one command in each of two PowerShell windows at the project root. The first
 & '.\Builds\Windows\Azure Front.exe' -afClient -screen-width 960 -screen-height 600
 ```
 
-Both processes must use the same scene. Add `-afOcean` to both for Sunrise Ocean. Network mode disables scene switching and chart teleportation. UDP 127.0.0.1:39127 supports one local pair. The host returns snapshots at 25 Hz. The client reconstructs gun tracers from launch events at the same 50 Hz simulation step. Hits and damage stay on the host. Use matching builds. The second ship waits without a client. Internet sessions, client prediction, recovery and match-scale testing are pending.
+Both processes must use the same scene, protocol and gameplay settings. A port error stops startup and shows an exit prompt. Add `-afOcean` to both for Sunrise Ocean. Network mode disables scene switching and chart teleportation. UDP 127.0.0.1:39127 supports one local pair. Unity Transport protocol 3 carries binary snapshots at 20 Hz and ordered battle events. The guest interpolates poses with a 100 ms delay. The client reconstructs gun tracers from launch events at the same 50 Hz simulation step. Hits and damage stay on the host. Use matching builds. The second ship waits without a client. Ship clients interpolate without prediction. Internet sessions and full session recovery are pending. The separate local fleet mode uses the flags above. See [protocol limits](Docs/Areas/09.md).
 
 Use **Azure Front → Build Windows** in Unity. Builds is generated and may be overwritten. See [verification instructions](Docs/Areas/10.md) for a complete build and tests. For physics checks alone, close the project in Unity and run from the root:
 

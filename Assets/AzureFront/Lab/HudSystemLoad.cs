@@ -163,7 +163,7 @@ namespace AzureFront.Lab
             }
         }
 #else
-        public void Sample() {}
+        public void Sample() { }
 #endif
     }
 }

@@ -21,11 +21,14 @@ namespace AzureFront.Editor
         {
             Require<SceneAsset>(ScenePath);
             Require<SceneAsset>(FjordBuild.Path);
-            Require<SceneAsset>(Dir+"Ocean/Sunrise Ocean.unity");
-            Require<SpearSetup>(Dir+"Spear.asset");
-            Require<Material>(Dir+"Surface.mat");
+            Require<SceneAsset>(Dir + "Ocean/Sunrise Ocean.unity");
+            Require<SpearSetup>(Dir + "Spear.asset");
+            Require<Material>(Dir + "Surface.mat");
+            Require<BattleTuning>(Dir + "Lab/Resources/BattleTuning.asset");
+            Require<UnityEngine.InputSystem.InputActionAsset>(Dir + "Lab/Resources/HudControls.inputactions");
+            Require<UnityEngine.UIElements.StyleSheet>(Dir + "Lab/Resources/HudFlight.uss");
             FjordBuild.Check();
-            var report = BuildPipeline.BuildPlayer(new[] { FjordBuild.Path, ScenePath, Dir+"Ocean/Sunrise Ocean.unity" },
+            var report = BuildPipeline.BuildPlayer(new[] { FjordBuild.Path, ScenePath, Dir + "Ocean/Sunrise Ocean.unity" },
                 "Builds/Windows/Azure Front.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("Windows build failed");
         }

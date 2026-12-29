@@ -1,0 +1,11 @@
+{
+    "name": "AzureFront.Sim",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "AzureFront.Core",
+        "AzureFront.Data",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ]
+}

@@ -21,24 +21,24 @@ namespace AzureFront.Lab
             }
         }
 
-        public Color SolidInk { get { Color ink=Ink; ink.a=1; return ink; } }
+        public Color SolidInk { get { Color ink = Ink; ink.a = 1; return ink; } }
         public bool LightPanel => SolidInk.linear.grayscale < .18f;
 
         public void TintPanel(VisualElement panel)
         {
             Color ink = SolidInk;
-            panel.EnableInClassList("light",LightPanel);
+            panel.EnableInClassList("light", LightPanel);
             panel.style.color = panel.style.borderTopColor = panel.style.borderBottomColor = ink;
             panel.Query<TextElement>().ForEach(text =>
             {
                 text.style.color = ink;
                 if (text is Button) text.style.borderLeftColor = ink;
-                if (text.name=="release") text.style.borderTopColor = ink;
+                if (text.name == "release") text.style.borderTopColor = ink;
             });
             panel.Query<SliderInt>().ForEach(slider =>
             {
-                slider.Q(className:"unity-base-slider__dragger").style.backgroundColor = ink;
-                slider.Q(className:"unity-base-slider__tracker").style.backgroundColor = new Color(ink.r,ink.g,ink.b,.4f);
+                slider.Q(className: "unity-base-slider__dragger").style.backgroundColor = ink;
+                slider.Q(className: "unity-base-slider__tracker").style.backgroundColor = new Color(ink.r, ink.g, ink.b, .4f);
             });
         }
 
@@ -61,7 +61,7 @@ namespace AzureFront.Lab
                 if (s.hex != null && Parse(s.hex, out var rgb) && s.opacity >= 0 && s.opacity <= 100 &&
                     s.size >= 25 && s.size <= 100 && s.size % 25 == 0)
                 {
-                    if(s.markerSize<25 || s.markerSize>100 || s.markerSize%25!=0) s.markerSize=100;
+                    if (s.markerSize < 25 || s.markerSize > 100 || s.markerSize % 25 != 0) s.markerSize = 100;
                     s.hex = rgb;
                     if (s.opacity == 0) s.opacity = Default.opacity;
                     return s;
@@ -87,7 +87,7 @@ namespace AzureFront.Lab
         HudStyle original;
         readonly VisualElement menu = new() { name = "settings" };
         readonly TextField hex = new() { name = "hex" };
-        readonly SliderInt opacity = new(1,100) { name = "opacity" };
+        readonly SliderInt opacity = new(1, 100) { name = "opacity" };
         readonly Label percent = new();
         readonly Label error = new("Use six HEX digits, e.g. #97FF72");
         readonly Button save = new() { text = "Apply", name = "apply" };
@@ -131,11 +131,11 @@ namespace AzureFront.Lab
             });
             var scale = Row("Size");
             var markerRow = Row("Markers");
-            for (int i=0; i<4; i++)
+            for (int i = 0; i < 4; i++)
             {
-                int z = (i+1)*25;
-                markerRow.Add(markers[i] = new Button(() => { var s = Style; s.markerSize = z; Preview(s); }) { text = z+"%" });
-                scale.Add(size[i] = new Button(() => { var s = Style; s.size = z; Preview(s); }) { text = z+"%" });
+                int z = (i + 1) * 25;
+                markerRow.Add(markers[i] = new Button(() => { var s = Style; s.markerSize = z; Preview(s); }) { text = z + "%" });
+                scale.Add(size[i] = new Button(() => { var s = Style; s.size = z; Preview(s); }) { text = z + "%" });
             }
             var actions = new VisualElement();
             actions.AddToClassList("row");
@@ -148,21 +148,21 @@ namespace AzureFront.Lab
 
         void Preview(HudStyle s)
         {
-            if (s.hex!=Style.hex || !Editing) s.TintPanel(menu);
+            if (s.hex != Style.hex || !Editing) s.TintPanel(menu);
             Style = s;
             percent.text = s.opacity + "%";
             swatch.style.backgroundColor = s.Ink;
-            for (int i=0; i<4; i++)
+            for (int i = 0; i < 4; i++)
             {
-                markers[i].EnableInClassList("selected", (i+1)*25 == s.markerSize);
-                size[i].EnableInClassList("selected", (i+1)*25 == s.size);
+                markers[i].EnableInClassList("selected", (i + 1) * 25 == s.markerSize);
+                size[i].EnableInClassList("selected", (i + 1) * 25 == s.size);
             }
             Changed?.Invoke(s);
         }
 
         void ResetFields(HudStyle s)
         {
-            hex.SetValueWithoutNotify("#"+s.hex);
+            hex.SetValueWithoutNotify("#" + s.hex);
             opacity.SetValueWithoutNotify(s.opacity);
             save.SetEnabled(true);
             error.style.visibility = Visibility.Hidden;
@@ -171,9 +171,9 @@ namespace AzureFront.Lab
 
         public void Layout(bool inFlight)
         {
-            float m = Mathf.Min(1,Mathf.Min(Screen.width/440f,Screen.height/480f));
-            menu.style.left = inFlight && Screen.width >= 1000 ? Screen.width-232 : Screen.width/2f;
-            menu.style.scale = new Scale(new Vector3(m,m,1));
+            float m = Mathf.Min(1, Mathf.Min(Screen.width / 440f, Screen.height / 480f));
+            menu.style.left = inFlight && Screen.width >= 1000 ? Screen.width - 232 : Screen.width / 2f;
+            menu.style.scale = new Scale(new Vector3(m, m, 1));
         }
 
         public void Open()

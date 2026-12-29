@@ -1,0 +1,8 @@
+.instrument {
+    margin: 0;
+    padding: 0;
+}
+.instrument-small { font-size: 15px; }
+.instrument-primary { font-size: 25px; }
+.instrument-reports { height: 78px; }
+.instrument-help { height: 108px; }

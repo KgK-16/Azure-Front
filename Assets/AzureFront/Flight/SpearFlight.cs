@@ -6,55 +6,74 @@ namespace AzureFront.Flight
     public sealed class SpearFlight
     {
         readonly SpearSetup setup;
+        public readonly UnitState unit;
         internal readonly Rigidbody body;
         readonly Vector3 start;
         readonly float heading;
         PilotCommand previous;
         FlightState state;
         int elapsedTicks;
+        internal ITerrain terrain;
 
-        public SpearFlight(Rigidbody body, SpearSetup setup, float heading=0)
+        readonly CarrierMotion motion;
+        public SpearFlight(Rigidbody body, SpearSetup setup, float heading = 0, UnitDef definition = null)
+            : this(body.position, setup, heading, definition ?? setup.Definition(), body) { }
+
+        internal SpearFlight(Vector3 spawn, SpearSetup setup, float heading, UnitDef definition, Rigidbody scene = null)
         {
-            this.body = body;
+            unit = new UnitState(definition);
+            body = scene;
             this.setup = setup;
-            start = body.position;
-            this.heading=heading;
-            setup.mass.Apply(body);
-            body.centerOfMass = Vector3.zero;
-            body.linearDamping = 0;
-            body.angularDamping = 0.08f;
+            start = spawn;
+            this.heading = heading;
+            motion = new CarrierMotion(scene, start, definition);
             ResetFlight(0);
+        }
+
+        internal void Integrate() => motion.Advance();
+        internal void ResolveContact(Vector3 normal, float depth, float impulse, float speed)
+        {
+            motion.position += normal * depth;
+            motion.linearVelocity += normal * impulse;
+            if (speed > 4 && state.hullHp > 0) Hit(Mathf.RoundToInt(3 * (speed - 4) * (speed - 4)), -1);
         }
 
         void ResetFlight(int run)
         {
-            body.position = start;
-            body.rotation = Quaternion.Euler(0,heading,0);
-            body.linearVelocity = body.angularVelocity = Vector3.zero;
-            state = new FlightState {
-                altitude = start.y, heading=heading, assist = true, run = run,
-                engineHp = Vector4.one * setup.engineHp, hullHp = setup.hullHp,
-                mainGun = new Vector2(0,10), defenceGun = new Vector2(180,30)
+            unit.Restore();
+            motion.position = start;
+            motion.rotation = Quaternion.Euler(0, heading, 0);
+            motion.linearVelocity = motion.angularVelocity = Vector3.zero;
+            state = new FlightState
+            {
+                altitude = start.y,
+                heading = heading,
+                assist = true,
+                run = run,
+                engineHp = new Vector4(unit.Health(1), unit.Health(2), unit.Health(3), unit.Health(4)),
+                hullHp = unit.Health(0),
+                mainGun = new Vector2(0, 10),
+                defenceGun = new Vector2(180, 30)
             };
             elapsedTicks = 0;
         }
 
         public void PlaceForSurvey(Vector3 p)
         {
-            body.position=p;
-            body.linearVelocity=body.angularVelocity=Vector3.zero;
-            state.altitude=p.y;
-            elapsedTicks=0;
-            state.accelerationTime=0;
-            state.cruiseReached=false;
-            state.throttle=0;
+            motion.position = p;
+            motion.linearVelocity = motion.angularVelocity = Vector3.zero;
+            state.altitude = p.y;
+            elapsedTicks = 0;
+            state.accelerationTime = 0;
+            state.cruiseReached = false;
+            state.throttle = 0;
         }
 
         // The configured hull mass includes sixteen loaded cells, never the abstract reserve.
         internal void CellLoad(float delta)
         {
-            float kg=setup.mass.kilograms+delta;
-            if(body.mass!=kg) body.mass=kg;
+            float kg = setup.mass.kilograms + delta;
+            if (motion.mass != kg) motion.mass = kg;
         }
 
         internal float ClimbRate => setup.climbRate;
@@ -64,26 +83,32 @@ namespace AzureFront.Flight
 
         public FlightState Read()
         {
-            state.position = body.position;
-            state.rotation = body.rotation;
-            state.velocity = body.linearVelocity;
-            state.angularVelocity = body.angularVelocity;
+            state.position = motion.position;
+            state.rotation = motion.rotation;
+            state.velocity = motion.linearVelocity;
+            state.angularVelocity = motion.angularVelocity;
             return state;
         }
 
         public int Hit(int damage, int engine)
         {
-            if (engine < 0) return state.hullHp = Mathf.Max(0,state.hullHp-damage);
-            state.engineHp[engine] = Mathf.Max(0,state.engineHp[engine]-damage);
-            return (int)state.engineHp[engine];
+            int hp = unit.Damage(engine + 1, damage);
+            ProjectHealth(engine, hp);
+            return hp;
         }
 
-        public void Track(Combat.WeaponControlSystem control,int next,bool he,float dt)
+        internal void ProjectHealth(int engine, int hp)
+        {
+            if (engine < 0) state.hullHp = hp;
+            else state.engineHp[engine] = hp;
+        }
+
+        public void Track(Combat.WeaponControlSystem control, int next, bool he, float dt)
         {
             control.Prune();
-            if(state.hullHp<=0) return;
-            state.mainGun=control.Groups[0].Step(state,state.mainGun,next,he,dt);
-            state.defenceGun=control.Groups[1].Step(state,state.defenceGun,2,false,dt);
+            if (state.hullHp <= 0) return;
+            state.mainGun = control.Groups[0].Step(state, state.mainGun, next, he, dt);
+            state.defenceGun = control.Groups[1].Step(state, state.defenceGun, 2, false, dt);
         }
 
         public void Step(PilotCommand input, float dt)
@@ -97,7 +122,7 @@ namespace AzureFront.Flight
             {
                 // Cutting thrust alone must produce the failure response.
                 for (int i = 0; i < 4; i++)
-                    if ((input.failures & (1 << i)) != 0) state.engineHp[i] = 0;
+                    if ((input.failures & (1 << i)) != 0) Hit(int.MaxValue, i);
                 if (((input.instructor ^ previous.instructor) & 1) != 0) state.assist = !state.assist;
             }
             previous = input;
@@ -112,30 +137,32 @@ namespace AzureFront.Flight
             // Free look locks hull-relative joint angles.
             if (!input.freeLook && input.sight.sqrMagnitude > 0.9f && input.sight.sqrMagnitude < 1.1f)
             {
-                var target = Quaternion.Inverse(body.rotation) * input.sight.normalized * GunMount.SightRadius(setup.length);
-                state.mainGun = GunMount.Main.Step(state.mainGun,target,dt);
-                state.defenceGun = GunMount.Defence.Step(state.defenceGun,target,dt);
+                var target = Quaternion.Inverse(motion.rotation) * input.sight.normalized * GunMount.SightRadius(setup.length);
+                state.mainGun = GunMount.Main.Step(state.mainGun, target, dt);
+                state.defenceGun = GunMount.Defence.Step(state.defenceGun, target, dt);
             }
             // The timer measures acceleration without driving it.
-            if (setup.maximumKmh>setup.cruiseKmh && !state.cruiseReached && (input.throttle > 0 || elapsedTicks > 0))
+            if (setup.maximumKmh > setup.cruiseKmh && !state.cruiseReached && (input.throttle > 0 || elapsedTicks > 0))
             {
-                state.cruiseReached = body.linearVelocity.magnitude * 3.6f >= setup.cruiseKmh;
+                state.cruiseReached = motion.linearVelocity.magnitude * 3.6f >= setup.cruiseKmh;
                 if (!state.cruiseReached) elapsedTicks++;
                 state.accelerationTime = elapsedTicks * dt;
             }
             state.throttle = Mathf.Clamp01(state.throttle + input.throttle * setup.throttleRate * dt);
-            Vector3 angles = body.rotation.eulerAngles;
-            Vector3 omega = Quaternion.Inverse(body.rotation) * body.angularVelocity;
+            Vector3 angles = motion.rotation.eulerAngles;
+            Vector3 omega = Quaternion.Inverse(motion.rotation) * motion.angularVelocity;
 
             if (state.assist)
             {
                 state.heading = Mathf.Repeat(state.heading + input.yaw * setup.turnRate * dt, 360);
-                state.altitude = Mathf.Clamp(state.altitude + input.climb * setup.climbRate * dt, 10, setup.ceiling);
+                float ground = terrain != null ? Mathf.Max(0, terrain.Height(motion.position)) : 0;
+                state.altitude = Mathf.Clamp(state.altitude + input.climb * setup.climbRate * dt,
+                    Mathf.Min(ground + 10, setup.ceiling), setup.ceiling);
             }
             else
             {
                 state.heading = angles.y;
-                state.altitude = body.position.y;
+                state.altitude = motion.position.y;
             }
 
             // Requested angular acceleration accounts for existing rotation.
@@ -147,8 +174,8 @@ namespace AzureFront.Flight
             Vector3 gyro = state.assist
                 ? Vector3.ClampMagnitude(demand, setup.gyroAcceleration * Mathf.Deg2Rad)
                 : Vector3.zero;
-            body.AddRelativeTorque(Vector3.Scale(gyro, body.inertiaTensor));
-            Vector3 torque = Vector3.Scale(demand - gyro, body.inertiaTensor);
+            motion.AddRelativeTorque(Vector3.Scale(gyro, motion.inertiaTensor));
+            Vector3 torque = Vector3.Scale(demand - gyro, motion.inertiaTensor);
 
             Vector3 thrust = ApplyEngines(input, torque, dt);
             ApplyChambers(input, torque.x - thrust.x, thrust.y);
@@ -168,11 +195,11 @@ namespace AzureFront.Flight
                 // Differential thrust responds while the slow turbine joints turn.
                 float trim = steer * Mathf.Min(0.46f, state.throttle);
                 float power = Mathf.Clamp01(state.throttle + (i < 2 ? trim : -trim));
-                state.enginePower[i] = state.engineHp[i] > 0 ? power : 0;
-                if (state.engineHp[i] > 0) Aim(i, input, bank, steer, dt);
+                state.enginePower[i] = unit.Health(i + 1) > 0 ? power : 0;
+                if (unit.Health(i + 1) > 0) Aim(i, input, bank, steer, dt);
                 Quaternion rotation = Turbine.Rotation(state.tilt[i], state.swivel[i]);
                 Vector3 localForce = rotation * Vector3.forward * (state.enginePower[i] * maxForce);
-                Vector3 worldForce = body.rotation * localForce;
+                Vector3 worldForce = motion.rotation * localForce;
                 Push(worldForce, setup.Mount(i));
                 result.x += Vector3.Cross(setup.Mount(i), localForce).x;
                 result.y += worldForce.y;
@@ -200,15 +227,15 @@ namespace AzureFront.Flight
 
         void ApplyChambers(PilotCommand input, float pitchTorque, float engineLift)
         {
-            float gravity = -Physics.gravity.y;
+            float gravity = motion.gravity;
             float vertical = state.assist
-                ? 0.55f * (state.altitude - body.position.y) - 1.35f * body.linearVelocity.y
+                ? 0.55f * (state.altitude - motion.position.y) - 1.35f * motion.linearVelocity.y
                 : 2.5f * input.climb;
             vertical = Mathf.Clamp(vertical, -4, 4);
-            float weight = body.mass * gravity;
-            float total = weight + body.mass * vertical - (state.assist ? engineLift : 0);
+            float weight = motion.mass * gravity;
+            float total = weight + motion.mass * vertical - (state.assist ? engineLift : 0);
             // Keep half the load amidships. Solve the fore/aft moment about the marked mass center.
-            Vector3 up = Quaternion.Inverse(body.rotation) * Vector3.up;
+            Vector3 up = Quaternion.Inverse(motion.rotation) * Vector3.up;
             float side = total * .25f;
             float span = setup.fore.z - setup.aft.z;
             float moment = -side * (setup.port.z + setup.starboard.z) - 2 * side * setup.aft.z;
@@ -236,15 +263,15 @@ namespace AzureFront.Flight
 
         void Push(Vector3 worldForce, Vector3 localPoint)
         {
-            body.AddForceAtPosition(worldForce, PhysicsPoint.On(body,localPoint).position);
+            motion.Push(worldForce, localPoint);
         }
 
         void ApplyDrag()
         {
             // Sample the local flow at stern, center of mass and bow. Weighted arms sum to zero.
-            var inverse = Quaternion.Inverse(body.rotation);
-            Vector3 velocity = inverse * body.linearVelocity;
-            Vector3 omega = inverse * body.angularVelocity;
+            var inverse = Quaternion.Inverse(motion.rotation);
+            Vector3 velocity = inverse * motion.linearVelocity;
+            Vector3 omega = inverse * motion.angularVelocity;
             float coefficient = setup.AxialDrag;
             Resist(-24, .32f);
             Resist(0, .44f);
@@ -253,9 +280,9 @@ namespace AzureFront.Flight
             void Resist(float z, float share)
             {
                 var point = Vector3.forward * z;
-                var v = PhysicsPoint.Flow(velocity,omega,point);
+                var v = PhysicsPoint.Flow(velocity, omega, point);
                 Vector3 drag = new(1120000 * v.x, 480000 * v.y, coefficient * v.z * Mathf.Abs(v.z));
-                Push(body.rotation * (-share * drag), point);
+                Push(motion.rotation * (-share * drag), point);
             }
         }
     }

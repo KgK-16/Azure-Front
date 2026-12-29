@@ -1,6 +1,6 @@
 # Azure Front 0.2.3 · Projectile flight and collision
 
-Historical measurements. The [hybrid benchmark](HybridBench.md) covers the current collision system.
+Historical measurements. The JSON numbers below predate [protocol 3](Areas/09.md). The optional diagnostic build now encodes a binary full body sample with an empty shot batch, excluding event traffic and transport headers. The [hybrid benchmark](HybridBench.md) covers the current collision system.
 
 With 20 continuous bursts at 3,000 m, the grid took 0.618 ms per 20 ms step. Proximity queries took 1.352 ms and direct rays took 1.684 ms. The game uses the grid. See [collision decisions](Decisions/Projectiles.md).
 
@@ -32,7 +32,7 @@ All modes choose the nearest eligible segment hit and check water separately. A 
 
 ## Round state
 
-Shell occupies 28 bytes. Two vectors hold position and velocity. Tick age uses two bytes, type and owner one each. Gun rounds have no physical radius. Lifetime lives in the shared profile. APDS lasts 254 ticks and 203 mm AP and HE last 4304. Expiry never triggers a blast.
+The measured revision used a 28-byte Shell. Current slots also store a four-byte launch ID. Two vectors hold position and velocity. Tick age uses two bytes, type and owner one each. Gun rounds have no physical radius. Lifetime lives in the shared profile. APDS lasts 254 ticks and 203 mm AP and HE last 4304. Expiry never triggers a blast.
 
 SegmentChecks verifies the first reference step crossing 3 or 40 km. Gameplay does not accumulate distance. Platform motion and elevation can change range. A separate test checks silent expiry with inherited velocity beyond the old map boundary.
 
@@ -51,4 +51,4 @@ Start-Process -FilePath '.\Azure Front.exe' -ArgumentList '-batchmode -nographic
 Select-String -Path .\ShootingBench.log -SimpleMatch '[AF BENCH]'
 ```
 
-The benchmark lives in Assets/AzureFront/Lab/ShootingBench.cs. [Ballistics.csv](Ballistics.csv) holds trajectory values. AzureFront.Editor.FlightChecks.Run includes the trajectory checks.
+The benchmark lives in Assets/AzureFront/Diagnostics/ShootingBench.cs. [Ballistics.csv](Ballistics.csv) holds trajectory values. AzureFront.Editor.FlightChecks.Run includes the trajectory checks.

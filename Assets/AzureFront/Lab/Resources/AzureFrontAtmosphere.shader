@@ -3,28 +3,22 @@ Shader "AzureFront/Atmosphere"
     SubShader
     {
         Tags { "Queue"="Transparent-200" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
-        Pass
-        {
-            Cull Off ZWrite Off ZTest Always
-            Blend One OneMinusSrcAlpha
-            HLSLPROGRAM
-            #pragma target 4.0
-            #pragma vertex Vert
-            #pragma fragment Frag
+        Cull Off ZWrite Off ZTest Always
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "../../Weather/Sky.hlsl"
 
             float _AFSpacing;
 
-            float4 Vert(float3 p:POSITION):SV_POSITION
+            TEXTURE2D(_AFHalfCloud);
+            float4 Vert(uint id:SV_VertexID):SV_POSITION
             {
-                return float4(p.xy*2,.5,1);
+                return GetFullScreenTriangleVertexPosition(id);
             }
 
-            half4 Frag(float4 pos:SV_POSITION):SV_Target
+            half4 Integrate(float2 uv)
             {
-                float2 uv=GetNormalizedScreenSpaceUV(pos);
                 float device=SampleSceneDepth(uv);
                 #if !UNITY_REVERSED_Z
                     device=lerp(UNITY_NEAR_CLIP_VALUE,1,device);
@@ -98,6 +92,65 @@ Shader "AzureFront/Atmosphere"
                 }
                 return clouds+background*(1-clouds.a);
             }
+
+            half4 Reduced(float4 pos:SV_POSITION):SV_Target
+            {
+                return Integrate(pos.xy/ceil(_ScaledScreenParams.xy*.5));
+            }
+            half4 Full(float4 pos:SV_POSITION):SV_Target
+            {
+                return Integrate(GetNormalizedScreenSpaceUV(pos));
+            }
+            half4 ResolveCloud(float4 pos:SV_POSITION):SV_Target
+            {
+                float2 uv=GetNormalizedScreenSpaceUV(pos);
+                float2 size=ceil(_ScaledScreenParams.xy*.5);
+                float2 address=uv*size-.5;
+                float2 f=frac(address);
+                float depth=SampleSceneDepth(uv);
+                float total=0;
+                float4 sum=0;
+                [unroll] for(int i=0;i<4;i++)
+                {
+                    float2 offset=float2(i&1,i>>1);
+                    float2 cell=clamp(floor(address)+offset,0,size-1);
+                    float sampleDepth=SampleSceneDepth((cell+.5)/size);
+                    float2 mixWeight=lerp(1-f,f,offset);
+                    float dz=abs(depth-sampleDepth)/max(.000001,abs(depth-UNITY_RAW_FAR_CLIP_VALUE));
+                    float weight=mixWeight.x*mixWeight.y*rcp(1+400*dz*dz);
+                    sum+=LOAD_TEXTURE2D(_AFHalfCloud,int2(cell))*weight;
+                    total+=weight;
+                }
+                // A thin foreground silhouette can be absent from every reduced sample.
+                [branch] if(total<.02) return Integrate(uv);
+                return sum/total;
+            }
+        ENDHLSL
+        Pass
+        {
+            Blend Off
+            HLSLPROGRAM
+            #pragma target 4.0
+            #pragma vertex Vert
+            #pragma fragment Reduced
+            ENDHLSL
+        }
+        Pass
+        {
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 4.0
+            #pragma vertex Vert
+            #pragma fragment ResolveCloud
+            ENDHLSL
+        }
+        Pass
+        {
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 4.0
+            #pragma vertex Vert
+            #pragma fragment Full
             ENDHLSL
         }
     }

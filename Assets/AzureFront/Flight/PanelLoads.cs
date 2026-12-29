@@ -28,33 +28,34 @@ namespace AzureFront.Flight
 
         public void Execute(int i)
         {
-            var p=panels[i];
-            if(p.strength<=0) { loads[i]=default; return; }
-            float u=Vector3.Dot(p.v,p.chord), w=Vector3.Dot(p.v,p.normal);
-            float speed=Mathf.Sqrt(u*u+w*w);
-            float alpha=speed<5 ? 0 : Mathf.Atan2(-w,u)*Mathf.Rad2Deg;
-            float angle=alpha+p.angle;
+            var p = panels[i];
+            if (p.strength <= 0) { loads[i] = default; return; }
+            float u = Vector3.Dot(p.v, p.chord), w = Vector3.Dot(p.v, p.normal);
+            float speed = Mathf.Sqrt(u * u + w * w);
+            float alpha = speed < 5 ? 0 : Mathf.Atan2(-w, u) * Mathf.Rad2Deg;
+            float angle = alpha + p.angle;
             // Slats move the stall shoulder out. Fowler travel adds camber.
-            if(p.wing) angle=(angle+4*p.flap)/(1+.19f*p.flap);
-            float x=Mathf.Repeat(angle+180,360)*(p.count/360f);
-            int a=Mathf.FloorToInt(x)%p.count;
-            var c=Vector2.Lerp(table[p.offset+a],table[p.offset+(a+1)%p.count],x-Mathf.Floor(x));
-            float cl=c.x, cd=c.y;
-            if(p.wing)
+            if (p.wing) angle = (angle + 4 * p.flap) / (1 + .19f * p.flap);
+            float x = Mathf.Repeat(angle + 180, 360) * (p.count / 360f);
+            int a = Mathf.FloorToInt(x) % p.count;
+            var c = Vector2.Lerp(table[p.offset + a], table[p.offset + (a + 1) % p.count], x - Mathf.Floor(x));
+            float cl = c.x, cd = c.y;
+            if (p.wing)
             {
-                float mach=Mathf.Clamp01(speed/FlightSystems.Sound-1);
-                cl*=1+.17f*p.flap-.16f*mach-.45f*p.spoiler;
+                float mach = Mathf.Clamp01(speed / FlightSystems.Sound - 1);
+                cl *= 1 + .17f * p.flap - .16f * mach - .45f * p.spoiler;
                 // The original polar already includes induced drag at cruise.
-                float reference=p.cruiseCl;
-                cd+=.041f*(cl*cl*(1-.65f*p.ground)-reference*reference)
-                    +.065f*p.flap+.115f*p.brake+.11f*p.spoiler+.028f*mach;
-                cd=Mathf.Max(.014f,cd);
+                float reference = p.cruiseCl;
+                cd += .041f * (cl * cl * (1 - .65f * p.ground) - reference * reference)
+                    + .065f * p.flap + .115f * p.brake + .11f * p.spoiler + .028f * mach;
+                cd = Mathf.Max(.014f, cd);
             }
-            float k=.5f*density*p.area*speed;
-            loads[i]=new Load {
-                alpha=alpha,
-                lift=(u*p.normal-w*p.chord)*(k*cl*(.55f+.45f*p.strength)),
-                drag=-(u*p.chord+w*p.normal)*(k*(cd+.022f*(1-p.strength)))
+            float k = .5f * density * p.area * speed;
+            loads[i] = new Load
+            {
+                alpha = alpha,
+                lift = (u * p.normal - w * p.chord) * (k * cl * (.55f + .45f * p.strength)),
+                drag = -(u * p.chord + w * p.normal) * (k * (cd + .022f * (1 - p.strength)))
             };
         }
     }

@@ -2,6 +2,16 @@
 
 These are design decisions. See [area notes](START.md) for what ships and [the player guide](../README.md) for controls. Azure Front takes place in ASCW. The art direction is stylized realism. Gameplay references include Nuclear Option and Broken Arrow.
 
+## Local formation flight
+
+A separate pair of players can fly the same fighter over Sunrise Ocean. The host owns both airframes and the guest predicts its own aircraft. Each pilot can reset independently. This mode has no stores combat, runway service or fleet objectives. See [session boundaries](Areas/09.md).
+
+## Local fleet decisions
+
+An untimed skirmish that has already lost hull HP can end in stalemate after ten minutes without a change in total hull HP. Compare each side's remaining fraction of its starting hull HP. This uses the same scoring rule as ammunition exhaustion. The timeout is independent of remaining stores. The solo S-70 range has two ground targets with destructible modules. They are training targets without production or territory logic.
+
+The commander distributes detected targets twice a second by default. Explicit orders and the selected attacker response have priority. Route planning applies to move and service destinations on Fjord. It uses terrain blocks and the last observed enemy positions available when the order is planned. The captain can override the intended altitude to avoid terrain or nearby allies. See [Skirmish](Decisions/Duel.md).
+
 ## Visual direction
 
 Use URP with art-directed realism, static weather and a grade for each lighting setup. Keep the sky and aerial perspective readable from sea level to 10 km. This is a camera envelope, independent of vehicle flight limits. Combine high sky detail with static cloud volumes and baked lighting. No volumetric light shafts or vehicle wakes in clouds.
@@ -38,7 +48,7 @@ S-70 hulls default to 9,000 HP. The PvE lobby controls both fleet profiles, depl
 
 ## Detection and fire control
 
-Use mass centers for both ends of a detection line. Guarantee detection within 5 km through obstacles. Spear and Seablade search at 100 and 60 km times radar signature and environmental modifiers. Spear, Seablade and Recon signatures are 1, 0.8 and 0.4. Check radar, optics and proximity together once per target every four simulation seconds. Stagger targets across the cycle. Optical detection accounts for size, emissions, horizon, weather and terrain. Share live tracks across the team until the next check fails or the target is destroyed. Rendering and detection are separate.
+Use mass centers for both ends of a detection line. Guarantee detection within 5 km through obstacles. Spear and Seablade search at 100 and 60 km times radar signature and environmental modifiers. Spear, Seablade and Recon signatures are 1, 0.8 and 0.4. Check radar, optics and proximity together using a priority queue with a bounded ray budget. Optical detection accounts for size, emissions, horizon, weather and terrain. Share tracks across the team, fading them after missed returns and clearing destroyed targets. Rendering and detection are separate.
 
 A carrier has a shared most-recent-first target stack. Designation assigns the current group. Each group retains its target and automatic fire permission across switches. Guns lead the target mass center. Loss suspends fire and extrapolates from the last observation. Recovery restores authorized fire. Destruction removes the target. See [PvE Skirmish](Decisions/Duel.md) for controls and tuning.
 
@@ -46,7 +56,11 @@ A missile salvo launches one missile per selected target. Local salvo allocation
 
 ## Ammunition and power
 
-Gun ammunition is counted per carrier and round without modifying mass. Aircraft stations are single-use until service. Only external stores contribute exposed drag and radar signature. A loaded silo contributes mass and has one weightless reserve round. Power is capped at 100 percent. Independent generation exceeds normal radar draw. Additional equipment can request sustained or discrete power. IR flares can break a lock. Fleet radar detection retains the existing four-second ping policy. An AR round uses its own radar after launch. SAR requires the actual launching unit’s radar return. All guided stores have a forward viewing cone. Missiles steer exclusively toward a predicted point for the observed contact. Glide bombs retain their descent profile. See [weapon decisions](Decisions/Projectiles.md).
+Gun ammunition is counted per carrier and round without modifying mass. Aircraft stations are single-use until service. Only external stores contribute exposed drag and radar signature. A loaded silo contributes mass and has one weightless reserve round. Power is capped at 100 percent. Independent generation exceeds normal radar draw. Additional equipment can request sustained or discrete power. IR flares can break a lock. Fleet radar uses the shared scan queue. An AR round uses its own radar after launch. SAR requires the actual launching unit’s radar return. All guided stores have a forward viewing cone. Missiles can transition from predicted aim to proportional navigation after the initial turn. Glide bombs retain their descent profile. See [weapon decisions](Decisions/Projectiles.md).
+
+## Local Skirmish rules
+
+Each side starts with its own configured hull pool. Elimination ends combat. The time limit compares survivors. If neither side has hull-penetrating ammunition and no rounds remain in flight, compare remaining hull HP as a share of each side’s initial total. Equal scores draw. Weapon damage scales shell and warhead damage to ships. AI ships return for ammunition near 15 percent AP and retain their orders. This service does not repair the hull. See [encounter rules](Decisions/Duel.md).
 
 ## Motion and damage
 
@@ -56,7 +70,7 @@ Seablade and Recon share [keyboard-first FBW](Fighter/Foundation.md) and mouse g
 
 Use shared physical units and motion rules. When a module fails, remove its contribution and allow remaining forces and moments to determine the outcome. Ships have a single hull and individually vulnerable external modules such as turrets and engines. Aircraft may lose a wing and its lift. Flight assist stabilizes attitude and angle of attack. Disabling it gives direct surface control. War Thunder arcade flight is a handling reference.
 
-Gun rounds are non-interceptable points with position, velocity, age, type and owner. Launch combines muzzle velocity with the carrier's velocity at the firing point. Use precomputed drag and gravity response. CIWS APDS ignores gravity. Main rounds retain it. Select candidate bodies in a spatial grid, check their bounding spheres and trace only eligible colliders. For contacts use the segment traveled in 0.02 s to find the surface point and incidence angle at the current target pose. Interceptable missiles and bombs have volume and HP. They use the same test without extra relative motion checks within the tick. Profiles may add thrust, lift and bounded transverse guidance to a single destination. Loss of guidance removes steering. Other forces continue. See [projectile decisions](Decisions/Projectiles.md).
+S-70 collisions above 4 m/s normal speed cost hull HP. Fighters check center clearance and four extremities against the surface. Gun rounds are non-interceptable points with position, velocity, age, type, launch ID and owner. Launch combines muzzle velocity with the carrier's velocity at the firing point. Use precomputed drag and gravity response. CIWS APDS ignores gravity. Main rounds retain it. Select candidate bodies in a spatial grid, check their bounding spheres and trace only eligible colliders. For contacts use the segment traveled in 0.02 s to find the surface point and incidence angle at the current target pose. Interceptable missiles and bombs have volume and HP. They use the same test without extra relative motion checks within the tick. Profiles may add thrust, lift and bounded transverse guidance to a single destination. Loss of guidance removes steering. Other forces continue. See [projectile decisions](Decisions/Projectiles.md).
 
 | Armor | Reference surface |
 |---:|---|
@@ -69,7 +83,7 @@ Gun rounds are non-interceptable points with position, velocity, age, type and o
 
 A strike at 70° or more from the normal removes the projectile and leaves a harmless reflected tracer. Otherwise penetration at least equal to armor deals full damage. Lower penetration deals zero. Reference 120 mm tank AP has damage 80 and penetration 3.
 
-For splash damage the intended rule is one armor check at the nearest surface of each vehicle, without ricochet. Intact armor shields its modules. On penetration apply damage once to the vehicle and each affected module. The [implementation](Areas/02.md) retains a local armor floor for exposed modules.
+Splash uses the nearest active surface as a minimum armor threshold without ricochet. The hull also shields far-side turbines. Destroyed turbines no longer intercept rounds or shield other parts. On penetration apply damage once to the vehicle and each affected module. The [implementation](Areas/02.md) retains a local armor floor for exposed modules.
 
 ## S-70 Spear
 

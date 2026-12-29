@@ -1,0 +1,11 @@
+{
+    "name": "AzureFront.Net",
+    "rootNamespace": "AzureFront",
+    "references": [
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "AzureFront.Core",
+        "AzureFront.Sim",
+        "AzureFront.Data"
+    ]
+}

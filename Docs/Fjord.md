@@ -2,6 +2,10 @@
 
 [Fjord.unity](../Assets/AzureFront/Fjord/Fjord.unity) contains the bootstrap and resource references. On Play, [FjordMap](../Assets/AzureFront/Fjord/FjordMap.cs) creates Unity Terrain, a collider, water and sites. The editor initially shows only the bootstrap. All inputs are local. Play requires neither Python nor network access.
 
+## Runtime preparation
+
+[The loader](../Assets/AzureFront/Fjord/FjordMap.cs) streams 128-row strips into TerrainData with deferred LOD synchronization. The final row is uploaded separately. Rendered launches yield every 512 rows and after surface setup. Headless construction skips presentation and completes the same heightfield without frame waits. Block peaks serve navigation and conservative woodland culling. Source bytes and TerrainData remain resident.
+
 ## Flight
 
 - Red enters from the southwest at 1,450 m on heading 045°. Blue enters from the northeast at 2,050 m on heading 225°. Both start 300 m beyond each edge of their corner. Hold Shift to accelerate.

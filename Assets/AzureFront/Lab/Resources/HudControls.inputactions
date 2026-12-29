@@ -1,0 +1,1466 @@
+{
+    "name": "HudControls",
+    "maps": [
+        {
+            "name": "Menu",
+            "id": "147850b1-1a3c-4c7a-912e-0dc4e1bab9ff",
+            "actions": [
+                {
+                    "name": "Back",
+                    "type": "Button",
+                    "id": "74bd7cf7-36a0-4092-934a-dcebe23d1769",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Performance",
+                    "type": "Button",
+                    "id": "ff8e06e9-a546-4b4a-bff0-ddb70a7fe191",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "id": "807cb918-0e81-449f-90ac-a21bdb644821",
+                    "path": "<Keyboard>/escape",
+                    "action": "Back"
+                },
+                {
+                    "id": "3e95c5b6-7d27-4c7a-bf02-c25f14fe5685",
+                    "path": "<Keyboard>/f5",
+                    "action": "Performance"
+                },
+                {
+                    "id": "e05bd70e-30ed-4da2-8410-c88d15d9c287",
+                    "action": "Back",
+                    "path": "<Gamepad>/buttonSouth"
+                }
+            ]
+        },
+        {
+            "name": "Ship",
+            "id": "3d3a9551-a28a-4072-859e-f47c4532af6d",
+            "actions": [
+                {
+                    "name": "Back",
+                    "type": "Button",
+                    "id": "962d7989-e291-4433-bf4e-8e3d73008dd6",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Performance",
+                    "type": "Button",
+                    "id": "b8df5286-e0e4-4cbb-a861-22b604e380db",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeRange",
+                    "type": "Button",
+                    "id": "cabb3438-e975-4a79-87a6-17595bdabf74",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeWorld",
+                    "type": "Button",
+                    "id": "2ccafce9-0ce2-4327-ad23-f1506721ba30",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Settings",
+                    "type": "Button",
+                    "id": "defe86a5-7883-40fb-9bd4-7cf016576377",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Help",
+                    "type": "Button",
+                    "id": "c8196998-b2d6-446f-badf-0618f51a5a3e",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Alternate",
+                    "type": "Button",
+                    "id": "429a1042-f2d3-4167-92fb-6e721465912b",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Restart",
+                    "type": "Button",
+                    "id": "27fbc5f8-e7b7-48c4-9e03-ca3dc3e88488",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Station",
+                    "type": "Button",
+                    "id": "92275b64-2540-442c-94ff-e6be88a926fd",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Radar",
+                    "type": "Button",
+                    "id": "d12e7c1e-7be5-49b5-a1d6-7bd6cb5c847d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Service",
+                    "type": "Button",
+                    "id": "307f189e-0b69-49ab-b49a-e2ef76dea25b",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Trainer",
+                    "type": "Button",
+                    "id": "650c5315-1c91-4f10-beea-0308e6f72aa4",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Threat",
+                    "type": "Button",
+                    "id": "eb6c325b-e1d6-48f3-8da1-9ecde2a00a22",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Launch",
+                    "type": "Button",
+                    "id": "037b2b97-735d-4ee3-b9b4-4e8306df545f",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Decoy",
+                    "type": "Button",
+                    "id": "d45818ba-1fab-4235-9d20-60339292e9bf",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ThrottleUp",
+                    "type": "Button",
+                    "id": "1dc246fa-c7b0-461d-89d8-499cae6494d7",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "ThrottleDown",
+                    "type": "Button",
+                    "id": "37bf764c-dcb8-4167-a84e-6e6496792363",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Assist",
+                    "type": "Button",
+                    "id": "ebc6ec5c-2429-4902-848b-a9a826bc8b6d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Chart",
+                    "type": "Button",
+                    "id": "d8c8da79-548e-42c4-8245-13910c6be5b0",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Compass",
+                    "type": "Button",
+                    "id": "1abe22d7-0d86-4d5d-b70a-0acda5a58894",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "SideView",
+                    "type": "Button",
+                    "id": "9659370f-7159-43ab-bc16-367743c5c7c9",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "YawLeft",
+                    "type": "Button",
+                    "id": "7231e3da-a53f-4715-bdcd-522e9674dcd5",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "YawRight",
+                    "type": "Button",
+                    "id": "1448f4f5-1506-4bec-ad71-9a27ab1d7d66",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Climb",
+                    "type": "Button",
+                    "id": "cf980395-65fe-43f1-897a-277cca3c1180",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Descend",
+                    "type": "Button",
+                    "id": "ad0df006-98c8-4de7-bee0-cab398128c6b",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "RollLeft",
+                    "type": "Button",
+                    "id": "0eceecca-d38e-4604-9418-7fa3f7fc683c",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "RollRight",
+                    "type": "Button",
+                    "id": "dda35c1d-d15f-45b4-83ab-6093c2c9b089",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Mount",
+                    "type": "Button",
+                    "id": "03d637be-1e31-4c71-b597-a26da70fc91f",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ammunition",
+                    "type": "Button",
+                    "id": "ab0e29e8-28ed-49eb-968b-9cab965791eb",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot1",
+                    "type": "Button",
+                    "id": "f2f75261-8a1a-48b9-b888-889419345121",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot2",
+                    "type": "Button",
+                    "id": "fad247c7-1e3a-4df1-ad42-912ec79b58c2",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot3",
+                    "type": "Button",
+                    "id": "d18dad21-88a2-436b-96d1-56d52b99a99d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot4",
+                    "type": "Button",
+                    "id": "5d5ce1ee-64ef-4a6b-8301-b5cbea9e4314",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "TiltBack",
+                    "type": "Button",
+                    "id": "bd38dc89-dbe2-46ca-9241-4ef67f60f0cd",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "TiltForward",
+                    "type": "Button",
+                    "id": "963cd684-7115-4394-b431-c993ac6de73f",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "SwivelLeft",
+                    "type": "Button",
+                    "id": "09c85339-1571-481a-9c9b-11d74ff2d274",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "SwivelRight",
+                    "type": "Button",
+                    "id": "61d321d0-1e3b-4021-bd5e-8a7d13e665eb",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Command",
+                    "type": "Button",
+                    "id": "75769992-91f5-4d22-b2e8-c7eab34405bd",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Authorize",
+                    "type": "Button",
+                    "id": "1ad62833-66a1-4bf4-ba6a-c67e31119c8b",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "GroundTarget",
+                    "id": "72374c30-c07e-44b0-a64f-a64844fba94b",
+                    "type": "Button",
+                    "expectedControlType": "Button"
+                },
+                {
+                    "name": "Fire",
+                    "type": "Button",
+                    "id": "6a827396-8fab-4a4f-94db-b8809748d343",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "id": "ef33a97f-f900-48d8-88b5-0a4159e9672a",
+                    "path": "<Keyboard>/escape",
+                    "action": "Back"
+                },
+                {
+                    "id": "c1219a4f-ee68-45e5-8a86-d9ad24778ecc",
+                    "path": "<Keyboard>/f5",
+                    "action": "Performance"
+                },
+                {
+                    "id": "52cd5ae7-6ba1-410c-822b-88b571fa99d5",
+                    "path": "<Keyboard>/f2",
+                    "action": "ChangeRange"
+                },
+                {
+                    "id": "0e3fc635-34f4-4914-b5c8-ee41bb200e45",
+                    "path": "<Keyboard>/f3",
+                    "action": "ChangeWorld"
+                },
+                {
+                    "id": "f63beba5-feaf-4d61-9cf8-b613af43f27e",
+                    "path": "<Keyboard>/f4",
+                    "action": "Settings"
+                },
+                {
+                    "id": "ba7a7e99-c2e3-4a9c-a39b-f25172e0d897",
+                    "path": "<Keyboard>/h",
+                    "action": "Help"
+                },
+                {
+                    "id": "518662d8-7e52-40d8-8542-9ee9a5650339",
+                    "path": "<Keyboard>/alt",
+                    "action": "Alternate"
+                },
+                {
+                    "id": "eed7e90f-89fe-4f75-bd03-c5691acb2160",
+                    "path": "<Keyboard>/r",
+                    "action": "Restart"
+                },
+                {
+                    "id": "510870da-39fb-4b68-9ad2-4b84d07b4da6",
+                    "path": "<Keyboard>/n",
+                    "action": "Station"
+                },
+                {
+                    "id": "f48cbf2f-9ef5-4752-8e2d-677a6e86b09f",
+                    "path": "<Keyboard>/o",
+                    "action": "Radar"
+                },
+                {
+                    "id": "5f2840d4-a112-4a59-9795-13941b438c8d",
+                    "path": "<Keyboard>/p",
+                    "action": "Service"
+                },
+                {
+                    "id": "8f256db6-7532-49e8-85d7-c09aa6ba6f36",
+                    "path": "<Keyboard>/y",
+                    "action": "Trainer"
+                },
+                {
+                    "id": "7dc50336-1211-4a97-b6ce-1717a850f0bf",
+                    "path": "<Keyboard>/u",
+                    "action": "Threat"
+                },
+                {
+                    "id": "e556a872-1235-4b44-a455-a574be249898",
+                    "path": "<Keyboard>/k",
+                    "action": "Launch"
+                },
+                {
+                    "id": "0a761c99-229c-425b-9696-313a9a939822",
+                    "path": "<Keyboard>/z",
+                    "action": "Decoy"
+                },
+                {
+                    "id": "17b9df73-e5f5-4c0b-854c-fc0a8ac9032f",
+                    "path": "<Keyboard>/shift",
+                    "action": "ThrottleUp"
+                },
+                {
+                    "id": "6d77f92d-ca33-4205-8604-22f502c2bab6",
+                    "path": "<Keyboard>/ctrl",
+                    "action": "ThrottleDown"
+                },
+                {
+                    "id": "7546a80d-7d6b-4f95-936c-3781a52519f2",
+                    "path": "<Keyboard>/i",
+                    "action": "Assist"
+                },
+                {
+                    "id": "3cfe641c-7638-4890-a89f-c1933cc5714a",
+                    "path": "<Keyboard>/m",
+                    "action": "Chart"
+                },
+                {
+                    "id": "aac46b84-4490-4a9e-b27e-7918362f2560",
+                    "path": "<Keyboard>/c",
+                    "action": "Compass"
+                },
+                {
+                    "id": "a70fc937-f3d5-4685-991d-06cb1cd70008",
+                    "path": "<Keyboard>/v",
+                    "action": "SideView"
+                },
+                {
+                    "id": "d53b4b28-8560-46e5-a0a0-c8f42352de5b",
+                    "path": "<Keyboard>/a",
+                    "action": "YawLeft"
+                },
+                {
+                    "id": "f931ba80-056e-4e22-bdc3-04028897f770",
+                    "path": "<Keyboard>/d",
+                    "action": "YawRight"
+                },
+                {
+                    "id": "5e883598-fd56-482a-9c9b-1d7cf60c0cbc",
+                    "path": "<Keyboard>/w",
+                    "action": "Climb"
+                },
+                {
+                    "id": "2e71eb2d-5a52-4d6b-9870-f16b0e3b6e67",
+                    "path": "<Keyboard>/s",
+                    "action": "Descend"
+                },
+                {
+                    "id": "1f558e0d-d6cc-456a-bf06-243d6035772c",
+                    "path": "<Keyboard>/q",
+                    "action": "RollLeft"
+                },
+                {
+                    "id": "0e64b9ce-b0d7-46af-b5fa-674305b7dc8f",
+                    "path": "<Keyboard>/e",
+                    "action": "RollRight"
+                },
+                {
+                    "id": "21798a30-6503-4bdd-bca2-f28b50b2e39a",
+                    "path": "<Keyboard>/f",
+                    "action": "Mount"
+                },
+                {
+                    "id": "06b5078f-6ca3-44f2-a810-93518f280064",
+                    "path": "<Keyboard>/b",
+                    "action": "Ammunition"
+                },
+                {
+                    "id": "35c54724-ae6c-497e-8a01-9c6897078517",
+                    "path": "<Keyboard>/1",
+                    "action": "Slot1"
+                },
+                {
+                    "id": "d7e2bc70-420a-4bfa-8c0d-813795fd20d3",
+                    "path": "<Keyboard>/2",
+                    "action": "Slot2"
+                },
+                {
+                    "id": "51413a78-163a-4625-8e2e-d03fcdcb33d1",
+                    "path": "<Keyboard>/3",
+                    "action": "Slot3"
+                },
+                {
+                    "id": "114ec8af-9ff5-4cfd-8359-61f4e2a8ecdb",
+                    "path": "<Keyboard>/4",
+                    "action": "Slot4"
+                },
+                {
+                    "id": "c3c4c730-8ea6-4730-98d9-95daff88e394",
+                    "path": "<Keyboard>/downArrow",
+                    "action": "TiltBack"
+                },
+                {
+                    "id": "23c00abf-871f-40d8-a77b-6481399d9271",
+                    "path": "<Keyboard>/upArrow",
+                    "action": "TiltForward"
+                },
+                {
+                    "id": "4fa8c885-89fd-4833-bbc9-dd079bd2bec7",
+                    "path": "<Keyboard>/leftArrow",
+                    "action": "SwivelLeft"
+                },
+                {
+                    "id": "f56f2188-389b-4032-9436-0aa3001e6035",
+                    "path": "<Keyboard>/rightArrow",
+                    "action": "SwivelRight"
+                },
+                {
+                    "id": "fae96f91-d29c-4b2f-a591-630e61711ef5",
+                    "path": "<Keyboard>/tab",
+                    "action": "Command"
+                },
+                {
+                    "id": "358b8f08-c1ed-493e-a16f-9a2fd9658e74",
+                    "path": "<Keyboard>/space",
+                    "action": "Authorize"
+                },
+                {
+                    "action": "GroundTarget",
+                    "path": "<Keyboard>/g",
+                    "id": "196baea1-ec89-4223-87c3-0bcf67467e86"
+                },
+                {
+                    "id": "852f63fa-a6bb-42a5-87c3-a1037910baef",
+                    "action": "Back",
+                    "path": "<Gamepad>/dpad/down"
+                },
+                {
+                    "id": "4b596736-1706-4d4c-89d5-554f922f8e0b",
+                    "action": "Settings",
+                    "path": "<Gamepad>/start"
+                },
+                {
+                    "id": "b384a2fa-36c3-4452-b5b6-8d2762703750",
+                    "action": "Station",
+                    "path": "<Gamepad>/dpad/right"
+                },
+                {
+                    "id": "1091b429-a2d9-417d-9a49-fdcb5dc2b50c",
+                    "action": "Radar",
+                    "path": "<Gamepad>/dpad/left"
+                },
+                {
+                    "id": "1855d602-d6e2-4b30-bdc7-e94565a93ee9",
+                    "action": "Launch",
+                    "path": "<Gamepad>/buttonNorth"
+                },
+                {
+                    "id": "fa6b4cce-44d1-468b-b33e-8a91fc8b9737",
+                    "action": "Decoy",
+                    "path": "<Gamepad>/buttonWest"
+                },
+                {
+                    "id": "c84d3cac-3d1f-468a-ae28-c2b050eb41eb",
+                    "action": "ThrottleUp",
+                    "path": "<Gamepad>/rightTrigger"
+                },
+                {
+                    "id": "4f800566-bff5-4700-a576-a42492c3cc98",
+                    "action": "ThrottleDown",
+                    "path": "<Gamepad>/leftTrigger"
+                },
+                {
+                    "id": "34d664b8-9dce-439c-a281-97bc669f7a60",
+                    "action": "Chart",
+                    "path": "<Gamepad>/select"
+                },
+                {
+                    "id": "ad2ae881-1500-4ff7-866d-207920133997",
+                    "action": "YawLeft",
+                    "path": "<Gamepad>/leftStick/left"
+                },
+                {
+                    "id": "d09e804f-5491-47b1-a611-92ddef1474ca",
+                    "action": "YawRight",
+                    "path": "<Gamepad>/leftStick/right"
+                },
+                {
+                    "id": "cc263500-9651-4f4b-9565-689eddd22040",
+                    "action": "Climb",
+                    "path": "<Gamepad>/leftStick/up"
+                },
+                {
+                    "id": "d4b5ac95-6a04-433f-8b47-1e2c85a3e1c6",
+                    "action": "Descend",
+                    "path": "<Gamepad>/leftStick/down"
+                },
+                {
+                    "id": "01cd60bd-1b41-4194-bc7b-344d6c087d85",
+                    "action": "RollLeft",
+                    "path": "<Gamepad>/leftShoulder"
+                },
+                {
+                    "id": "3c82f4b4-7542-4094-b58d-ca18a584f422",
+                    "action": "RollRight",
+                    "path": "<Gamepad>/rightShoulder"
+                },
+                {
+                    "id": "a1fd6fe1-59e2-43e5-9be4-459d699861a1",
+                    "action": "Mount",
+                    "path": "<Gamepad>/buttonEast"
+                },
+                {
+                    "id": "ed71f4bd-63a6-4c6e-9778-aa7693833053",
+                    "action": "Fire",
+                    "path": "<Gamepad>/buttonSouth"
+                }
+            ]
+        },
+        {
+            "name": "Chart",
+            "id": "676d6ced-2300-4124-ab71-aab64047ff50",
+            "actions": [
+                {
+                    "name": "Back",
+                    "type": "Button",
+                    "id": "838802d7-04fc-4572-bc8d-9525b19d8916",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Performance",
+                    "type": "Button",
+                    "id": "92468599-5b11-407b-b87a-81dcb61f7b62",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeRange",
+                    "type": "Button",
+                    "id": "2c2a1b3e-2b74-47b2-8d80-c2f09bbc6026",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeWorld",
+                    "type": "Button",
+                    "id": "eeade7bf-690d-4c6a-87ab-5d9693dd6b93",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Settings",
+                    "type": "Button",
+                    "id": "79c7c70d-2fd9-47d9-8bc1-d603713c3ab6",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Help",
+                    "type": "Button",
+                    "id": "f6be6cee-3183-4a21-a689-55bf4cae8306",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Alternate",
+                    "type": "Button",
+                    "id": "ffc416df-c78a-4d65-b6ce-53aee8ffc470",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Restart",
+                    "type": "Button",
+                    "id": "c191e93d-24e2-446c-af23-f0ba661eb7f9",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Station",
+                    "type": "Button",
+                    "id": "ba948311-a05c-4a57-aad3-12b11aa3b502",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Radar",
+                    "type": "Button",
+                    "id": "c4daf7ac-60ab-4cb9-94e5-6098a6f35ae7",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Service",
+                    "type": "Button",
+                    "id": "a744cfb7-4723-4e51-8a34-68931a704a02",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Trainer",
+                    "type": "Button",
+                    "id": "0f03c64d-b4a5-45e1-8584-cc7e7be84723",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Threat",
+                    "type": "Button",
+                    "id": "e9e979b1-6ae1-4e36-9580-934ab824788a",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Launch",
+                    "type": "Button",
+                    "id": "454c96c5-b8e2-4125-8407-5ccebf344a39",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Decoy",
+                    "type": "Button",
+                    "id": "b229ed31-84f9-496d-88e3-e5e2cd5eaeaf",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Chart",
+                    "type": "Button",
+                    "id": "bdd9c0c5-61b1-405d-9564-0791056cbbaf",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Mount",
+                    "type": "Button",
+                    "id": "ec65840c-d7c5-4fa5-8fda-f2ed794e7a1f",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot1",
+                    "type": "Button",
+                    "id": "ee7e35c4-81e3-45d0-b126-e1649a5d70c6",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Slot2",
+                    "type": "Button",
+                    "id": "9228bfd0-6eb9-4044-89ed-4d62cd9ab423",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Command",
+                    "type": "Button",
+                    "id": "9dd78d40-d1cf-47ab-874e-3b85ddae3cc4",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Authorize",
+                    "type": "Button",
+                    "id": "3381db78-3cbe-40a3-afe2-f21b87774e36",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "id": "776accef-9ed9-4310-88ee-0d5aa170caad",
+                    "path": "<Keyboard>/escape",
+                    "action": "Back"
+                },
+                {
+                    "id": "c5eac88d-e528-4e35-ae3f-3c49c55c8d45",
+                    "path": "<Keyboard>/f5",
+                    "action": "Performance"
+                },
+                {
+                    "id": "16c750b6-dc2b-4356-9669-f0fe8fbe99e7",
+                    "path": "<Keyboard>/f2",
+                    "action": "ChangeRange"
+                },
+                {
+                    "id": "3bf6b6de-f1ff-4cf2-a4d5-34a3d7eaa40e",
+                    "path": "<Keyboard>/f3",
+                    "action": "ChangeWorld"
+                },
+                {
+                    "id": "73919187-b90b-4ee6-9e11-9c912afc31ee",
+                    "path": "<Keyboard>/f4",
+                    "action": "Settings"
+                },
+                {
+                    "id": "3c041eb9-6727-43ec-96d7-0a18a431bcad",
+                    "path": "<Keyboard>/h",
+                    "action": "Help"
+                },
+                {
+                    "id": "810b5b2c-f616-4877-aa97-e1cd02735352",
+                    "path": "<Keyboard>/alt",
+                    "action": "Alternate"
+                },
+                {
+                    "id": "39203a19-8dea-4e7e-8ac9-b90d5e53f4b7",
+                    "path": "<Keyboard>/r",
+                    "action": "Restart"
+                },
+                {
+                    "id": "7dd799c7-b327-4e7e-82f9-ccb962e0cfd4",
+                    "path": "<Keyboard>/n",
+                    "action": "Station"
+                },
+                {
+                    "id": "79194abb-b649-46cc-abc5-1a64412637e7",
+                    "path": "<Keyboard>/o",
+                    "action": "Radar"
+                },
+                {
+                    "id": "43df6420-ffb8-4f2b-a701-b8159f8550eb",
+                    "path": "<Keyboard>/p",
+                    "action": "Service"
+                },
+                {
+                    "id": "47bfd72f-29d2-4210-b3d3-79b4b2b005be",
+                    "path": "<Keyboard>/y",
+                    "action": "Trainer"
+                },
+                {
+                    "id": "28af328e-b26e-4c28-a114-97aa11287138",
+                    "path": "<Keyboard>/u",
+                    "action": "Threat"
+                },
+                {
+                    "id": "1274076c-503a-4a14-bba2-45a16a9287f5",
+                    "path": "<Keyboard>/k",
+                    "action": "Launch"
+                },
+                {
+                    "id": "4d9925cd-a0f4-4824-8877-7191d2ac526f",
+                    "path": "<Keyboard>/z",
+                    "action": "Decoy"
+                },
+                {
+                    "id": "add501b5-8f31-4949-9355-209c8f4b0437",
+                    "path": "<Keyboard>/m",
+                    "action": "Chart"
+                },
+                {
+                    "id": "d478fb42-e94c-44b9-8ee1-0f62c8e4aed6",
+                    "path": "<Keyboard>/f",
+                    "action": "Mount"
+                },
+                {
+                    "id": "4a4dfbe7-a694-475c-8867-0b02529b496e",
+                    "path": "<Keyboard>/1",
+                    "action": "Slot1"
+                },
+                {
+                    "id": "6c052382-1de1-4f5b-886a-db29e1afdaa3",
+                    "path": "<Keyboard>/2",
+                    "action": "Slot2"
+                },
+                {
+                    "id": "01c2b526-9fca-4d14-be09-689405470aea",
+                    "path": "<Keyboard>/tab",
+                    "action": "Command"
+                },
+                {
+                    "id": "9ddd76b4-699d-4f07-bc0c-8669d2dcdb8d",
+                    "path": "<Keyboard>/space",
+                    "action": "Authorize"
+                },
+                {
+                    "id": "d9448864-859a-4721-90b2-987d1aaa16f3",
+                    "action": "Back",
+                    "path": "<Gamepad>/dpad/down"
+                },
+                {
+                    "id": "733dab32-fa4c-4f36-bcc3-b9d3eeadcc4c",
+                    "action": "Settings",
+                    "path": "<Gamepad>/start"
+                },
+                {
+                    "id": "5a4ac697-548a-4ec7-91aa-8c8d3c5f8836",
+                    "action": "Station",
+                    "path": "<Gamepad>/dpad/right"
+                },
+                {
+                    "id": "b42a025c-1f49-4db8-8e0d-1bb32f8347a2",
+                    "action": "Radar",
+                    "path": "<Gamepad>/dpad/left"
+                },
+                {
+                    "id": "acb75ffe-5aeb-4b36-9d94-e45c9603b5cb",
+                    "action": "Launch",
+                    "path": "<Gamepad>/buttonNorth"
+                },
+                {
+                    "id": "0cc1d0bf-25bd-4e06-8251-9cd645171202",
+                    "action": "Decoy",
+                    "path": "<Gamepad>/buttonWest"
+                },
+                {
+                    "id": "5640f997-59a6-4c1a-bd20-a06e24845a02",
+                    "action": "Chart",
+                    "path": "<Gamepad>/select"
+                },
+                {
+                    "id": "55c2ff70-778e-4e65-ad44-6c0a1d65c5cf",
+                    "action": "Mount",
+                    "path": "<Gamepad>/buttonEast"
+                }
+            ]
+        },
+        {
+            "name": "Fighter",
+            "id": "ae341c84-174a-460c-ae08-75b6524f81c2",
+            "actions": [
+                {
+                    "name": "Back",
+                    "type": "Button",
+                    "id": "6d6f83fa-7c6a-424e-ab74-68ad3440a1e4",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Performance",
+                    "type": "Button",
+                    "id": "0dc4912f-c4a9-48e4-9fd0-a4e434132ad7",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeRange",
+                    "type": "Button",
+                    "id": "52050b7a-cb4f-4d66-872c-41d947c57aca",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ChangeWorld",
+                    "type": "Button",
+                    "id": "7ed9fdec-b3ed-4b94-8491-f0d1ae10943d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Settings",
+                    "type": "Button",
+                    "id": "7210c54f-a51f-4f49-84b2-8568971ee150",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Help",
+                    "type": "Button",
+                    "id": "72ced28f-0227-4687-aba6-0b5fcf1639ff",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Alternate",
+                    "type": "Button",
+                    "id": "fa131cbf-89c4-4c7a-9f46-cf1463bad62a",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Restart",
+                    "type": "Button",
+                    "id": "b9c36e7f-589c-4b52-b663-5d785cad4c44",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Station",
+                    "type": "Button",
+                    "id": "857ea1cb-2449-4311-9d51-684de5f7837a",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Radar",
+                    "type": "Button",
+                    "id": "b1039eaf-00dd-4eb8-b6cc-3a251fdc5b0c",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Service",
+                    "type": "Button",
+                    "id": "ca20c491-739f-4825-8270-8cfd56b1fdc9",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Trainer",
+                    "type": "Button",
+                    "id": "94c10b2e-6150-4a05-b82e-94ae5f3cfd2d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Threat",
+                    "type": "Button",
+                    "id": "b4a0cb58-1852-40ab-b3f4-b47b8f1d6583",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Launch",
+                    "type": "Button",
+                    "id": "d0af492f-d352-4fa7-8145-55a6691f0829",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Decoy",
+                    "type": "Button",
+                    "id": "7e44f4d1-01fb-4e25-b3b0-1f7d72b73547",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "ThrottleUp",
+                    "type": "Button",
+                    "id": "256182a3-482e-4b85-a688-517f331ae97a",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "ThrottleDown",
+                    "type": "Button",
+                    "id": "187dc0a4-7c86-47b0-bcc5-15b6724a9f54",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Assist",
+                    "type": "Button",
+                    "id": "65672ff3-829b-4fe7-8f61-8355a18c1948",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "RollLeft",
+                    "type": "Button",
+                    "id": "aece4f93-88dc-47d2-a943-f0e7245b8467",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "RollRight",
+                    "type": "Button",
+                    "id": "df33e911-ead3-4ac8-a573-ea41dd68d907",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "PitchDown",
+                    "type": "Button",
+                    "id": "2ab449b1-0efc-4e6b-bb86-98ac06e4c287",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "PitchUp",
+                    "type": "Button",
+                    "id": "40876400-a5db-4d29-b8db-5835547af3a7",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "YawLeft",
+                    "type": "Button",
+                    "id": "1d705b33-2484-4344-820d-d97970cd5f53",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "YawRight",
+                    "type": "Button",
+                    "id": "8d6e2856-645f-4f61-ab9a-b6d1351c0386",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Limit",
+                    "type": "Button",
+                    "id": "a09748ec-541a-4351-8fa5-442e407527ae",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Brakes",
+                    "type": "Button",
+                    "id": "d770a3c7-c2a8-4d70-b434-25551eb0391d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "BurnerOrFeather",
+                    "type": "Button",
+                    "id": "c1bf631c-0ce2-4be8-8803-ab9c10f90056",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Flaps",
+                    "type": "Button",
+                    "id": "e2736c5d-0249-4508-941d-a448bf061be9",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Gear",
+                    "type": "Button",
+                    "id": "6cd394ad-d075-460b-b159-1c498990361d",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Hook",
+                    "type": "Button",
+                    "id": "6dceacec-1fef-4bd4-82bb-b260d50a2683",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "LaunchBar",
+                    "type": "Button",
+                    "id": "8bbe9d97-aaaa-4539-a9e3-399e6d712b8e",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Engine",
+                    "type": "Button",
+                    "id": "18524f4e-65de-4496-b31e-dd69da1235da",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Jettison",
+                    "type": "Button",
+                    "id": "7e422dc3-14d0-4db9-acb4-28d8b66a31dc",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Recorder",
+                    "type": "Button",
+                    "id": "43fbeef4-4ed2-4d7f-8bbd-9f9b9bcb7404",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "VectorUp",
+                    "type": "Button",
+                    "id": "7933fda2-ee98-461c-afa2-2cb27b73c760",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "VectorDown",
+                    "type": "Button",
+                    "id": "f2874f78-fa9c-4356-bbff-cfa8984bf891",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "PitchIncrease",
+                    "type": "Button",
+                    "id": "413cbe8b-1809-4a6f-9bc4-cff3b1b58ac6",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "PitchDecrease",
+                    "type": "Button",
+                    "id": "5a8fbcae-6139-4a7c-aa0d-e524060afc27",
+                    "expectedControlType": "Button",
+                    "initialStateCheck": true
+                }
+            ],
+            "bindings": [
+                {
+                    "id": "2b0aa891-4cc4-4134-8817-abf534d1d564",
+                    "path": "<Keyboard>/escape",
+                    "action": "Back"
+                },
+                {
+                    "id": "91d99df6-01fd-4958-9585-f27399aa7348",
+                    "path": "<Keyboard>/f5",
+                    "action": "Performance"
+                },
+                {
+                    "id": "91339852-0dde-4f7e-af71-5a021fe09e14",
+                    "path": "<Keyboard>/f2",
+                    "action": "ChangeRange"
+                },
+                {
+                    "id": "3e7a930c-6906-4ad7-bc00-6fa28129c7aa",
+                    "path": "<Keyboard>/f3",
+                    "action": "ChangeWorld"
+                },
+                {
+                    "id": "2ec8c700-78af-4339-9709-2da82a57ab46",
+                    "path": "<Keyboard>/f4",
+                    "action": "Settings"
+                },
+                {
+                    "id": "dd4f34f3-04d8-40c5-8d75-c15202f5f7e9",
+                    "path": "<Keyboard>/h",
+                    "action": "Help"
+                },
+                {
+                    "id": "1824b2fe-36ad-47bf-b07a-51e94211ee85",
+                    "path": "<Keyboard>/alt",
+                    "action": "Alternate"
+                },
+                {
+                    "id": "2c641a20-9f99-49db-97f4-071155dd5a46",
+                    "path": "<Keyboard>/r",
+                    "action": "Restart"
+                },
+                {
+                    "id": "fc490d8f-9b4c-4b69-b770-a8bf8c927ab3",
+                    "path": "<Keyboard>/n",
+                    "action": "Station"
+                },
+                {
+                    "id": "55c9e29e-093b-4532-9fe8-499821b5b285",
+                    "path": "<Keyboard>/o",
+                    "action": "Radar"
+                },
+                {
+                    "id": "f9f33787-8493-4e8b-9b76-ed32a7e4bce8",
+                    "path": "<Keyboard>/p",
+                    "action": "Service"
+                },
+                {
+                    "id": "a4406e95-b428-4310-b87f-da90c85d6447",
+                    "path": "<Keyboard>/y",
+                    "action": "Trainer"
+                },
+                {
+                    "id": "036a2b3e-5c10-49e8-a632-4140176932fa",
+                    "path": "<Keyboard>/u",
+                    "action": "Threat"
+                },
+                {
+                    "id": "05c90aef-d660-4bc9-8e62-4a0d46b448c3",
+                    "path": "<Keyboard>/k",
+                    "action": "Launch"
+                },
+                {
+                    "id": "b170ca80-f468-460b-9c89-d301b57906bc",
+                    "path": "<Keyboard>/z",
+                    "action": "Decoy"
+                },
+                {
+                    "id": "2bbaf81c-eef9-4016-abdc-905670053c47",
+                    "path": "<Keyboard>/shift",
+                    "action": "ThrottleUp"
+                },
+                {
+                    "id": "1d2cd934-6178-4a7c-8be1-5550165bfc11",
+                    "path": "<Keyboard>/ctrl",
+                    "action": "ThrottleDown"
+                },
+                {
+                    "id": "e4747494-0da1-425e-be85-a24913ea3ae4",
+                    "path": "<Keyboard>/i",
+                    "action": "Assist"
+                },
+                {
+                    "id": "08538065-3963-4330-89d2-31e711ced24b",
+                    "path": "<Keyboard>/a",
+                    "action": "RollLeft"
+                },
+                {
+                    "id": "9bf31459-f1d6-4c3a-8e94-4c2eed98d914",
+                    "path": "<Keyboard>/d",
+                    "action": "RollRight"
+                },
+                {
+                    "id": "050482e2-656d-48dc-9bfb-66ddc191a7f6",
+                    "path": "<Keyboard>/w",
+                    "action": "PitchDown"
+                },
+                {
+                    "id": "cab488f0-a8cd-4301-80e7-243ee8113585",
+                    "path": "<Keyboard>/s",
+                    "action": "PitchUp"
+                },
+                {
+                    "id": "4f39bcb4-b862-4e49-99a5-2de7f0d45071",
+                    "path": "<Keyboard>/q",
+                    "action": "YawLeft"
+                },
+                {
+                    "id": "adcdb43d-1095-4c63-b2f1-86954c4b14b7",
+                    "path": "<Keyboard>/e",
+                    "action": "YawRight"
+                },
+                {
+                    "id": "486e3ca0-52d8-4786-979c-92a2badfe86f",
+                    "path": "<Keyboard>/l",
+                    "action": "Limit"
+                },
+                {
+                    "id": "b20371aa-e5e7-4cd3-9da2-2b1f05fa71e6",
+                    "path": "<Keyboard>/b",
+                    "action": "Brakes"
+                },
+                {
+                    "id": "3fb3191c-0c04-4f34-acc7-b2fa039971c1",
+                    "path": "<Keyboard>/v",
+                    "action": "BurnerOrFeather"
+                },
+                {
+                    "id": "fb138973-6c52-4fc1-a0dd-2907722cfb18",
+                    "path": "<Keyboard>/f",
+                    "action": "Flaps"
+                },
+                {
+                    "id": "1a31a50f-5423-4ad5-8eda-52db6c9a9cf1",
+                    "path": "<Keyboard>/g",
+                    "action": "Gear"
+                },
+                {
+                    "id": "d8ec7433-2bc3-43d7-b23d-c939ed3620fc",
+                    "path": "<Keyboard>/t",
+                    "action": "Hook"
+                },
+                {
+                    "id": "a1b44eb0-dce4-4d19-a9db-dbc6617704cd",
+                    "path": "<Keyboard>/c",
+                    "action": "LaunchBar"
+                },
+                {
+                    "id": "478ab1ab-9638-4adf-bb72-bf085ffd8907",
+                    "path": "<Keyboard>/x",
+                    "action": "Engine"
+                },
+                {
+                    "id": "a66d936b-6b02-402c-bd33-b92db92f9a58",
+                    "path": "<Keyboard>/j",
+                    "action": "Jettison"
+                },
+                {
+                    "id": "a479764e-e70b-4617-9aff-a71d73534cf9",
+                    "path": "<Keyboard>/f8",
+                    "action": "Recorder"
+                },
+                {
+                    "id": "5651f6fb-bacb-4620-b9b1-b1e42eeb22e4",
+                    "path": "<Keyboard>/pageUp",
+                    "action": "VectorUp"
+                },
+                {
+                    "id": "8a3bd48c-46ee-459c-83e5-e9ae9737e78a",
+                    "path": "<Keyboard>/pageDown",
+                    "action": "VectorDown"
+                },
+                {
+                    "id": "d40693c2-4bfd-407a-8936-a59b8caf65fb",
+                    "path": "<Keyboard>/period",
+                    "action": "PitchIncrease"
+                },
+                {
+                    "id": "a6f38b15-1611-4241-9f33-6a60f380bf8e",
+                    "path": "<Keyboard>/comma",
+                    "action": "PitchDecrease"
+                },
+                {
+                    "id": "199bffc9-b7b2-4646-bdb1-cd08424a7b6b",
+                    "action": "Back",
+                    "path": "<Gamepad>/dpad/down"
+                },
+                {
+                    "id": "825a9ee6-13eb-429c-bb1d-ed27e1ea64f2",
+                    "action": "Settings",
+                    "path": "<Gamepad>/start"
+                },
+                {
+                    "id": "9fbbf6d4-8469-42e6-94bc-4c8cba564f82",
+                    "action": "Station",
+                    "path": "<Gamepad>/dpad/right"
+                },
+                {
+                    "id": "0c269069-ca5f-46e4-a623-d5d18c35f20d",
+                    "action": "Radar",
+                    "path": "<Gamepad>/dpad/left"
+                },
+                {
+                    "id": "544ae4b4-b559-4267-9aa2-75f66e5d867e",
+                    "action": "Launch",
+                    "path": "<Gamepad>/buttonNorth"
+                },
+                {
+                    "id": "b42d448d-1dfc-41d3-8986-fdf91d355d1d",
+                    "action": "Decoy",
+                    "path": "<Gamepad>/buttonWest"
+                },
+                {
+                    "id": "1471e7dc-1d9e-4751-93b4-8bb76ab051bd",
+                    "action": "ThrottleUp",
+                    "path": "<Gamepad>/rightTrigger"
+                },
+                {
+                    "id": "ea1b9a16-4b7d-4126-bd02-4b2eb10e597c",
+                    "action": "ThrottleDown",
+                    "path": "<Gamepad>/leftTrigger"
+                },
+                {
+                    "id": "9b197179-81de-4f5b-9407-e523e4ce3070",
+                    "action": "RollLeft",
+                    "path": "<Gamepad>/leftStick/left"
+                },
+                {
+                    "id": "25dd1f64-c62e-4c45-b9b2-85762be63bfd",
+                    "action": "RollRight",
+                    "path": "<Gamepad>/leftStick/right"
+                },
+                {
+                    "id": "acf41f55-90c1-4978-a534-5d9862601cd2",
+                    "action": "PitchDown",
+                    "path": "<Gamepad>/leftStick/up"
+                },
+                {
+                    "id": "001b7efb-4cba-4431-93b9-1a72ed54b7c4",
+                    "action": "PitchUp",
+                    "path": "<Gamepad>/leftStick/down"
+                },
+                {
+                    "id": "d7065bbe-7013-43cb-a03f-d12cc9400524",
+                    "action": "YawLeft",
+                    "path": "<Gamepad>/leftShoulder"
+                },
+                {
+                    "id": "6b88d9f4-e54f-4020-a1d9-14cb0892bd3f",
+                    "action": "YawRight",
+                    "path": "<Gamepad>/rightShoulder"
+                },
+                {
+                    "id": "2ae232a5-58ad-4427-b25a-7c75222226e7",
+                    "action": "Brakes",
+                    "path": "<Gamepad>/buttonSouth"
+                },
+                {
+                    "id": "1480a22c-735b-4af5-9771-a4540463896d",
+                    "action": "Gear",
+                    "path": "<Gamepad>/buttonEast"
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
