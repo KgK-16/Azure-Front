@@ -2,7 +2,7 @@
 
 [Developer guide](START.md) · [Implementation order](GraphicsRoadmap.md) · [Current renderer](Decisions/Rendering.md) · [First sortie](Roadmap.md)
 
-**Atmospheric stylized realism** describes the world. **Stylized hard-surface realism** describes its machines. These are working art direction terms. The visual goals below guide production. Techniques, colors, distances and budgets are starting points for evaluation. Only the [area notes](START.md) describe delivered features.
+**Atmospheric stylized realism** describes the world. **Stylized hard-surface realism** describes its machines. These are working art direction terms. The visual goals below guide production. Techniques, colors, distances and budgets are starting points for evaluation. See [current rendering](Decisions/Rendering.md) for what ships in 0.1.
 
 ## What should survive a reduction in quality
 
@@ -20,7 +20,7 @@ Use original ASCW designs and assets. These references describe qualities to stu
 
 | Reference | Carry into Azure Front |
 |---|---|
-| Author's SimplePlanes 2 Seablade | Smooth pointed nose, wing roots, simple planes of paint, dark exhausts, restrained turquoise lights, moving gear and controls |
+| Author's SimplePlanes 2 Seablaze | Smooth pointed nose, wing roots, simple planes of paint, dark exhausts, restrained turquoise lights, moving gear and controls |
 | Helix and Double-Tap weapon sheets | Small bevel highlights, large clean surfaces, dark recesses, selective seams and markings |
 | Mecha 209 and 619 illustrations | Uneven detail density, mechanical weight, shadow masses, local wear, slate with amber or ivory with vermilion. Retain playable shadow detail |
 | Train under a towering white cloud | Tiny bridge and train against immense vertical cloud growth, saturated blue sea, cool shadows |
@@ -93,4 +93,4 @@ A night launch should reveal the ejection cloud, a pause, motor ignition and the
 
 Favor HDR, controlled tone mapping, restrained bloom, stable antialiasing and subtle grading. Use heat distortion, lens flare, grain, vignette and sharpening selectively. Motion blur should be optional. Reserve depth of field for menus and replays. Avoid persistent lens dirt, strong chromatic aberration, excessive halos, crushed shadows and blur that hides targets. Rare halos, rainbows, glories and illuminated cloud edges should depend on viewing conditions.
 
-Compare three treatments with the same Seablade, light, camera and Straits location. A is clean industrial PBR, B adds cinematic atmospheric light, C emphasizes graphic contrast and selective edges. Start with B and restrained elements of C. Keep the final choice open until moving views, distant targets and low quality have been compared.
+Compare three treatments with the same Seablaze, light, camera and Straits location. A is clean industrial PBR, B adds cinematic atmospheric light, C emphasizes graphic contrast and selective edges. Start with B and restrained elements of C. Keep the final choice open until moving views, distant targets and low quality have been compared.

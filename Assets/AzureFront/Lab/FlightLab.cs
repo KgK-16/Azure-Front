@@ -86,7 +86,7 @@ namespace AzureFront.Lab
         SpearModel[] art = new SpearModel[2];
         Transform[] roots = new Transform[2];
         Shapes shapes;
-        internal TestRange range;
+        internal ChaseCamera range;
         Match.LocalCombat simulation;
         HudArmament stores;
         internal FireRange weapons;
@@ -121,8 +121,7 @@ namespace AzureFront.Lab
         internal SunriseOcean ocean => mapView as SunriseOcean;
 #endif
         bool clientView => playback || link != null;
-        bool World => mapView;
-        string SessionKey => World ? mapView.Definition.SessionKey : gameObject.scene.name;
+        string SessionKey => mapView.Definition.SessionKey;
         internal bool mapOpen, loading;
         internal Match.FjordDuel duel;
         ISession session;
@@ -150,6 +149,7 @@ namespace AzureFront.Lab
             Application.targetFrameRate = 100;
             var args = Environment.GetCommandLineArgs();
             mapView = GetComponent<MapView>();
+            if (!mapView) throw new System.InvalidOperationException("The scene requires a MapView template.");
 #if UNITY_EDITOR || AF_DIAGNOSTICS
             if (Application.isBatchMode && Array.Exists(args, a => a.StartsWith("-af") && a.EndsWith("Probe")) &&
                 !(Array.IndexOf(args, "-afProbe") >= 0 && (Array.IndexOf(args, "-afHost") >= 0 || Array.IndexOf(args, "-afClient") >= 0)
@@ -177,14 +177,14 @@ namespace AzureFront.Lab
                 return;
             }
 #endif
-            var launch = LaunchRequest.Take(args, World, oceanView, out string redirect);
+            var launch = LaunchRequest.Take(args, oceanView, out string redirect);
             if (redirect != null)
             {
                 enabled = false;
                 SceneManager.LoadScene(redirect);
                 return;
             }
-            if (World) mapView.Bind(MapRegistry.Find(launch.mapId ?? (oceanView ? MapRegistry.SeaId : MapRegistry.LandId)), launch.grade);
+            mapView.Bind(MapRegistry.Find(launch.mapId ?? (oceanView ? MapRegistry.SeaId : MapRegistry.LandId)), launch.grade);
             vehicle = launch.vehicle;
             GunSet.Select(vehicle.battery);
             if (!vehicle.Aircraft) setup = vehicle.Ship();
@@ -198,7 +198,7 @@ namespace AzureFront.Lab
             {
                 enabled = false;
                 StartCoroutine(mapView.Prepare(false,null));
-                var camera = new TestRange(shapes = new Shapes(finish), map: mapView).Camera;
+                var camera = new ChaseCamera(mapView).Camera;
                 camera.transform.SetPositionAndRotation(new Vector3(0, 24, 0), Quaternion.Euler(1, 77, 0));
                 gameObject.AddComponent<MainMenu>();
                 return;
@@ -250,8 +250,7 @@ namespace AzureFront.Lab
             if (Array.IndexOf(args, "-afRouteReview") >= 0)
                 StartCoroutine(RenderReview.Route(this, mapView, vehicle.label, vehicle.Aircraft));
 #endif
-            if (World) StartCoroutine(PrepareMap(launch, args));
-            else StartSession(launch, args);
+            StartCoroutine(PrepareMap(launch, args));
         }
 
         System.Collections.IEnumerator PrepareMap(LaunchRequest launch, string[] args)
@@ -369,10 +368,9 @@ namespace AzureFront.Lab
             {
                 var obj = new GameObject(vehicle.label + " " + (i + 1));
                 roots[i] = obj.transform;
-                roots[i].position = duel != null ? duel.spawn[i] : World ? mapView.Definition.Start(i, setup.initialAltitude) :
-                    new Vector3(i * 140, setup.initialAltitude, i * 75);
+                roots[i].position = duel != null ? duel.spawn[i] : mapView.Definition.Start(i, setup.initialAltitude);
                 view[i].position = roots[i].position;
-                float heading = duel != null ? duel.bearing + 180 * duel.Team(i) : World ? mapView.Definition.entries[i].yaw : 0;
+                float heading = duel != null ? duel.bearing + 180 * duel.Team(i) : mapView.Definition.entries[i].yaw;
                 view[i].rotation = Quaternion.Euler(0, heading, 0);
                 roots[i].rotation = view[i].rotation;
                 if (!client)
@@ -393,23 +391,15 @@ namespace AzureFront.Lab
             if (!client)
             {
                 var ground = new GameObject("Sea level").AddComponent<BoxCollider>();
-                float extent = World ? mapView.Definition.span + 5000 : 80000;
+                float extent = mapView.Definition.span + 5000;
                 ground.size = new Vector3(extent, 10, extent);
                 ground.center = Vector3.down * 5;
-                weapons = new FireRange(Physics.defaultPhysicsScene, ships, setup, extraUnits: !World && link == null ? VehicleRegistry.Ground.Count : 0);
+                weapons = new FireRange(Physics.defaultPhysicsScene, ships, setup);
                 weapons.Rules = duel?.rules;
                 weapons.RecordTraces = !headless || link != null || Probing;
                 weapons.Terrain = terrain;
                 combat = weapons.frame;
                 for (int i = 0; i < count; i++) weapons.BindShip(i, roots[i]);
-                for (int i = 0; !World && i < 6; i++)
-                {
-                    var box = new GameObject("Armour " + i).AddComponent<BoxCollider>();
-                    box.transform.SetPositionAndRotation(Plates.Position(i), Plates.Rotation(i));
-                    box.size = Plates.Size;
-                    box.isTrigger = true;
-                    weapons.BindPlate(i, box);
-                }
                 Physics.SyncTransforms();
 #if UNITY_EDITOR || AF_DIAGNOSTICS
                 if (headless && Array.IndexOf(args, "-afBench") >= 0)
@@ -426,7 +416,7 @@ namespace AzureFront.Lab
                 }
 #endif
             }
-            if (!client && link == null) simulation = new Match.LocalCombat(terrain, view[0].position, weapons, duel, groundRange: !World && duel == null, vehicle: vehicle);
+            if (!client && link == null) simulation = new Match.LocalCombat(terrain, view[0].position, weapons, duel, vehicle: vehicle);
             var world = client ? null : new Match.BattleWorld(ships, view, weapons, simulation);
             session = launch.mode switch
             {
@@ -442,9 +432,9 @@ namespace AzureFront.Lab
             var args = Environment.GetCommandLineArgs();
             if (!headless)
             {
-                range = new TestRange(shapes, mapView, local);
+                range = new ChaseCamera(mapView, local);
                 if (weapons != null) weapons.RecordSounds = true;
-                effects = new GunneryView(shapes, range.Camera, !World);
+                effects = new GunneryView(range.Camera);
                 combatAudio = new CombatAudioBridge(range.Camera, false);
                 combatAudio.Configure(vehicle,null);
                 hud = new Instruments(gameObject, mapView, !clientView, vehicle);
@@ -535,7 +525,7 @@ namespace AzureFront.Lab
             }
             if (!Probing && Application.isFocused && duel?.Result == null)
                 stores?.Input(k, view[0].position, view[0].rotation);
-            if (World && k != null && (k.Pressed("Chart") || (mapOpen && k.Pressed("Back"))))
+            if (k != null && (k.Pressed("Chart") || (mapOpen && k.Pressed("Back"))))
             {
                 if (duel != null) duel.placing = false;
                 mapOpen = !mapOpen;
@@ -851,12 +841,12 @@ namespace AzureFront.Lab
             bool live = local == 0 || link.Connected;
             navigation.Draw(roots[local], art[local], view[local], live && showCompass && !range.Profile && !mapOpen);
             string mode = duel != null ? skirmishLabel :
-                link == null ? (World ? mapView.Definition.label : "TEST RANGE") :
+                link == null ? mapView.Definition.label :
                 local > 0 ? "CLIENT" : link.Connected ? "HOST / LINKED" : "HOST / WAITING";
             if (playback) mode = tape.Finished ? "REPLAY ENDED" : "REPLAY";
             if (feed?.result != null) mode = feed.result;
             if (link?.Error != null) mode = "LINK / " + link.Error;
-            hud.Draw(view[local], mode, help, blueSetup ? blueSetup : setup, pilot, combat.guns[local], World, mapOpen, live,
+            hud.Draw(view[local], mode, help, blueSetup ? blueSetup : setup, pilot, combat.guns[local], mapOpen, live,
                 HideHud, stores, link?.Error);
             hud.Contacts.Begin(range.Camera, hud.Settings.Style, mapOpen ? hud : null);
             if (duel != null) hud.DrawDuel(stores.Chart(view), range.Camera, mapOpen, ticks);

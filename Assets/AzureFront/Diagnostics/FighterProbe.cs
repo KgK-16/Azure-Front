@@ -154,8 +154,8 @@ namespace AzureFront.Lab
             yield return Submit("vehicle");
             Check(Button("vehicle").text == AzureFront.Flight.VehicleRegistry.Default(true).label, "fighter selected");
             yield return Shot("Sandbox");
-            yield return Submit("FlightLab");
-            yield return Arena("FlightLab");
+            yield return Submit("Fjord");
+            yield return Arena("Fjord");
             var f = lab.flight;
             yield return KeyPress(Key.F4);
             Check(lab.overlay.Q("settings").resolvedStyle.display == DisplayStyle.Flex, "HUD settings");
@@ -198,8 +198,8 @@ namespace AzureFront.Lab
             yield return Submit("singleplayer");
             yield return Submit("sandbox");
             Check(Button("vehicle").text == "S-70 Spear", "return to menu");
-            yield return Submit("FlightLab");
-            while (!GameObject.Find("Spear 1")) yield return null;
+            yield return Submit("Fjord");
+            while (!GameObject.Find(AzureFront.Flight.VehicleRegistry.Default(false).label + " 1")) yield return null;
             yield return Shot("Spear");
             Check(!FindFirstObjectByType<FighterLab>(), "Spear launch PASS");
             Application.Quit(0);

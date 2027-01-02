@@ -21,7 +21,7 @@ namespace AzureFront.Editor
                 UnityEditor.PlayerSettings.enableFrameTimingStats = true;
                 var report = UnityEditor.BuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions
                 {
-                    scenes = new[] { FjordBuild.Path, "Assets/AzureFront/FlightLab.unity", "Assets/AzureFront/Ocean/Sunrise Ocean.unity" },
+                    scenes = new[] { FjordBuild.Path, "Assets/AzureFront/Ocean/Sunrise Ocean.unity" },
                     options = profile ? UnityEditor.BuildOptions.Development : UnityEditor.BuildOptions.None,
                     locationPathName = "Logs/AudioCapture/Measure.exe",
                     target = UnityEditor.BuildTarget.StandaloneWindows64,

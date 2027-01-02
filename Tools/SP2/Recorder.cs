@@ -28,7 +28,6 @@ public class Recorder : MonoBehaviour
     {
         Application.runInBackground = true;
         var args = System.Environment.GetCommandLineArgs();
-        recon = args.Contains("-afRecon");
         if (args.Contains("-afExtras")) index = 23;
         dir = Path.Combine(Application.persistentDataPath, "FlightRecorder", System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")) + "/";
         Directory.CreateDirectory(dir);
@@ -41,7 +40,7 @@ public class Recorder : MonoBehaviour
         if (!launched && Time.realtimeSinceStartup - start > 4 && game.SceneManager.InMenuScene && !game.SceneManager.SceneTransitionInProgress)
         {
             launched = true;
-            game.SceneManager.LoadFlight(null, recon ? "XFA Recon.xml" : "XFA Seablade 6.1.xml");
+            game.SceneManager.LoadFlight(null, "XFA Recon.xml");
         }
         if (!launched || !game.SceneManager.InFlightScene || !FlightSceneScript.Instance) return false;
         var p = FlightSceneScript.Instance.LocalPlayer;
@@ -53,7 +52,6 @@ public class Recorder : MonoBehaviour
     float warm, baseH;
     StreamWriter w;
     bool restart = true;
-    bool recon = false;
     void Update()
     {
         if (!ready) { ready = Ready(); if (!ready) return; }
@@ -82,9 +80,9 @@ public class Recorder : MonoBehaviour
         {
             a = FlightSceneScript.Instance.LocalPlayer.Aircraft;
             if (!a || a.GetInstanceID() == old || !a.GenerationComplete) { a = null; return; }
-            if (a.Parts.Count != (recon ? 74 : 111)) { Log("wrong craft " + a.Parts.Count); enabled = false; return; }
-            k = new Card { recon = recon, id = Card.Order[++index] };
-            Log($"starting {recon} {k.id} {a.Altitude} {a.Fuel} flaps {a.RequiresFlapsSlider}");
+            if (a.Parts.Count != 74) { Log("wrong craft " + a.Parts.Count); enabled = false; return; }
+            k = new Card { id = Card.Order[++index] };
+            Log($"starting Recon {k.id} {a.Altitude} {a.Fuel} flaps {a.RequiresFlapsSlider}");
             var i = Assets.Scripts.Game.Inputs;
             var ctrl = a.Controls;
             ctrl.SetInputOverride(i.Pitch, () => -k.stick);
@@ -112,7 +110,7 @@ public class Recorder : MonoBehaviour
             if (!k.Ground) Pose(3000);
             if (k.id == 19) Pose(baseH + 16);
             if (k.id == 20) a.SetVelocity(Quaternion.Euler(0, 50, 0) * Vector3.forward * 60, true);
-            w = new StreamWriter(dir + (recon ? "Recon" : "Seablade") + k.id + ".csv");
+            w = new StreamWriter(dir + "Recon" + k.id + ".csv");
             w.WriteLine(Card.Header);
         }
         k.Read(a.Velocity, Quaternion.Euler(a.Rotation), a.AngularVelocity, a.Altitude - (k.Ground ? baseH : 0), dt);

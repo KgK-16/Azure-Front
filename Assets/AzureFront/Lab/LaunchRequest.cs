@@ -25,10 +25,10 @@ namespace AzureFront.Lab
 
         public static void Switch(Scenario mode, VehicleSpec vehicle, MapView current, bool cycle)
         {
-            var next = cycle ? MapRegistry.Next(current ? current.Definition.id : MapRegistry.LandId)
-                : current ? null : MapRegistry.Find(MapRegistry.LandId);
-            new LaunchRequest(mode, vehicle, mapId: next?.id).Queue();
-            UnityEngine.SceneManagement.SceneManager.LoadScene(next?.Scene ?? "FlightLab");
+            var id = current ? current.Definition.id : MapRegistry.LandId;
+            var next = cycle ? MapRegistry.Next(id) : MapRegistry.Find(MapRegistry.LandId);
+            new LaunchRequest(mode, vehicle, mapId: next.id).Queue();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(next.Scene);
         }
         public bool IsMenu => mode == Scenario.Menu;
 
@@ -44,7 +44,7 @@ namespace AzureFront.Lab
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { initialized = false; pending = null; }
         public void Queue() => pending = this;
-        public static LaunchRequest Take(string[] args, bool world, bool ocean, out string redirect)
+        public static LaunchRequest Take(string[] args, bool ocean, out string redirect)
         {
             redirect = null;
             if (pending != null)
@@ -58,7 +58,7 @@ namespace AzureFront.Lab
             MainMenu.RestoreDisplay(args);
             bool Has(string key) => Array.IndexOf(args, key) >= 0;
             bool pair = Has("-afFighterHost") || Has("-afFighterClient");
-            bool lab = !pair && (Has("-afLab") || Has("-afProbe") || Has("-afBench"));
+            bool lab = !pair && (Has("-afProbe") || Has("-afBench"));
             bool sea = pair || Has("-afDetached") || Has("-afOcean") || Has("-afOceanProbe");
             bool net = Has("-afHost") || Has("-afClient") || Has("-afSeat") || Has("-afReplay");
             bool duel = Has("-afDetached") || Has("-afDuel") || Has("-afDuelProbe") || Has("-afFleetHost") || Has("-afRecord");
@@ -80,8 +80,7 @@ namespace AzureFront.Lab
             }
             var request = new LaunchRequest(mode, formationFlight: pair, vehicle: vehicle, client: pair ? Has("-afFighterClient") : Has("-afClient") || Has("-afSeat") || Has("-afReplay"),
                 rules: mode == Scenario.Skirmish ? new SkirmishRules { mapId = sea ? MapRegistry.SeaId : MapRegistry.LandId } : null, seed: seed);
-            if (lab && world) redirect = "FlightLab";
-            else if (!lab && (sea || request.IsMenu) && !ocean) redirect = MapRegistry.Find(MapRegistry.SeaId).Scene;
+            if (!lab && (sea || request.IsMenu) && !ocean) redirect = MapRegistry.Find(MapRegistry.SeaId).Scene;
             if (redirect != null) request.Queue();
             return request;
         }

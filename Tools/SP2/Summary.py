@@ -80,9 +80,9 @@ def aggregate(folder, compare):
     if (folder/'status').read_text()!='complete' or set(a.trial)!=set(range(12)):
         raise ValueError('Incomplete map')
     if compare:
-        ledger=json.loads((ROOT/'Docs/Fighter/Seablade.json').read_text())
+        ledger=json.loads((ROOT/'Docs/Fighter/Recon.json').read_text())
         if not result['source'] or result['source'].lower()!=ledger['sha256'].lower():
-            raise ValueError('AF pulse comparison requires the matching Seablade snapshot')
+            raise ValueError('AF pulse comparison requires the matching Recon snapshot')
     wings=folder/'wings.csv'
     if wings.stat().st_size>150:
         w=read(wings)

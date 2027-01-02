@@ -12,9 +12,9 @@ Set `weather` to a WeatherProfile resource name and `grade` to a MissionGrade na
 
 ## Version 1 manifest
 
-See [fjord](../Assets/StreamingAssets/Maps/fjord/map.json) and [sunrise](../Assets/StreamingAssets/Maps/sunrise/map.json). Use version 1. The registry sorts by numeric `order` then ordinal ID. Presets store the ID and still read the old numeric choice. Missing preset IDs fall back to Fjord. Invalid optional manifests are logged and skipped. The built-in IDs are required for default launch and menu behavior.
+See [fjord](../Assets/StreamingAssets/Maps/fjord/map.json) and [sunrise](../Assets/StreamingAssets/Maps/sunrise/map.json). Use version 1. The registry sorts by numeric `order` then ordinal ID. Presets save the map ID and accept numeric choices on load. Missing preset IDs fall back to Fjord. Invalid optional manifests are logged and skipped. The built-in IDs are required for default launch and menu behavior.
 
-- `template` selects the highlands or ocean scene. Test Range is a separate laboratory.
+- `template` selects the highlands or ocean scene.
 - `span` is the centered square chart width in metres. `margin` is the inward fleet placement buffer. Version 1 templates allow at most 81,920 m and require at least 36,500 m between center and fleet limit. Both version 1 charts are 75,000 m across.
 - `entries` contains two positions in metres and yaw in degrees. X points east, Z north and Y up. Ocean uses the vehicle's launch altitude. Highland entries may use the terrain border. Skirmish uses its own formation settings.
 - `templateForest` enables the scene's baked woodland layout. Leave it false for unrelated terrain. Alpine shading and other scene resources still belong to the template.

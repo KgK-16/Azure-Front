@@ -58,7 +58,7 @@ namespace AzureFront.Lab
             RenderTexture.ReleaseTemporary(target);
         }
 
-        public void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, TestRange range,
+        public void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, ChaseCamera range,
             SpearModel model, Transform ship, float length, CombatFrame combat)
         {
             if (Time.realtimeSinceStartup > 50) { Debug.LogError("[AF PROBE] timeout"); Application.Quit(2); return; }

@@ -70,7 +70,7 @@ namespace AzureFront.Lab
                 for (int i = 0; i < 2; i++)
                 {
                     var rb = Make<Rigidbody>();
-                    var jet = jets[i] = new FighterFlight(rb, AircraftData.Load("TwinFin"));
+                    var jet = jets[i] = new FighterFlight(rb, AircraftData.Load());
                     jet.solver.Prepare();
                     jet.Spawn(Vector3.zero, i == 0 ? 0 : yaw);
                     jet.solver.systems.Rearm(kind);

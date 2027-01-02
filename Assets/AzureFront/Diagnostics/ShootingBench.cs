@@ -9,7 +9,7 @@ using Watch = System.Diagnostics.Stopwatch;
 
 namespace AzureFront.Lab
 {
-    // Run with -batchmode -nographics -afBench. See Docs/ShootingBench.md.
+    // Run with -batchmode -nographics -afBench. See Docs/Areas/10.md.
     // Gun pairs share one physics scene but keep separate shell lists.
     static class ShootingBench
     {

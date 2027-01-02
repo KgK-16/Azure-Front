@@ -1,23 +1,32 @@
 # Azure Front | Graphics implementation order
 
-[Visual direction](VisualStyle.md) · [Current renderer and evidence](Decisions/Rendering.md) · [First combat sortie](Roadmap.md) · [Map packages](Maps.md)
+[Visual direction](VisualStyle.md) · [Current renderer](Decisions/Rendering.md) · [First combat sortie](Roadmap.md) · [Map packages](Maps.md)
 
-This is the recommended sequence for new work. Numbers are stable work references. Earlier numbers have priority within each stage. The After column identifies hard dependencies so independent tasks can advance. Each row describes a missing increment and its acceptance evidence. Items 1–7 have a first implementation. Item 8 has a staged Fjord review. Full sortie acceptance depends on the shared encounter and ground route in Roadmap.md. See [coverage and limitations](Decisions/Rendering.md#p0-route) before closing acceptance. No new milestone dates are implied.
+## Status in 0.1
 
-## Starting point and scope
+| Tasks | Available | Remaining work |
+|---|---|---|
+| 1–5 | Diagnostic views, shared light, separate grades, material finishes, near shadows and height haze | Match horizon, shadow stability and surface response along the playable route |
+| 6–7 | Pooled launch and impact effects, local hull marks and S-70 turbine damage | Check placement in motion and after loss, reset and camera changes |
+| 8 | Separate staged Fjord sessions | Complete a continuous sortie with shared combat and recovery |
+| 9–37 | Planned upgrades to the [current renderer](Decisions/Rendering.md) | Follow the dependencies and acceptance criteria below |
 
-Unity URP already provides HDR, depth, post-processing, SRP batching and four cascades over 420 m in the PC asset. WorldRendering controls Off, FXAA and SMAA Medium or High. FjordSurface already refines terrain for the primary view. Straits has sparse relief, roads and engineered ports. Geometry and physics data remain resident. Atmosphere selects Sunrise or Highlands. CloudFeature already integrates a single volume at half width and height on Low and Medium or full resolution on High. The cloud shader fades distant density over 30–58 km. RocketSmoke already uses a 4,096-slot pool and soft WorldBillboards. GunneryView and combat audio have independent owners. See [verified coverage](Areas/10.md).
+The next graphics task that can proceed independently is **9**, the moving Seablaze comparison. Task 8 depends on the [first sortie](Roadmap.md). Numbers are stable. The After column lists dependencies. Budget values below are trial targets.
 
-Extend these owners and the existing registry, package and shader paths. Keep one primary terrain driver. Auxiliary views must not thrash terrain selection. Use explicit RenderGraph dependencies for transient textures. Keep persistent history per view. A single global weather environment is acceptable until an independent view requires separate inputs. Keep visual work off the headless path and independent of the 50 Hz simulation. Avoid a central graphics manager, a new pipeline or a universal effect abstraction without measured need.
+## Rendering choices
 
-**First sortie boundary.** Deliver the small route-specific portions of 1–8 for AF-20 Seablaze and S-70 on Fjord. Keep the existing playable loop and fallback rules in [the milestone](Roadmap.md). Seablade on Straits is the art comparison, separate from the playable aircraft. Full weather, cities and extended VFX do not block that sortie. If a later stage fails, retain the last stable quality path and record the failing scene and cost in the owning area.
+- **Sky** uses volumetric clouds where the player can fly through them. Preserve cloud shape, light direction and depth at low settings. The nine [mission palettes](VisualStyle.md#sky-weather-and-mission-mood) guide color. Weather controls visibility independently of grading.
+- **Missile trails** use lit particles near the camera, world-space ribbons and fading sprites farther away. At night, warm smoke may remain visible with the nozzle hidden. A depth-tested light sprite can represent a subpixel source. Cut powered light at burnout. Keep sensor disclosure and HUD colors independent.
+- **Explosions** use pooled flipbooks at distance. Reserve experimental local volumes for large, nearby events with measured headroom. Avoid a volume or dynamic light per missile.
+- **Land and cities** use regional color, elevation, grouped shadows and skyline silhouettes before fine geometry. Preserve port outlines and landmarks through transitions. Visual tiles cannot alter collision or sensor terrain.
+- **Vehicles** use smooth aerodynamic surfaces, sharp mechanical breaks, selective bevels and restrained markings. Damage follows component state. Cosmetic debris has a bounded lifetime and cannot cause secondary hits.
 
 ## P0 · Establish a readable playable route
 
 | No. | After | Deliverable | Acceptance evidence |
 |---:|---|---|---|
 | 1 | — | Establish fixed cameras, sun, scale, resolution and hardware. Reuse RenderReview, the runway approach, a ship silhouette and a launch. Record CPU, GPU, memory, frame-time spikes and visible workload separately. | Reproducible baseline distinguishes isolated rendering from live flight. Compare identical views with HUD on and off. |
-| 2 | 1 | Define common world lighting inputs for sun direction, radiance, sky fill, ground bounce and haze. Audit custom shaders, lit vehicles, water, pavement and particles. | Rotating the sun changes lit sides consistently. Range and menu transitions leave no previous sky bindings. |
+| 2 | 1 | Define common world lighting inputs for sun direction, radiance, sky fill, ground bounce and haze. Audit custom shaders, lit vehicles, water, pavement and particles. | Rotating the sun changes lit sides consistently. Sandbox and menu transitions leave no previous sky bindings. |
 | 3 | 2 | Separate physical weather, lighting and mission grade. Keep existing map defaults. Add data overrides, bounded exposure and a neutral fallback. | Switching mood in identical weather leaves physics, visibility rules, HUD colors and pilot effects unchanged. Missing overrides preserve existing maps. |
 | 4 | 2 | Set minimum material response on runway, ship and aircraft. Establish paint, dark recess, glass, rubber and metal examples. Restore contact where needed with baked occlusion and near shadows. | Wheels sit on the runway, aircraft silhouette reads against hills and ship engines remain distinct in shade. |
 | 5 | 2, 3 | Introduce height-dependent aerial perspective across terrain, water and vehicles. Match horizon and sky. | Mountain layers separate from sea level and altitude. No hard fog wall or double haze on opaque surfaces. |
@@ -29,7 +38,7 @@ Extend these owners and the existing registry, package and shader paths. Keep on
 
 | No. | After | Deliverable | Acceptance evidence |
 |---:|---|---|---|
-| 9 | 3–5 | Compare Seablade treatments A/B/C from the style guide at fixed Straits views. Include roll, zoom, noon, dusk, low settings and a distant target. | Record selected treatment and rejected artifacts before converting a fleet. Keep B with restrained C as the candidate. |
+| 9 | 3–5 | Compare Seablaze treatments A/B/C from the style guide at fixed Straits views. Include roll, zoom, noon, dusk, low settings and a distant target. | Record selected treatment and rejected artifacts before converting a fleet. Keep B with restrained C as the candidate. |
 | 10 | 3, 5, 9 | Author Azure, Pacific, Rose Dawn, Amber, Monsoon, Steel, Ash, Twilight and Midnight. Blend grades in time and space. | Horizon, reflected sky and aircraft share the palette. Changing grades does not shift interface color or cause exposure pumping. |
 | 11 | 2, 5 | Derive distant mountain visibility from terrain horizon data across sun headings. Add broad occlusion. Preserve near cascades. | Rotate sun over ridge and port. Shadow direction follows, with no sudden cutoff at the near shadow limit. |
 | 12 | 3, 5 | Extend the existing raymarch with a weather map, local bases, thickness, density, wind and distinct cloud families. Mix high sheets, fly-through cumulus, towers and distant banks. | Below, inside and above views agree. Crossing the existing fade range produces no conspicuous ring. |
@@ -76,7 +85,7 @@ Extend these owners and the existing registry, package and shader paths. Keep on
 
 ## Working limits and decision rules
 
-All values below are hypotheses for trials. Preserve the [existing evidence](Areas/10.md) separately. A 60 Hz frame lasts 16.67 ms, 90 Hz 11.11 ms and 120 Hz 8.33 ms. Evaluate a full representative frame on RTX 3070 at 1920 × 1080 as a starting reference. Record GPU pass timings, CPU main and render threads, median, 95th and 99th percentiles, memory, overdraw and scene counts. An isolated camera loop cannot establish battle FPS.
+All values below are hypotheses for trials. A 60 Hz frame lasts 16.67 ms, 90 Hz 11.11 ms and 120 Hz 8.33 ms. Evaluate a full representative frame on RTX 3070 at 1920 × 1080 as a starting reference. Record GPU pass timings, CPU main and render threads, median, 95th and 99th percentiles, memory, overdraw and scene counts. An isolated camera loop cannot establish battle FPS.
 
 | Candidate GPU category | Trial ms per visible category per frame |
 |---|---:|

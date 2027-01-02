@@ -8,6 +8,7 @@ import json, gzip, struct, sys, hashlib
 root = Path(__file__).resolve().parents[1]
 out = root/'Assets/StreamingAssets/Maps/straits'
 logs = root/'Logs'
+logs.mkdir(exist_ok=True)
 out.mkdir(parents=True, exist_ok=True)
 cv.setNumThreads(5)
 step = 500000 / 12800
@@ -22,7 +23,7 @@ def sample(grid,x,y):
     return cv.remap(grid,x,y,cv.INTER_CUBIC,borderMode=cv.BORDER_REFLECT)
 
 def dem(key):
-    raw = (logs/(key+'.hgt.gz')).read_bytes()
+    raw = (root/'Authoring/DEM'/(key+'.hgt.gz')).read_bytes()
     hashes = json.loads((root/'Tools/StraitsDEM.json').read_text())
     if hashlib.sha256(raw).hexdigest()!=hashes[key]:
         raise ValueError('DEM checksum mismatch: '+key)

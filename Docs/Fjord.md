@@ -10,7 +10,7 @@
 
 - Red enters from the southwest at 1,450 m on heading 045°. Blue enters from the northeast at 2,050 m on heading 225°. Both start 300 m beyond each edge of their corner. Hold Shift to accelerate.
 - M opens the 75 × 75 km chart with north up and a 15 km grid. In solo mode click to move the ship 440 m above land or water with velocity and throttle reset. In multiplayer the chart is view-only. Simulation continues.
-- M or Esc closes the chart. R in flight resets entry. F2 toggles the test range in solo mode.
+- M or Esc closes the chart. R resets the flight. F2 loads Fjord and F3 cycles registered maps.
 - The main altimeter reads above sea level. The bottom readout shows surface clearance. Assist does not avoid terrain automatically.
 
 ## Dimensions and data
@@ -19,21 +19,7 @@ The X and Z limits are −37,500 to +37,500 m, with north along +Z. The playable
 
 [Heights.bytes](../Assets/AzureFront/Fjord/Heights.bytes) contains 4097 × 4097 headerless unsigned 16-bit little-endian samples. The first row is south. Spacing is 20 m. Height in meters is `sample × 5000 / 65535 − 1000`. Center indices are (2048, 2048). Exclude 173 samples on each side for the playable field. [Adaptive terrain](Decisions/FjordTerrain.md) uses four visual levels while Unity Terrain retains full-resolution collision. Projectile tests first check cached peaks in 320 × 320 m blocks.
 
-[Site coordinates](../Assets/AzureFront/Fjord/Sites.json) follow the supplied sketch. Each 2,500 × 60 m runway sits on a 3,500 × 1,200 m flat strip. Forward sites have a 620 × 620 m flat core. Slopes blend around the sites. Runways, markings and pads are visible. Buildings, garrisons, economy, repair, and cities are pending. Fjord now renders [woodland](Decisions/Alpine.md).
-
-## 0.2.4 verification flight
-
-Run -afFjordProbe in the Windows player. It compares all eight sites to TerrainCollider, checks initial motion and reset, then visits the fjord and R2. With the window hidden the camera renders into a RenderTexture each frame. Camera captures in the game's temporary LabProbe folder omit screen panels.
-
-RTX 3070 and i7-11700F, 1440 × 900, Direct3D 11, 100 FPS cap. Three 3 s samples after 1.5 s warmup.
-
-| Location | FPS | FixedUpdate script median, ms | p95, ms |
-|---|---:|---:|---:|
-| Southwest entry | 100.0 | 0.034 | 0.061 |
-| Fjord with CIWS fire | 99.9 | 0.093 | 0.133 |
-| R2 airfield | 99.9 | 0.070 | 0.087 |
-
-The timer covers FlightLab.FixedUpdate including flight and projectiles. PhysX solver, display and HUD costs were not isolated. The scene contained one ship without armies, cities or mass combat.
+[Site coordinates](../Assets/AzureFront/Fjord/Sites.json) define the prepared locations. Each 2,500 × 60 m runway sits on a 3,500 × 1,200 m flat strip. Forward sites have a 620 × 620 m flat core. Slopes blend around the sites. Runways, markings and pads are visible. Buildings, garrisons, economy, repair, and cities are pending. Fjord now renders [woodland](Decisions/Alpine.md).
 
 ## Sources and adaptation
 

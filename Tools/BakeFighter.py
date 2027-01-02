@@ -8,8 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'Docs/Fighter'
-TARGET = ROOT / 'Assets/AzureFront/Lab/Resources/TwinFin.bytes'
-IDS = 'WingL WingR TailL TailR FinL FinR EngineL EngineR Body'.split()
+TARGET = ROOT / 'Assets/AzureFront/Lab/Resources/ReconFlight.bytes'
 
 
 class Row(dict):
@@ -91,15 +90,14 @@ def polar(group):
     return result
 
 
-def bake(folder=SOURCE, aircraft="TwinFin"):
-    recon = aircraft == "Recon"
-    ids = "WingL WingR TailL TailR Fin Prop Body".split() if recon else IDS
-    surfaces = 5 if recon else 6
+def bake(folder):
+    ids = "WingL WingR TailL TailR Fin Prop Body".split()
+    surfaces = 5
     def table(*args):
-        shared = recon and args[0] in ("Atmosphere","Polars","Body")
+        shared = args[0] in ("Atmosphere","Polars","Body")
         return read(folder.parent if shared else folder, *args)
     a = table('Aircraft', 'id version kg cx cy cz ix iy iz rx ry rz alt_m speed_mps throttle throttle_per_s',
-              [aircraft])[aircraft]
+              ["Recon"])["Recon"]
     a.require(a['version'] == 1, 'version', 'expected 1')
     a.require(2*max(a['ix'],a['iy'],a['iz']) <= a['ix']+a['iy']+a['iz'], 'ix/iy/iz', 'impossible inertia tensor')
     a.require(0 <= a['throttle'] <= 1, 'throttle', 'outside 0..1')
@@ -150,11 +148,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    for name, folder, target in [("TwinFin", SOURCE, TARGET), ("Recon", SOURCE/"Recon", TARGET.with_name("ReconFlight.bytes"))]:
-        data = bake(folder, name)
-        if args.check:
-            if not target.exists() or target.read_bytes() != data:
-                raise SystemExit(f'Stale {target.name}. Run python -B Tools/BakeFighter.py')
-        else:
-            target.write_bytes(data)
-        print(name, 'v1 verified', len(data), 'bytes')
+    data = bake(SOURCE / "Recon")
+    if args.check:
+        if not TARGET.exists() or TARGET.read_bytes() != data:
+            raise SystemExit(f'Stale {TARGET.name}. Run python -B Tools/BakeFighter.py')
+    else:
+        TARGET.write_bytes(data)
+    print('Recon v1 verified', len(data), 'bytes')

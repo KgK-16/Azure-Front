@@ -20,7 +20,7 @@ namespace AzureFront.Lab
 #pragma warning restore CS0649
         readonly BattleTuning assistance = BattleTuning.Current;
         readonly Tuning tune = JsonUtility.FromJson<Tuning>(Resources.Load<TextAsset>("AircraftView").text);
-        internal const string ModeKey = "AzureFront.Seablade.Keyboard";
+        internal const string ModeKey = "AzureFront.Fighter.Keyboard";
         internal enum Scheme { Mouse, Keyboard, Manual }
         internal static Scheme Mode = Scheme.Keyboard;
         internal static Scheme Saved => (Scheme)Mathf.Clamp(PlayerPrefs.GetInt(ModeKey, 1), 0, 1);

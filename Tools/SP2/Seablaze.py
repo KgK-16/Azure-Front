@@ -1,5 +1,6 @@
 """Bake the 146-part AF-20 Seablaze from a geometry export and passive recorder folder."""
 import argparse
+from collections import deque
 import hashlib
 import json
 from pathlib import Path
@@ -252,16 +253,24 @@ def add(color,owner,joint,pivot,axis,vertices,normals):
 
 # SP2 text projectors are invisible volumes in the designer. Their meshes
 # must never be treated as white aircraft panels or as decal receivers.
+# Keep only the per-renderer projector flags for archived geometry streams.
 renderers = {}
-for line in (folder/"audit.txt").read_text(encoding="utf-8-sig").splitlines():
-    if line and line[0].isdigit():pid=int(line.split()[0])
-    if line.startswith(" render ") and "on=True" in line and " v=0 " not in line:
-        renderers.setdefault(pid,[]).append(line.split()[1])
+if (folder/"audit.txt").exists():
+    for line in (folder/"audit.txt").read_text(encoding="utf-8-sig").splitlines():
+        if line and line[0].isdigit():
+            pid = int(line.split()[0])
+        if line.startswith(" render ") and "on=True" in line and " v=0 " not in line:
+            renderers.setdefault(pid, deque()).append(line.split()[1].startswith("PartMeshDecal"))
+else:
+    mask = json.loads((folder/"projectors.json").read_text())
+    if mask["sha256"] != hashlib.sha256((folder/"geometry.bin").read_bytes()).hexdigest():
+        raise ValueError("Projector flags belong to another export")
+    renderers = {int(i): deque(flags) for i, flags in mask["parts"].items()}
 projectors = 0
 bounds = {}
 skin = []
 for i,k,mat,verts,faces,runs in read(folder/"geometry.bin"):
-    if k in ("bounds","render") and renderers[i].pop(0).startswith("PartMeshDecal"):
+    if k in ("bounds","render") and renderers[i].popleft():
         projectors += len(faces) if faces is not None else 0
         continue
     if k=="bounds":bounds.setdefault(i,[]).append(mat.astype(float))

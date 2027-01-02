@@ -162,7 +162,7 @@ namespace AzureFront.Lab
             {
                 var fighter = lab.GetComponent<FighterLab>();
                 var sample = new Combat.CombatFrame();
-                using var shots = new GunneryView(null, cam, false);
+                using var shots = new GunneryView(cam);
                 Vector3 focus = body.position;
                 cam.transform.position = focus + axis * (aircraft ? new Vector3(12,5,12) : new Vector3(-62,38,-80));
                 cam.transform.LookAt(focus);
@@ -328,7 +328,7 @@ namespace AzureFront.Lab
         {
             map.Bind(MapRegistry.Find("straits"));
             yield return map.Prepare(false,null);
-            Camera cam = new TestRange(shapes,map).Camera;
+            Camera cam = new ChaseCamera(map).Camera;
             Application.targetFrameRate = -1;
             var folder = Path.Combine(Application.dataPath,"..","Frames");
             Directory.CreateDirectory(folder);
@@ -418,7 +418,7 @@ namespace AzureFront.Lab
                 cam.transform.LookAt(target);
                 if (name == "Deck")
                 {
-                    using var shots = new GunneryView(shapes, cam, false);
+                    using var shots = new GunneryView(cam);
                     var sample = new Combat.CombatFrame();
                     sample.traces.Add(new Combat.Trace { kind = Combat.TraceKind.Impact,
                         a = eye + cam.transform.forward * 50, size = 1 });

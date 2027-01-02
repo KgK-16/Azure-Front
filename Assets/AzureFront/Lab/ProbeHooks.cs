@@ -11,7 +11,7 @@ namespace AzureFront.Lab
     internal interface IRangeProbe
     {
         bool HideHud { get; }
-        void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, TestRange range,
+        void Update(ref PilotCommand input, FlightState[] view, int local, LocalLink link, ChaseCamera range,
             SpearModel model, Transform ship, float length, CombatFrame combat);
     }
     internal static class ProbeHooks

@@ -75,7 +75,7 @@ namespace AzureFront.Lab
                 FighterGuidance.Mode = FighterGuidance.Scheme.Keyboard;
                 using var output = new StreamWriter("Logs/Envelope.csv");
                 output.WriteLine("aircraft,scenario,control,t,speed,height,vy,nose,bank,heading,alpha,g,pitch,roll,yaw,pReq,rReq,yReq,pCmd,rCmd,yCmd,tail,aileron,rudder,wingN,tailN,moment,mass,contact,gear,locked,slip");
-                foreach (var name in new[] { "TwinFin", "ReconFlight" })
+                foreach (var name in new[] { "SeablazeFlight", "ReconFlight" })
                     foreach (var test in new[] { "trim", "pull", "roll", "yaw", "stall", "engine", "wing", "store", "turn", "climb", "accelerate", "landing", "takeoff", "fast", "fastPull", "fastRoll", "fastYaw", "departure", "approach", "sustained", "level", "rotation" })
                         foreach (var mode in new[] { "on", "off", "direct", "noTrim" })
                         {

@@ -22,7 +22,7 @@ namespace AzureFront.Lab
             try
             {
                 FighterGuidance.Mode = FighterGuidance.Scheme.Keyboard;
-                foreach (string aircraft in new[] { "TwinFin", "ReconFlight" })
+                foreach (string aircraft in new[] { "SeablazeFlight", "ReconFlight" })
                 {
                     var f = new FighterFlight(body, AircraftData.Load(aircraft));
                     var guide = new FighterGuidance();

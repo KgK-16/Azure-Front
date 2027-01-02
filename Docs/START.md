@@ -1,50 +1,22 @@
-# Azure Front developer guide
+# Azure Front 0.1 · developer guide
 
-Publish a version and its documentation to [Azure Front on GitHub](https://github.com/KgK-16/Azure-Front) only when the user explicitly requests publication of that version. Each new upload requires a fresh request. Never push, publish tags or create releases automatically.
+Unity 6000.3.28f1 · URP · Windows x64 · 50 Hz simulation
 
-**0.2.5 · Sunrise Ocean** · Unity 6000.3.28f1 · URP · Windows x64. Azure Front is an original game in the ASCW setting. The main menu opens on an empty Sunrise Ocean. Sandbox offers Fjord, Sunrise Ocean, [Straits](Decisions/Straits.md) with its road and harbor network, and the test range. Multiplayer is locked in the menu. The prototype supports manual flight and gunnery with S-70 Spear on the registered maps and a test range, solo or in two processes on one PC. Solo Sandbox also offers [XFA Seablade 6.1](Fighter/Guide.md) and [XFA Recon](Fighter/Transfers.md) with [keyboard-first FBW](Fighter/Foundation.md), optional mouse guidance and retractable gear in all three scenes. [AF-20 Seablaze](FighterChecks/Seablaze.md) is a separate direct-keyboard option in solo Sandbox. The [vehicle registry](Fighter/Vehicles.md) supplies Sandbox choices, flight profiles and range targets. Singleplayer includes [custom PvE Skirmish](Decisions/Duel.md) on registered maps, 3v3 Quick battle and Sandbox. Local S-70 fleets support up to eight ships per side, chart orders, evasive AI and automatic gun groups. S-70 includes ASM-11 deck launches, local missile smoke and [layered gun and flight audio](Audio.md). The [weapon registry](Weapons.md) binds ammunition and batteries to carriers. Local play includes [ordnance, IR training and service zones](Areas/02.md). Skirmish supports seeded restarts, AI resupply and ammunition exhaustion. [Review corrections](Areas/10.md) cover the 0.2.5 build. Production and working base buildings remain in design.
+## Start here
 
-[Architecture](Decisions/Architecture.md) covers the seven player assemblies, Editor assemblies, session routing and borrowed step data. Open-water simulation, local fleet sessions, paired fighter flight and recordings use the [launch flags](../README.md). The solo ship range includes a moving tank and a depot. The local pair requires [protocol 3](Areas/09.md) on both sides. The [render review](Decisions/Rendering.md) covers the common camera, road visibility and effect submission. Player probes and benches require the AF_DIAGNOSTICS scripting define. Normal Windows builds exclude them.
+| Question | Read |
+|---|---|
+| How do I build and play? | [README](../README.md) and [build requirements](Areas/10.md) |
+| What works in 0.1? | [Current game rules](Design.md) and [system ownership](Decisions/Architecture.md) |
+| How do I add content? | [Vehicles](Fighter/Vehicles.md), [weapons](Weapons.md), [maps](Maps.md) and [audio](Audio.md) |
+| What comes next? | [Development priorities](Roadmap.md) and [graphics tasks 1–37](GraphicsRoadmap.md) |
+| How should it look? | [Art direction](VisualStyle.md) and [current rendering](Decisions/Rendering.md) |
 
-[Visual direction](VisualStyle.md) defines the look of ASCW. The [graphics implementation plan](GraphicsRoadmap.md) lists priorities, dependencies and acceptance checks.
-
-[First combat sortie roadmap](Roadmap.md) tracks the proposed January milestone and its acceptance criteria.
-
-## Planner and Executor workflow
-
-Use the shared project at `C:/My Projects/Azure Front`. Either account can plan or execute any task. Area numbers identify subjects. The user chooses the active chat and passes work between chats. Keep one active editor per task. Never assume another chat has stopped or that its messages are available.
-
-### Planner
-
-Discuss the task in the user's language. Check the current files and relevant area notes. Separate approved decisions from ideas. Resolve questions that affect implementation and return a self-contained English brief for the user to pass to the Executor. Stop there unless the user requests implementation. Do not edit project files during planning unless asked.
-
-```text
-Role: Executor
-Area and task:
-Approved outcome:
-Scope and exclusions:
-Relevant files, references and dependencies:
-Acceptance criteria:
-Deliverables:
-```
-
-Include the actual decisions and project-relative reference paths. Avoid instructions that depend on reading a previous conversation. For visual work specify the scene, camera, lighting and what to compare. For technical work specify observable behavior, relevant edge cases.
-
-### Executor
-
-Read the brief, [project rules](../AGENTS.md) and affected area notes. Check the working tree before changing it. Implement the approved scope, fix known failures and complete the review and handoff below. Choose routine implementation details independently. If a design decision is missing, isolate the blocked part and report the precise question. Continue independent approved work.
-
-Keep code comments short and in English. Explain non-obvious intent or constraints next to the relevant code. Keep detailed rationale in decision notes. Follow the project testing policy in AGENTS.md. Omit routine test plans from briefs.
-
-### Resume and close
-
-When changing chats or accounts, start from the brief and current files. Check pending changes, including untracked assets, against the latest area notes. Resume from the first unmet criterion. If interrupted, record the last verified step, unfinished work and next check in the affected area note when possible. Treat unverified changes as pending.
-
-After implementation, update the affected area notes in English with what changed, relevant paths, dependencies, available results and remaining limits. Replace stale progress notes. Report the result in English with links to the evidence and deliverables. The next chat should be able to continue without a transcript.
+Use paths relative to the repository root. Area notes abbreviate Assets/AzureFront/. The working tree, registered resources and project settings define current behavior. A planned feature belongs in the roadmap until it is implemented.
 
 ## Find your area
 
-Start with one area. Its number matches the project chat. Source paths in area notes start at Assets/AzureFront/ unless they name a repository folder. Check the working tree for changes since the last review.
+Start with the owner and follow its dependencies.
 
 | ID | Area | Responsibility |
 |---|---|---|
@@ -60,17 +32,16 @@ Start with one area. Its number matches the project chat. Source paths in area n
 | 09 | [Multiplayer](Areas/09.md) | Protocol, state, host authority and bandwidth |
 | 10 | [Tests and builds](Areas/10.md) | Regression tests, profiling, builds and documentation checks |
 
-## Sources of truth
+## Planner and Executor workflow
 
-- **Current behavior** comes from files on disk, including untracked assets. At the initial review, Git commit 5c860b6 covered only 0.2.3. Check status before switching branches, packaging or handing off.
-- **Design** is recorded in [game rules](Design.md). A later explicit user decision supersedes earlier requirements. Open questions and proposals require a decision.
-- [Controls and launch](../README.md) · [Map packages](Maps.md) · [Fjord data](Fjord.md) · [shooting benchmark](ShootingBench.md) · [flight decisions](Decisions/Flight.md) · [projectile decisions](Decisions/Projectiles.md) · [hybrid benchmark](HybridBench.md). Measurements apply to the stated test conditions.
-- Use meters, kilograms and seconds. +Y is up, sea level is Y=0, +Z north, +X east. Keep physics at 50 Hz unless explicitly changed. The host resolves motion and damage. Clients send intent. A failed component loses its force contribution and the remaining forces determine the outcome.
+Follow [project rules](../AGENTS.md). Use one editor per task. Check Git status and the affected area notes before changing shared files.
+
+- **Planner** discusses the goal in the user's language. For a planning request, deliver an English brief with the approved scope, exclusions, source paths, dependencies, acceptance criteria and deliverables. Leave implementation to the Executor.
+- **Executor** implements the approved scope. Keep code, comments, project content and reports in English. Check both ends of changed contracts. Report concrete limits and distinguish observed behavior from planned work.
 
 ## Review and handoff
 
-From the repository root, run `python -B -X utf8 Tools/CheckDocs.py`. It reads tracked and untracked files from disk. Changed fingerprints indicate areas to review. It checks local Markdown links and repository-relative Docs/*.md references in C# and shaders. It flags Cyrillic text in project sources and docs as a translation reminder. A clean report cannot establish semantic correctness, build success or exclusive access.
-
-After checking the diff, updating the area note, run e.g. `python -B -X utf8 Tools/CheckDocs.py --accept 02` for weapons. Run again without arguments. Confirm only changes you reviewed. Assign new paths in the area's `sources` comment. Review every affected area for shared files. Serialize writes to Reviewed.json.
-
-In the area note, retain the change, affected contracts, test results and unresolved limits. Remove obsolete caveats. Save important assets and rationale in the project before closing a temporary chat. Chat history does not synchronize automatically. A new chat can start from an area number and a task.
+1. Run `python -B -X utf8 Tools/CheckDocs.py` from the root. Review the changed sources, including untracked content. The checker uses each area's sources comment. It checks local links, simple heading fragments, Unity sidecars and GUID uniqueness.
+2. Keep the current contract and its limitations in one owning document. Link to it from the affected areas. Update README for controls, Design for game rules and this index for scope or version. Keep implementation history in Git.
+3. Review the diff. Accept only reviewed areas with a single writer, for example `python -B -X utf8 Tools/CheckDocs.py --accept 02 07`. Run again without arguments. Fingerprints and links cannot verify gameplay.
+4. For game changes deliver the [Windows build](Areas/10.md). Report the checks actually performed. A new publication requires a separate explicit request.

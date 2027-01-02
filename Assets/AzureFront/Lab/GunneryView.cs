@@ -7,8 +7,6 @@ namespace AzureFront.Lab
     // Presentation only. The host resolves impacts and damage.
     internal sealed class GunneryView : System.IDisposable
     {
-        readonly GameObject[] plates;
-        readonly Transform[] health = new Transform[6];
         readonly Camera camera;
         readonly List<Vector3> vertices = new(8192);
         readonly List<Vector2> coords = new(8192);
@@ -17,39 +15,10 @@ namespace AzureFront.Lab
         readonly Mesh mesh = new() { name = "Shot effects" };
         readonly Material mat = new(Resources.Load<Shader>("AzureFrontTracer"));
 
-        public GunneryView(Shapes art, Camera camera, bool showTargets)
+        public GunneryView(Camera camera)
         {
             this.camera = camera;
-            plates = new GameObject[showTargets ? 6 : 0];
-            for (int i = 0; i < plates.Length; i++) plates[i] = Target(art, i);
             mesh.MarkDynamic();
-        }
-
-        GameObject Target(Shapes art, int id)
-        {
-            var obj = new GameObject("Plate " + id);
-            Transform t = obj.transform;
-            t.SetPositionAndRotation(Plates.Position(id), Plates.Rotation(id));
-            const string white = "F5EDCF", red = "F35326", dark = "203540";
-            art.Part(t, "Plate", Vector3.zero, Plates.Size, dark);
-            void Bar(float x, float y, float w, float h, string color) =>
-                art.Part(t, "Mark", new Vector3(x, y, -1.06f), new Vector3(w, h, 0.1f), color);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                art.Part(t, "Pylon", new Vector3(17 * side, -54, 0), new Vector3(4, 26, 4), dark);
-                Bar(26 * side, 0, 1.3f, 76, white);
-                Bar(0, 39 * side, 53, 1.3f, white);
-                Bar(19 * side, -4, 9, 3, red);
-            }
-            health[id] = art.Part(t, "HP", new Vector3(0, -29, -1.06f), new Vector3(42, 6, 0.1f), red);
-            int mask = new[] { 63, 6, 91, 79, 102, 109 }[id];
-            for (int i = 0; i < 7; i++)
-            {
-                if ((mask & (1 << i)) == 0) continue;
-                if (i == 0 || i == 3 || i == 6) Bar(0, i == 0 ? 25 : i == 3 ? -11 : 7, 21, 4, white);
-                else Bar(i < 3 ? 9 : -9, i == 1 || i == 5 ? 16 : -2, 4, 16, white);
-            }
-            return obj;
         }
 
         void Glow(Vector3 center, Vector3 x, Vector3 y, Color color, bool solid = false)
@@ -117,12 +86,11 @@ namespace AzureFront.Lab
         public void Draw(CombatFrame frame, int local, bool hidden, int step)
         {
             // The client receives alternating two and three tick intervals.
-            bool refreshTargets = drawn != frame || drawnStep != step;
-            if (local > 0 && refreshTargets) snapshotTime = Time.fixedTime;
+            bool newSnapshot = drawn != frame || drawnStep != step;
+            if (local > 0 && newSnapshot) snapshotTime = Time.fixedTime;
             drawn = frame;
             drawnStep = step;
             if (hidden) { drawn = null; return; }
-            if (refreshTargets) UpdateTargets(frame);
             if (frame.traces.Count == 0 && Time.time >= fragmentsUntil) return;
             float lag = local > 0 ? Mathf.Clamp(2.5f - (Time.time - snapshotTime) / Time.fixedDeltaTime, 0, 2.5f) :
                 Mathf.Clamp01(1 - (Time.time - Time.fixedTime) / Time.fixedDeltaTime);
@@ -181,17 +149,6 @@ namespace AzureFront.Lab
             mesh.SetTriangles(indices, 0);
             Graphics.DrawMesh(mesh, Matrix4x4.identity, mat, 0, camera, 0, null,
                 UnityEngine.Rendering.ShadowCastingMode.Off, false);
-        }
-
-        void UpdateTargets(CombatFrame frame)
-        {
-            for (int i = 0; i < plates.Length; i++)
-            {
-                if (plates[i].activeSelf != (frame.hp[i] > 0)) plates[i].SetActive(frame.hp[i] > 0);
-                float width = 42f * frame.hp[i] / Plates.MaxHp;
-                health[i].localScale = new Vector3(width, 6, 0.1f);
-                health[i].localPosition = new Vector3((width - 42) * 0.5f, -29, -1.06f);
-            }
         }
 
         public void Dispose()

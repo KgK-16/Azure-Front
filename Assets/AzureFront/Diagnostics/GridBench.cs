@@ -10,7 +10,7 @@ using Clock = System.Diagnostics.Stopwatch;
 
 namespace AzureFront.Lab
 {
-    // One world and one shell list per search mode. See Docs/GridBench.md.
+    // One world and one shell list per search mode. See Docs/Areas/10.md.
     static class GridBench
     {
         static readonly int[] sizes = { 0, 16, 32, 64, 128, 256 };

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][ValidateSet("Seablade","Recon")][string]$Aircraft,
+param([Parameter(Mandatory=$true)][ValidateSet("Recon")][string]$Aircraft,
     [string]$Game="C:/Program Files (x86)/Steam/steamapps/common/SimplePlanes 2",
     [string]$Kit="$PSScriptRoot/../../Logs/SP2Kit")
 $ErrorActionPreference="Stop"
@@ -6,7 +6,7 @@ $profilePath="$env:USERPROFILE/AppData/LocalLow/Jundroo/SimplePlanes 2"
 $mod="$profilePath/Mods/Recorder.sp2-mod"
 $editor="$profilePath/Crafts/__editor__.xml"
 $settings="$profilePath/AppSettings.xml"
-$craft=if($Aircraft -eq "Recon"){"XFA Recon"}else{"XFA Seablade 6.1"}
+$craft="XFA Recon"
 $path="$profilePath/Crafts/$craft.xml"
 $expected=(Get-Content "$PSScriptRoot/../../Docs/Fighter/$Aircraft.json" -Raw | ConvertFrom-Json).sha256
 if((Get-FileHash $path).Hash -ne $expected){throw "Review the new craft revision first"}
@@ -15,7 +15,7 @@ $xml=[IO.File]::ReadAllText($settings)
 if(!(Test-Path $mod) -or !$xml.Contains('name="SP2 Flight Recorder"')){throw 'Install the persistent recorder first'}
 $dir=(New-Item -ItemType Directory -Path "$Kit/Run-$Aircraft-$(Get-Date -Format yyyyMMdd-HHmmss)").FullName
 Copy-Item $editor,$settings "$dir/"
-$flag=if($Aircraft -eq "Recon"){"-afRecon"}else{""}
+$flag="-afRecon"
 try {
     Copy-Item $path $editor
     $process=Start-Process "$Game/SimplePlanes 2.exe" -WorkingDirectory $Game -WindowStyle Hidden -ArgumentList "-screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile `"$dir/game.log`" -afRecorder $flag" -PassThru

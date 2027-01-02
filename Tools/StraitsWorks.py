@@ -5,7 +5,7 @@ import cv2 as cv
 import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
-sys.path.append(str(Path(__file__).resolve().parents[1]/'Logs/civil-deps'))
+sys.path.append(str(Path(__file__).resolve().parents[1]/'Authoring/civil-deps'))
 import shapely as geo
 import shapely.affinity
 from shapely import box, Polygon

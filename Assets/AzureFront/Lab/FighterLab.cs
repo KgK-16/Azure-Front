@@ -33,7 +33,6 @@ namespace AzureFront.Lab
         Vector3 start;
         float heading, throttleAxis, next;
         bool help = true, crashed;
-        bool World => map;
 
         string callsign;
         VehicleSpec vehicle;
@@ -55,7 +54,7 @@ namespace AzureFront.Lab
             flight.predicted = new AircraftMotion(flight.solver, guest ? start + offset : start, heading);
             wingman = new AircraftMotion(new StationFlight(flight.solver.data), guest ? start : start + offset, heading);
             wingman.solver.Prepare();
-            formation = new Network.FighterStream(guest, World ? map.Definition.SessionKey : gameObject.scene.name, vehicle.id, flight.predicted, wingman);
+            formation = new Network.FighterStream(guest, map.Definition.SessionKey, vehicle.id, flight.predicted, wingman);
             remote = new GameObject("Wingman").transform;
             remoteModel = new FighterModel(remote, art, vehicle.model, flight.solver.data);
             remote.gameObject.SetActive(false);
@@ -98,7 +97,6 @@ namespace AzureFront.Lab
                 float height = terrain.Height(p);
                 if (height > 0) return height;
             }
-            if (!World && Mathf.Abs(p.x) < 36 && Mathf.Abs(p.z) < 2000) return 1;
             return float.NegativeInfinity;
         }
 
@@ -109,29 +107,23 @@ namespace AzureFront.Lab
             actions = GetComponent<HudActions>();
             guidance = new FighterGuidance { Direct = !vehicle.fbw.enabled };
             map = world;
-            chase = new TestRange(art, map).Camera;
+            chase = new ChaseCamera(map).Camera;
             var plane = new GameObject(callsign);
             var body = plane.AddComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
             flight = new FighterFlight(body, vehicle.Plane());
             flight.solver.Prepare();
             ground = Surface;
-            if (!World)
-            {
-                art.Part(null, "Test runway", Vector3.zero, new Vector3(72, 2, 4000), "454B50");
-                for (int i = -49; i <= 49; i++)
-                    art.Part(null, "Centerline", new Vector3(0, 1.015f, i * 40), new Vector3(.5f, .02f, 15), "F1F1E9");
-            }
             model = new FighterModel(plane.transform, art, vehicle.model, flight.solver.data);
-            start = World ? map.Definition.Start(0,0) : Vector3.zero;
+            start = map.Definition.Start(0,0);
             stores = new HudArmament(art, chase, new Match.LocalCombat(terrain, start, aircraft: flight), flight);
             stores.simulation.world.RecordSounds = true;
-            explosions = new GunneryView(art, chase, false);
+            explosions = new GunneryView(chase);
             scar = new ImpactMark(plane.transform, art, .47f);
             stores.ops.airframe.damaged += OnAirframeHit;
             combatAudio = new CombatAudioBridge(chase, true);
             combatAudio.Configure(vehicle,flight.solver);
-            heading = World ? map.Definition.entries[0].yaw : 0;
+            heading = map.Definition.entries[0].yaw;
             Restart();
 
             panel = ScriptableObject.CreateInstance<PanelSettings>();
@@ -315,7 +307,7 @@ namespace AzureFront.Lab
             var future = p + flight.body.linearVelocity * 3;
             pullUp = !sys.Extended && future.y < Mathf.Max(0, Surface(future)) + 18 && flight.body.linearVelocity.y < -4;
             combatAudio.Warning(pullUp);
-            if (GroundStrike() || !stores.simulation.AircraftTick(!World, cannonHeld))
+            if (GroundStrike() || !stores.simulation.AircraftTick(false, cannonHeld))
             {
                 combatAudio.Warning(false);
                 crashed = true;
@@ -328,7 +320,7 @@ namespace AzureFront.Lab
             flight.command.power = Mathf.Clamp01(flight.command.power + throttleAxis * flight.solver.data.throttle_per_s * dt);
             flight.command.axes = guidance.Command(flight, dt);
             flight.Tick(dt);
-            WheelContact.Step(flight, ground, steering, dt, !World);
+            WheelContact.Step(flight, ground, steering, dt, false);
             recorder?.Write(flight, guidance.Demand, dt);
         }
 

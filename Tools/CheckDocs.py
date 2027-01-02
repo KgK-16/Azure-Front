@@ -21,6 +21,45 @@ def fingerprint(path):
     return hashlib.sha256(data).hexdigest()
 
 
+def check_assets(paths, errors):
+    # A missing sidecar can silently assign a new Unity identity on import.
+    assets = ROOT / "Assets"
+    known = {p.relative_to(assets).as_posix() for p in paths if assets in p.parents}
+    known.update(parent.as_posix() for name in tuple(known)
+                 for parent in Path(name).parents if parent != Path("."))
+    identities = {}
+    for name in sorted(known):
+        if not name.endswith(".meta"):
+            if name + ".meta" not in known:
+                errors.append(f"Missing Assets/{name}.meta")
+            continue
+        if name[:-5] not in known:
+            errors.append(f"Orphan Assets/{name}")
+        match = re.search(r"^guid: ([0-9a-f]{32})$", (assets / name).read_text(encoding="utf-8-sig"), re.M)
+        if not match:
+            errors.append(f"Invalid Unity GUID in Assets/{name}")
+            continue
+        prior = identities.setdefault(match[1], name)
+        if prior != name:
+            errors.append(f"Duplicate Unity GUID in {prior} and {name}")
+
+
+def check_link(path, link, errors):
+    if "://" in link or link.startswith("mailto:"):
+        return
+    relative, _, fragment = link.partition("#")
+    target = (path.parent / unquote(relative)).resolve() if relative else path
+    if not target.is_relative_to(ROOT) or not target.exists():
+        errors.append(f"{path.relative_to(ROOT)} -> {link}")
+        return
+    if fragment and target.suffix.lower() == ".md":
+        # Project links use simple, unique Markdown headings.
+        headings = re.findall(r"^#{1,6}\s+(.+)$", target.read_text(encoding="utf-8"), re.M)
+        anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+        if unquote(fragment) not in anchors:
+            errors.append(f"Missing section in {path.relative_to(ROOT)} -> {link}")
+
+
 def snapshot():
     index = (DOCS / "START.md").read_text(encoding="utf-8")
     patterns = {}
@@ -44,6 +83,7 @@ def snapshot():
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file()
                      and p != BASE and "__pycache__" not in p.parts
                      and not p.name.startswith(".review-"))
+    check_assets(paths, errors)
     current = {key: {} for key in patterns}
     for path in sorted(paths):
         name = path.relative_to(ROOT).as_posix()
@@ -58,10 +98,7 @@ def snapshot():
                         errors.append(f"{name} -> {ref}")
         if path.suffix == ".md":
             for link in re.findall(r"\]\(([^)]+)\)", content):
-                if "://" in link or link.startswith(("#", "mailto:")):
-                    continue
-                if not (path.parent / unquote(link.split("#")[0])).exists():
-                    errors.append(f"{name} -> {link}")
+                check_link(path, link, errors)
         source = name.removesuffix(".meta")
         owners = [key for key, masks in patterns.items()
                   if any(fnmatch.fnmatchcase(source, m) for m in masks)]
@@ -114,7 +151,7 @@ def main():
             print(f"{key} — review ({len(changes)})", *changes[:8], sep="\n  ")
     if not dirty:
         paths = {p for files in current.values() for p in files}
-        print(f"OK · {len(current)} areas · {len(paths)} files · local links checked")
+        print(f"OK · {len(current)} areas · {len(paths)} files · local links and Unity metadata checked")
     return int(dirty)
 
 

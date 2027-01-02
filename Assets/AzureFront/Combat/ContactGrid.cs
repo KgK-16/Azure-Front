@@ -70,7 +70,7 @@ namespace AzureFront.Combat
 
         public void Rebuild()
         {
-            // Small ranges fit a compact table. See Docs/HybridBench.md for the two workloads.
+            // Small ranges fit a compact table. See Docs/Areas/10.md for the two workloads.
             sparse = bodies.Count <= 32;
             if (!sparse && heads.Length < LargeSlots) heads = new int[LargeSlots];
             else Array.Clear(heads, 0, heads.Length);

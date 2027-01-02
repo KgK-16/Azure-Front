@@ -9,15 +9,14 @@ public sealed class Card
 {
     public static readonly int[] Order = { 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 1, 2, 3, 4, 5, 8, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32 };
     public int id;
-    public bool recon;
     public float t, h, speed, vy, nose, bank, heading, alpha, slip, p, r, y, power, stick, roll, yaw, flap, brake, dist, g;
     public bool gear;
     float integral;
     Vector3 prev;
-    public float Cruise => recon ? 125 : 150;
-    public float Approach => recon ? 78 : 101;
+    public float Cruise => 125;
+    public float Approach => 78;
     public float Initial => id == 28 ? 240 : id >= 29 && id <= 31 ? Approach * (1 + .25f * (id - 29)) : id == 32 ? Cruise : id >= 25 ? Approach : id == 16 ? 0 : id == 20 ? 60 : id == 19 ? Approach : id == 13 || id == 21 || id == 22 ? 240 :
-        id == 14 || id == 15 || id == 23 ? (recon ? 85 : 110) : id == 24 ? (recon ? 95 : 115) : Cruise;
+        id == 14 || id == 15 || id == 23 ? 85 : id == 24 ? 95 : Cruise;
     public bool Ground => id == 16 || id == 19 || id == 20;
     static readonly float[] Seconds = new float[] { 0, 30, 120, 25, 25, 40, 6, 6, 36, 6, 6, 10, 15, 15, 10, 16, 35, 16, 16, 25, 22, 6, 6, 6, 6, 10, 10, 10, 230, 45, 45, 45, 80 };
     public float Duration => Seconds[id];
@@ -56,7 +55,7 @@ public sealed class Card
             integral = Mathf.Clamp(integral + error * dt * .019f, -.7f, .7f);
             stick = Mathf.Clamp(.048f * error + integral - .018f * p, -1, 1);
             roll = Mathf.Clamp(((id == 8 ? 45 : 0) - bank) * .024f - r * .004f, -1, 1);
-            if (id == 16 && speed < (recon ? 65 : 85)) { stick = 0; integral = 0; }
+            if (id == 16 && speed < 65) { stick = 0; integral = 0; }
             if (id == 19) { power = Mathf.Clamp01(.24f + (Approach - speed) * .05f); if (h < .2f) { power = stick = 0; brake = 1; } }
         }
     }
@@ -85,16 +84,15 @@ namespace AzureFront.Lab
             Directory.CreateDirectory("Logs/SP2");
             try
             {
-                bool recon = false;
                 foreach (int id in profile ? new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } : Card.Order)
                 {
-                    var k = new Card { recon = recon, id = profile ? 12 : id };
-                    string file = "Logs/SP2/AF" + (recon ? "Recon" : "Seablade") + id + ".csv";
+                    var k = new Card { id = profile ? 12 : id };
+                    string file = "Logs/SP2/AFRecon" + id + ".csv";
                     if (profile) file = "Logs/SP2/Pulse" + id + ".csv";
                     using var output = new StreamWriter(file);
                     output.WriteLine(Card.Header);
                     var rb = new GameObject("Paired probe").AddComponent<Rigidbody>();
-                    var flight = new FighterFlight(rb, AircraftData.Load(recon ? "ReconFlight" : "TwinFin"));
+                    var flight = new FighterFlight(rb, AircraftData.Load("ReconFlight"));
                     var s = flight.solver;
                     s.Prepare();
                     try

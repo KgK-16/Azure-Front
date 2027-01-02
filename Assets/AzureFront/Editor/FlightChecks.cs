@@ -64,15 +64,15 @@ namespace AzureFront.Editor
                 CheckMount(GunMount.Main, 20, 40, 45);
                 CheckMount(GunMount.Defence, 60, 80, 90);
                 float yaw = 125, pitch = 20;
-                var eye = TestRange.Orbit(ref yaw, ref pitch, Vector2.zero);
-                var raised = TestRange.Orbit(ref yaw, ref pitch, Vector2.up * 10);
+                var eye = ChaseCamera.Orbit(ref yaw, ref pitch, Vector2.zero);
+                var raised = ChaseCamera.Orbit(ref yaw, ref pitch, Vector2.up * 10);
                 Check((raised * Vector3.forward).y > (eye * Vector3.forward).y, "inverted orbit");
                 pitch = 0;
-                var start = TestRange.Orbit(ref yaw, ref pitch, Vector2.zero);
+                var start = ChaseCamera.Orbit(ref yaw, ref pitch, Vector2.zero);
                 var last = start;
                 for (int i = 1; i <= 360; i++)
                 {
-                    var q = TestRange.Orbit(ref yaw, ref pitch, Vector2.down * 6.25f);
+                    var q = ChaseCamera.Orbit(ref yaw, ref pitch, Vector2.down * 6.25f);
                     if (Quaternion.Angle(last, q) > 1.01f) throw new System.Exception("Orbit flip at " + i);
                     if (i == 90 || i == 270) Check(Vector3.Dot(q * Vector3.forward, i == 90 ? Vector3.down : Vector3.up) > 0.99999f, "pole " + i);
                     last = q;

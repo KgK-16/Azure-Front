@@ -22,13 +22,6 @@ namespace AzureFront.Lab
             foreach (var paint in palette.Values) Object.Destroy(paint);
         }
 
-        internal Material CreateMaterial(Shader shader)
-        {
-            var material = new Material(shader);
-            owned.Add(material);
-            return material;
-        }
-
         Mesh Primitive(PrimitiveType type)
         {
             if (primitives.TryGetValue(type, out var mesh)) return mesh;

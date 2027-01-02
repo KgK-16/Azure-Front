@@ -1,7 +1,6 @@
 using AzureFront.Flight;
 using AzureFront.Audio;
 using System;
-using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -158,26 +157,18 @@ namespace AzureFront.Lab
             page.Add(scroll);
             foreach (var map in MapRegistry.All)
                 scroll.Add(Option(map.SessionKey, map.label, () => Launch(map), "MAP"));
-            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
-            {
-                string scene = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
-                bool template = false;
-                foreach (var map in MapRegistry.All) if (map.Scene == scene) { template = true; break; }
-                if (!template) scroll.Add(Option(scene, scene == "FlightLab" ? "Test Range" : scene,
-                    () => Launch(null,scene), "RANGE"));
-            }
             Option("back", "Back", Singleplayer, "ESC");
         }
 
-        void Launch(MapDefinition map, string scene = null)
+        void Launch(MapDefinition map)
         {
             if (loading) return;
-            new LaunchRequest(fighter ? Scenario.Fighter : Scenario.Range, vehicle: Selected, mapId: map?.id).Queue();
+            new LaunchRequest(fighter ? Scenario.Fighter : Scenario.Range, vehicle: Selected, mapId: map.id).Queue();
             if (fighter) FighterGuidance.Mode = FighterGuidance.Saved;
             loading = true;
             section.text = "LOADING";
             page.SetEnabled(false);
-            SceneManager.LoadSceneAsync(map?.Scene ?? scene);
+            SceneManager.LoadSceneAsync(map.Scene);
         }
 
         void AudioPage()

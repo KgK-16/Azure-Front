@@ -12,7 +12,7 @@ using Clock = System.Diagnostics.Stopwatch;
 
 namespace AzureFront.Lab
 {
-    // Independent first-hit replays of the same volleys. See Docs/SphereBench.md.
+    // Independent first-hit replays of the same volleys. See Docs/Areas/10.md.
     sealed class SphereBench : IDisposable
     {
         public const string Header = "width_m,scenario,seed,mode,median_us,p95_us,flight_us,segments,rays,part_tests,reference_hits,missed,extra,wrong_part,wrong_tick,ricochet_flips,max_angle_deg,max_point_m";

@@ -311,7 +311,7 @@ namespace AzureFront.Lab
         }
 
         internal void Draw(FlightState s, string mode, bool help, SpearSetup ship, PilotCommand pilot, GunStatus gun,
-            bool world, bool map, bool live, bool hidden, IHudSource panel = null, string linkError = null)
+            bool map, bool live, bool hidden, IHudSource panel = null, string linkError = null)
         {
             if (previousWidth != Screen.width || previousHeight != Screen.height || lastScale != Style.Scale)
             {
@@ -360,15 +360,11 @@ namespace AzureFront.Lab
             load.text = s.hullHp <= 0 ? "" : missiles ? "N NEXT CELL   K SINGLE" : pilot.gatling ? $"FIRED {gun.smallShots}" :
                 $"L {Reload(gun.left)}   R {Reload(gun.right)}" + (gun.delay > 0 ? $"   WAIT {gun.delay * SimulationTime.Step:F2}s" : "");
             report.text = Hit(gun);
-            string terrain = "";
-            if (world)
-            {
-                var p = s.position;
-                float agl = p.y - (Mathf.Max(0, worldMap.Terrain?.Height(p) ?? 0));
-                terrain = $"{agl:F0} M AGL    M MAP    ";
-                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) > worldMap.Definition.Radius) terrain += "OUTSIDE MAP    ";
-            }
-            footer.text = terrain + (solo && commandLabel == null ? "F2 RANGE/MAP    F3 NEXT MAP    " : "") + "F4 HUD    F5 FPS";
+            var p = s.position;
+            float agl = p.y - (Mathf.Max(0, worldMap.Terrain?.Height(p) ?? 0));
+            string terrain = $"{agl:F0} M AGL    M MAP    ";
+            if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) > worldMap.Definition.Radius) terrain += "OUTSIDE MAP    ";
+            footer.text = terrain + (solo && commandLabel == null ? "F2 FJORD    F3 NEXT MAP    " : "") + "F4 HUD    F5 FPS";
         }
 
         public void Dispose()
