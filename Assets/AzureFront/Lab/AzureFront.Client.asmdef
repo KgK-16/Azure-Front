@@ -2,6 +2,7 @@
     "name": "AzureFront.Client",
     "rootNamespace": "AzureFront",
     "references": [
+        "AzureFront.Audio",
         "AzureFront.Core",
         "AzureFront.Data",
         "AzureFront.Sim",

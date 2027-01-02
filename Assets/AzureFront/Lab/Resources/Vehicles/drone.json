@@ -1,0 +1,39 @@
+{
+  "id": "drone",
+  "label": "Target drone",
+  "order": 120,
+  "kind": "trainer",
+  "hardpoints": [
+    { "mount": "Silo", "load": "Heat", "allowed": ["Heat"], "reloadTicks": 600 }
+  ],
+  "signature": 1,
+  "visual": 1,
+  "target": {
+    "color": "EA803E",
+    "home": {
+      "x": 0,
+      "y": 0,
+      "z": 1500
+    },
+    "modules": [
+      {
+        "id": "Body",
+        "kind": 0,
+        "hp": 900,
+        "armour": 0,
+        "center": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "size": {
+          "x": 14,
+          "y": 6,
+          "z": 12
+        }
+      }
+    ],
+    "details": [],
+    "mounts": []
+  }
+}

@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace AzureFront.Combat
 {
-    public enum MunitionType { Shell, Ordnance }
+    public enum MunitionType { Shell, Ordnance, Decoy }
     public enum Seeker { None, IR, AR, SAR, AAR, Optical }
-    public enum PathMode { Direct, Cruise, Glide, Ballistic }
+    public enum PathMode { Direct, Cruise, Glide, Ballistic, ShallowArc }
     public enum MountType { External, Internal, Silo }
 
     // Only ordnance has a flight package. Shell slots retain just point, owner, age and ID.
@@ -37,39 +37,13 @@ namespace AzureFront.Combat
         public readonly Round id;
         public readonly StoreSpec store;
         public readonly int capacity;
-        public MunitionType Type => store == null ? MunitionType.Shell : MunitionType.Ordnance;
+        public readonly MunitionType Type;
         public readonly Ammunition Payload;
-        Armament(Round id, int capacity, Ammunition payload, StoreSpec store = null)
-        { Payload = payload; this.id = id; this.capacity = capacity; this.store = store; }
+        internal Armament(Round id, int capacity, Ammunition payload, StoreSpec store = null, MunitionType type = MunitionType.Shell)
+        { Type = store == null ? type : MunitionType.Ordnance; Payload = payload; this.id = id; this.capacity = capacity; this.store = store; }
 
-        // Provisional game values. See Docs/Decisions/Projectiles.md.
-        static Armament Rocket(Round id, Seeker sensor, float range, int damage, float blast, PathMode mode = PathMode.Direct) =>
-            new(id, 0, Ammunition.Warhead(damage, 4, blast), new StoreSpec(sensor, mode, 85, .004f, .1f, range, 65, 16, 5, 10,
-                new OrdnanceProfile(OrdnanceKind.Missile, DragCurve.Cruise, 4000,
-                    ejectionSpeed: 72, thrust: 58, motorTicks: 1500, lift: 9.81f, steering: 150)));
-
-        static readonly Armament[] all ={
-            new(Round.AP203,80,new Ammunition(300,4,800,DragCurve.Main,4304)),
-            new(Round.HE203,40,new Ammunition(500,2,800,DragCurve.Main,4304,18)),
-            new(Round.APDS20,3000,new Ammunition(5,1,1000,DragCurve.CIWS,254,gravity:false)),
-            new(Round.ReferenceAP120,0,Ammunition.Warhead(80,3)),
-            Rocket(Round.Heat,Seeker.IR,6500,420,10),Rocket(Round.Active,Seeker.AR,16000,550,12),
-            Rocket(Round.SemiActive,Seeker.SAR,16000,550,12),Rocket(Round.Emitter,Seeker.AAR,18000,500,12),
-            Rocket(Round.Camera,Seeker.Optical,9500,640,16,PathMode.Cruise),
-            new(Round.Glide,0,Ammunition.Warhead(850,4,20),new StoreSpec(Seeker.Optical,PathMode.Glide,160,.012f,.06f,8000,24,4,0,15,
-                new OrdnanceProfile(OrdnanceKind.Bomb,DragCurve.Glide,4500,lift:8,steering:34))),
-            new(Round.Bomb,0,Ammunition.Warhead(1100,5,24),new StoreSpec(Seeker.None,PathMode.Ballistic,210,.016f,.05f,0,0,0,0,20,
-                OrdnanceProfile.FreeFall))
-        };
-        static Armament()
-        {
-            if (Enum.GetValues(typeof(Round)).Length != all.Length)
-                throw new InvalidOperationException("Incomplete ammunition catalog");
-            for (int i = 0; i < all.Length; i++)
-                if ((int)all[i].id != i) throw new InvalidOperationException("Mismatched round ID");
-        }
-        public static ref readonly Armament Get(Round id) => ref all[(int)id];
-        internal static int Count => all.Length;
+        public static ref readonly Armament Get(Round id) => ref WeaponRegistry.Get(id);
+        internal static int Count => WeaponRegistry.Count;
     }
 
     public sealed class Magazine
@@ -79,7 +53,7 @@ namespace AzureFront.Combat
         public Magazine() => Fill();
         internal void Fill()
         {
-            for (int i = 0; i < stock.Length; i++) stock[i] = Armament.Get((Round)i).capacity;
+            for (int i = 0; i < stock.Length; i++) stock[i] = GunSet.Current.Contains((Round)i) ? Armament.Get((Round)i).capacity : 0;
         }
         internal bool Take(Round id)
         {
@@ -103,23 +77,39 @@ namespace AzureFront.Combat
         public float Signature => Loaded && mount == MountType.External ? Spec.signature : 0;
         public float DragArea => Loaded && mount == MountType.External ? Spec.area : 0;
 
-        public Hardpoint(Vector3 position, MountType mount, Round load, params Round[] allowed)
+        internal readonly Round initial;
+        internal readonly int doorTicks;
+        internal Sensors.Track pending;
+        internal UnitId pendingId;
+        internal int openedAt, shutAt;
+        internal bool Opening => pending != null;
+        internal float Door(int tick)
         {
-            this.position = position; this.mount = mount;
-            this.allowed = (Round[])allowed.Clone();
+            if (doorTicks == 0 || !Opening && (shutAt == 0 || tick >= shutAt + doorTicks)) return 0;
+            float age = Opening ? tick - openedAt : Mathf.Min(shutAt - openedAt, shutAt - tick + doorTicks);
+            return Mathf.SmoothStep(0, 1, Mathf.Clamp01(age / doorTicks));
+        }
+        readonly int reserve, reload;
+        internal Round Next => allowed[(Array.IndexOf(allowed, Load) + 1) % allowed.Length];
+
+        internal Hardpoint(Vector3 position, MountType mount, Round load, int reserve, int reload, Round[] allowed, int doorTicks)
+        {
+            this.position = position; this.mount = mount; this.doorTicks = doorTicks;
+            this.allowed = allowed; initial = load; this.reserve = reserve; this.reload = reload;
             Service(load);
         }
         public bool Allows(Round id) => Array.IndexOf(allowed, id) >= 0 && Armament.Get(id).Type == MunitionType.Ordnance;
         public void Service(Round id)
         {
             if (!Allows(id)) throw new ArgumentException("Incompatible store");
-            Load = id; Loaded = true; ReloadTicks = 0; Reserve = mount == MountType.Silo ? 1 : 0;
+            pending = null; shutAt = openedAt = 0;
+            Load = id; Loaded = true; ReloadTicks = 0; Reserve = reserve;
         }
         public void Release()
         {
             if (!Loaded) return;
             Loaded = false;
-            if (Reserve > 0) { Reserve--; ReloadTicks = 600; }
+            if (Reserve > 0) { Reserve--; ReloadTicks = reload; }
         }
         public void Tick()
         {

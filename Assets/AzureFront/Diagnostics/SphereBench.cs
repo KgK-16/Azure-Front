@@ -319,7 +319,7 @@ namespace AzureFront.Lab
                     if (a.tick != b.tick) time++;
                     angle = Mathf.Max(angle, Mathf.Abs(Angle(a) - Angle(b)));
                     point = Mathf.Max(point, Vector3.Distance(a.point, b.point));
-                    var ammo = Ammunition.For(Round.APDS20);
+                    var ammo = Ammunition.For(GunSet.Current.Small);
                     if (ammo.Resolve(0, a.direction, a.normal) != ammo.Resolve(0, b.direction, b.normal)) flips++;
                 }
                 Array.Sort(t.times);

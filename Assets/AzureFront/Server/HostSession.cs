@@ -23,7 +23,7 @@ namespace AzureFront.Server
         internal static string Rules(SpearSetup setup)
         {
             string rules = JsonUtility.ToJson(setup) + JsonUtility.ToJson(BattleTuning.Current) + JsonUtility.ToJson(Physics.gravity) +
-                SimulationTime.Step.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + Battery.Reload;
+                SimulationTime.Step.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + Battery.Reload + WeaponRegistry.Manifest + JsonUtility.ToJson(GunSet.Current) + JsonUtility.ToJson(VehicleRegistry.Default(false));
             for (int i = 0; i < Armament.Count; i++)
             {
                 ref readonly var ammo = ref Ammunition.For((Round)i);

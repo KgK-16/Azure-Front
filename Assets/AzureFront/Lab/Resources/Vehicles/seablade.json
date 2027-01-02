@@ -1,0 +1,240 @@
+{
+  "id": "seablade",
+  "label": "XFA Seablade 6.1",
+  "order": 10,
+  "kind": "aircraft",
+  "model": "Seablade",
+  "physics": "TwinFin",
+  "radar": 60000,
+  "signature": 0.8,
+  "visual": 0.5,
+  "pilot": {
+    "enabled": true,
+    "tunnel": 7,
+    "grey": 8,
+    "positiveLimit": 9,
+    "positiveSeconds": 24,
+    "negativeComfort": 4,
+    "negativeLimit": 5,
+    "negativeSeconds": 18,
+    "recovery": 3.5,
+    "fade": 0.65
+  },
+  "fbw": {
+    "enabled": true,
+    "rollReference": 2.98,
+    "trimSlope": 0.0886,
+    "bodySlope": 0.0205,
+    "thrustCorrection": 1,
+    "trimCurve": [
+      0,
+      0,
+      0,
+      0.0108,
+      0.0432,
+      0.0972
+    ],
+    "mouseGain": 2.1,
+    "bankGain": 1.6,
+    "assist": 0.96,
+    "roll": 2.45,
+    "pitch": 0.78,
+    "yaw": 0.32,
+    "maxG": 9,
+    "minG": 3,
+    "upper": 13,
+    "lower": -11,
+    "bank": 81,
+    "referenceLiftAngle": 5.0615492
+  },
+  "mechanism": {
+    "automaticFlaps": true,
+    "flapRate": 0.65,
+    "brakeRate": 1.25,
+    "gearSeconds": 4.6,
+    "gearLimit": 135,
+    "fullFlapSpeed": 67,
+    "cleanSpeed": 109,
+    "flapDegrees": 30,
+    "slatDegrees": -45,
+    "surfaceSign": 1,
+    "splitDegrees": 80,
+    "surfaces": [
+      "WingL",
+      "WingR",
+      "TailL",
+      "TailR",
+      "FinL",
+      "FinR"
+    ],
+    "engines": [
+      "EngineL",
+      "EngineR"
+    ],
+    "wingIds": [
+      "WingL",
+      "WingR"
+    ],
+    "tailId": "TailL",
+    "propJoints": [],
+    "flapJoints": [
+      7,
+      8
+    ],
+    "slatJoints": [
+      9,
+      10
+    ],
+    "doorStart": 11,
+    "lowerStart": 18,
+    "cleanStart": false,
+    "externalPylons": false,
+    "tailBreak": false,
+    "actuators": [
+      {
+        "station": "WingL",
+        "limit": 30.0,
+        "rate": 80.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": 30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "WingR",
+        "limit": 30.0,
+        "rate": 80.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": -30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailL",
+        "limit": 10.0,
+        "rate": 60.0,
+        "trim": 1.5146525,
+        "mix": {
+          "x": -10.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailR",
+        "limit": 10.0,
+        "rate": 60.0,
+        "trim": 1.5146525,
+        "mix": {
+          "x": -10.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "FinL",
+        "limit": 30.0,
+        "rate": 120.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -30.0
+        }
+      },
+      {
+        "station": "FinR",
+        "limit": 30.0,
+        "rate": 120.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -30.0
+        }
+      }
+    ]
+  },
+  "hullHp": 500,
+  "stationHp": 400,
+  "hullSize": {
+    "x": 9,
+    "y": 3,
+    "z": 13
+  },
+  "decoy": "Flare",
+  "launchTicks": 12,
+  "otherLaunchTicks": 350,
+  "hardpoints": [
+    {
+      "mount": "External",
+      "load": "Heat",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "Active",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "SemiActive",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "Emitter",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "Camera",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "Heat",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    }
+  ]
+}

@@ -53,7 +53,7 @@ namespace AzureFront.Editor
         {
             if (!Application.isBatchMode) throw new System.Exception("Run in a separate Unity batch process.");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var setup = Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Spear.asset"));
+            var setup = Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Lab/Resources/Spear.asset"));
             var oldMode = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
             try

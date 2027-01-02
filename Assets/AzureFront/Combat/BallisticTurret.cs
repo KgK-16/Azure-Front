@@ -21,7 +21,7 @@ namespace AzureFront.Combat
         public Vector2 Aim(in FlightState ship, Vector2 angles, int barrel, bool he,
             IDetectableTarget target, float dt, out bool aligned)
         {
-            ref readonly var ammo = ref Ammunition.For(defence ? Round.APDS20 : he ? Round.HE203 : Round.AP203);
+            ref readonly var ammo = ref Ammunition.For(defence ? GunSet.Current.Small : he ? GunSet.Current.Alternate : GunSet.Current.Main);
             Vector3 arm = ship.rotation * mount.Muzzle(angles, barrel);
             Vector3 inherited = ship.velocity + Vector3.Cross(ship.angularVelocity, arm);
             Vector3 delta = target.Position - ship.position - arm;

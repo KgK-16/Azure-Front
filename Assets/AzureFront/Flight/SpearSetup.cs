@@ -2,34 +2,39 @@ using UnityEngine;
 
 namespace AzureFront.Flight
 {
-    [CreateAssetMenu(menuName = "Azure Front/Spear setup")]
+    [CreateAssetMenu(menuName = "Azure Front/Airship setup")]
     public sealed class SpearSetup : ScriptableObject
     {
         [Header("Dimensions and flight / m, km/h")]
-        public float length = 98.15004f;
-        public float cruiseKmh = 200;
-        public float ceiling = 3000;
-        public MassProperties mass = new(4000000);
+        public float length;
+        public float cruiseKmh;
+        public float ceiling;
+        public MassProperties mass;
 
         [Header("Test rig / provisional")]
-        [Min(1)] public float thrustNewton = 1838507.44f; // Per turbine.
-        [Min(1)] public float chamberNewton = 21000000; // Per chamber.
-        [Min(1)] public float maximumKmh = 275;
+        [Min(1)] public float thrustNewton; // Per turbine.
+        [Min(1)] public float chamberNewton; // Per chamber.
+        [Min(1)] public float maximumKmh;
         public float AxialDrag => 4 * thrustNewton / Mathf.Pow(maximumKmh / 3.6f, 2);
-        [Min(1)] public int engineHp = 100;
-        [Min(1)] public int hullHp = 9000;
-        public float initialAltitude = 210;
-        // S-70 XML coordinates relative to part 108. See Docs/Decisions/Flight.md.
-        public Vector3 rightAft = new(9.43452f, .78492f, -11.928162f);
-        public Vector3 rightMid = new(9.136148f, -2.792319f, 8.298384f);
-        public float pivotRate = 2f;
-        public float hullClearance = 6.8f;
-        public Vector3 fore = new(0, 3.148438f, 20.635978f);
-        public Vector3 starboard = new(3.2188f, 3.148438f, -2.726562f);
-        public Vector3 aft = new(0, 3.148438f, -22.564042f);
-        public Vector3 port = new(-3.2188f, 3.148438f, -2.726562f);
-        public Vector3 HullSize => new(13.6f, 10, length);
-        public Vector3 HullCenter => new(0, 1, 5.98285f);
+        [Min(1)] public int engineHp;
+        [Min(1)] public int hullHp;
+        public float initialAltitude;
+        public Vector3 rightAft;
+        public Vector3 rightMid;
+        public HoverMechanism mechanism;
+        public float pivotRate => mechanism.pivotRate;
+        public float hullClearance;
+        public Vector3 fore;
+        public Vector3 starboard;
+        public Vector3 aft;
+        public Vector3 port;
+        public Vector2 crossSection;
+        public Vector3 HullSize => new(crossSection.x, crossSection.y, length);
+        public Vector3 HullCenter;
+        public MountSettings main, defence;
+        public Vector4[] deck;
+        public GunMount Main => main.Create(deck);
+        public GunMount Defence => defence.Create(deck);
 
         public UnitDef Definition(int armour = 4, float signature = 1)
         {
@@ -53,7 +58,7 @@ namespace AzureFront.Flight
                 massKg = mass.kilograms,
                 modules = modules,
                 signature = signature,
-                mounts = new[] { MountData(GunMount.Main, 2), MountData(GunMount.Defence, 1) }
+                mounts = new[] { MountData(Main, 2), MountData(Defence, 1) }
             };
         }
 
@@ -63,12 +68,7 @@ namespace AzureFront.Flight
             box.center = HullCenter;
         }
 
-        [Header("Flight assist / provisional")]
-        public float throttleRate = 0.30f; // Full-scale fraction per second.
-        public float climbRate = 15;        // Altitude setpoint change, m/s.
-        public float turnRate = 9;          // Heading setpoint change, deg/s.
-        public float bankAngle = 18;        // Degrees.
-        public float gyroAcceleration = 1.1f; // deg/s²
+        public HoverControl control;
 
         public Vector3 Mount(int i)
         {

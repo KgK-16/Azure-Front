@@ -24,6 +24,9 @@ namespace AzureFront.Network
         {
             this.codec = codec;
             string directory = Path.Combine(Application.persistentDataPath, "Replays");
+#if AF_AUDIO_CAPTURE
+            directory = Path.Combine(Application.dataPath,"../MeasurementReplays");
+#endif
             Directory.CreateDirectory(directory);
             try
             {
@@ -67,7 +70,8 @@ namespace AzureFront.Network
         public int Next(FlightState[] bodies, CombatFrame frame)
         {
             frame.events.Clear();
-            frame.sounds.Clear();
+            // Render may consume more than one replay step at once.
+            if (frame.sounds.Count > 4096) frame.sounds.Clear();
             if (input.BaseStream.Position == input.BaseStream.Length) { Finished = true; frame.traces.Clear(); return previous; }
             int size = input.ReadInt32();
             if (size < 12 || size > 1048576) throw new InvalidDataException();

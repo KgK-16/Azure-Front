@@ -1,0 +1,38 @@
+{
+  "id": "BlazeAR",
+  "label": "AR Blaze",
+  "order": 14,
+  "kind": "Missile",
+  "damage": 550,
+  "penetration": 4,
+  "blast": 12,
+  "tags": [
+    "blaze"
+  ],
+  "curve": "Cruise",
+  "gravity": true,
+  "lifeTicks": 4000,
+  "store": {
+    "seeker": "AR",
+    "path": "Direct",
+    "mass": 289.005,
+    "area": 0.012,
+    "signature": 0.1,
+    "range": 16000,
+    "rate": 65,
+    "limitG": 16,
+    "radius": 5,
+    "hp": 10,
+    "halfCone": 60,
+    "response": 3,
+    "focus": 0.9,
+    "ejectionSpeed": 72,
+    "thrust": 58,
+    "motorTicks": 1500,
+    "lift": 9.81,
+    "steering": 150
+  },
+  "model": "BlazeAR",
+  "length": 2.76,
+  "span": 0.72
+}

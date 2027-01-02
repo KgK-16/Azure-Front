@@ -1,0 +1,14 @@
+{
+  "id": "AP203",
+  "label": "AP",
+  "order": 0,
+  "kind": "Shell",
+  "damage": 300,
+  "penetration": 4,
+  "blast": 0,
+  "capacity": 80,
+  "speed": 800,
+  "curve": "Main",
+  "lifeTicks": 4304,
+  "gravity": true
+}

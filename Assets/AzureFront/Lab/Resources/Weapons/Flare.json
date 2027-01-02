@@ -1,0 +1,14 @@
+{
+  "id": "Flare",
+  "label": "FLR",
+  "order": 11,
+  "kind": "Decoy",
+  "capacity": 16,
+  "decoy": {
+    "heat": 3,
+    "offset": 7,
+    "aft": 25,
+    "down": 18,
+    "side": 55
+  }
+}

@@ -12,6 +12,12 @@ namespace AzureFront.Lab
     public sealed partial class FlightLab : MonoBehaviour
     {
         public SpearSetup setup;
+        VehicleSpec vehicle;
+        PilotState crew;
+        PilotVision crewView;
+        UI.VisualElement crewShade;
+        Vector3 lastVelocity;
+        int previousRun = -1;
         public Material finish;
 
         LocalLink link;
@@ -51,11 +57,16 @@ namespace AzureFront.Lab
         {
             string ports = port ?? (duel != null ? "39128-39131" : (39127 + (feed?.seat ?? 0)).ToString());
             string message = $"LOCAL LINK  /  UDP {ports}  /  {code}\nESC TO QUIT";
+            LaunchFailure(message);
+        }
+
+        void LaunchFailure(string message)
+        {
             Debug.LogError(message);
             if (Application.isBatchMode) { enabled = false; Application.Quit(1); return; }
             errorPanel = ScriptableObject.CreateInstance<UI.PanelSettings>();
             errorPanel.themeStyleSheet = Resources.Load<UI.ThemeStyleSheet>("HudTheme");
-            var host = new GameObject("Local link error");
+            var host = new GameObject("Launch error");
             host.transform.SetParent(transform, false);
             host.SetActive(false);
             var document = host.AddComponent<UI.UIDocument>();
@@ -81,6 +92,7 @@ namespace AzureFront.Lab
         internal FireRange weapons;
         internal CombatFrame combat = new();
         GunneryView effects;
+        CombatAudioBridge combatAudio;
         NavigationSphere navigation;
         bool showCompass = true;
         internal Instruments hud;
@@ -100,10 +112,17 @@ namespace AzureFront.Lab
         bool testFjord => false;
         bool testOcean => false;
 #endif
-        internal FjordMap fjord;
-        internal SunriseOcean ocean;
+        internal MapView mapView;
+        string skirmishLabel;
+        ITerrain terrain => mapView ? mapView.Terrain : null;
+        bool oceanView => mapView && mapView.OpenWater;
+#if UNITY_EDITOR || AF_DIAGNOSTICS
+        internal FjordMap fjord => mapView as FjordMap;
+        internal SunriseOcean ocean => mapView as SunriseOcean;
+#endif
         bool clientView => playback || link != null;
-        bool World => fjord || ocean;
+        bool World => mapView;
+        string SessionKey => World ? mapView.Definition.SessionKey : gameObject.scene.name;
         internal bool mapOpen, loading;
         internal Match.FjordDuel duel;
         ISession session;
@@ -120,7 +139,7 @@ namespace AzureFront.Lab
         internal static void LaunchDuel(Match.SkirmishRules rules, int? seed = null)
         {
             new LaunchRequest(Scenario.Skirmish, rules: rules, seed: seed).Queue();
-            SceneManager.LoadSceneAsync(rules.arena == Match.Arena.Fjord ? "Fjord" : SunriseOcean.SceneName);
+            SceneManager.LoadSceneAsync(rules.Map.Scene);
         }
 
         HudActions actions;
@@ -130,8 +149,7 @@ namespace AzureFront.Lab
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 100;
             var args = Environment.GetCommandLineArgs();
-            fjord = GetComponent<FjordMap>();
-            ocean = GetComponent<SunriseOcean>();
+            mapView = GetComponent<MapView>();
 #if UNITY_EDITOR || AF_DIAGNOSTICS
             if (Application.isBatchMode && Array.Exists(args, a => a.StartsWith("-af") && a.EndsWith("Probe")) &&
                 !(Array.IndexOf(args, "-afProbe") >= 0 && (Array.IndexOf(args, "-afHost") >= 0 || Array.IndexOf(args, "-afClient") >= 0)
@@ -151,13 +169,25 @@ namespace AzureFront.Lab
                 return;
             }
 #endif
-            var launch = LaunchRequest.Take(args, World, ocean, out string redirect);
+#if AF_DIAGNOSTICS
+            if (Array.IndexOf(args, "-afRenderReview") >= 0)
+            {
+                enabled = false;
+                StartCoroutine(RenderReview.Run(mapView, shapes = new Shapes(finish)));
+                return;
+            }
+#endif
+            var launch = LaunchRequest.Take(args, World, oceanView, out string redirect);
             if (redirect != null)
             {
                 enabled = false;
                 SceneManager.LoadScene(redirect);
                 return;
             }
+            if (World) mapView.Bind(MapRegistry.Find(launch.mapId ?? (oceanView ? MapRegistry.SeaId : MapRegistry.LandId)), launch.grade);
+            vehicle = launch.vehicle;
+            GunSet.Select(vehicle.battery);
+            if (!vehicle.Aircraft) setup = vehicle.Ship();
             headless = Application.isBatchMode;
             if (!headless || Array.IndexOf(args, "-afProbe") >= 0)
             {
@@ -167,8 +197,8 @@ namespace AzureFront.Lab
             if (launch.IsMenu)
             {
                 enabled = false;
-                ocean.Build();
-                var camera = new TestRange(shapes = new Shapes(finish), ocean: ocean).Camera;
+                StartCoroutine(mapView.Prepare(false,null));
+                var camera = new TestRange(shapes = new Shapes(finish), map: mapView).Camera;
                 camera.transform.SetPositionAndRotation(new Vector3(0, 24, 0), Quaternion.Euler(1, 77, 0));
                 gameObject.AddComponent<MainMenu>();
                 return;
@@ -182,7 +212,7 @@ namespace AzureFront.Lab
             {
                 local = 0;
                 feed = new FleetCodec(0, 6);
-                try { tape = new BattleTape(gameObject.scene.name, feed, true); }
+                try { tape = new BattleTape(SessionKey, feed, true); }
                 catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException)
                 { TapeError(e); return; }
             }
@@ -195,7 +225,7 @@ namespace AzureFront.Lab
                     { Debug.LogError("Expected -afSeat 1..4"); enabled = false; Application.Quit(1); return; }
                     feed = new FleetCodec(local, 6);
                 }
-                try { link = new LocalLink(client, gameObject.scene.name, Server.HostSession.Rules(setup), feed); }
+                try { link = new LocalLink(client, SessionKey, Server.HostSession.Rules(setup), feed); }
                 catch (System.Net.Sockets.SocketException ex)
                 {
                     LinkFailure(ex.SocketErrorCode);
@@ -203,7 +233,8 @@ namespace AzureFront.Lab
                 }
             }
             count = feed?.visible.Length ?? (link == null ? 1 : 2);
-            if (feed != null)
+            // BattleWorld steps every slot. Solo must not inherit a vacant network seat.
+            if (feed != null || count != ships.Length)
             {
                 combat.guns = new GunStatus[count];
                 view = new FlightState[count];
@@ -215,25 +246,29 @@ namespace AzureFront.Lab
             if (Array.IndexOf(args, "-afProbe") >= 0) probe = ProbeHooks.Range(actions);
 #endif
             shapes = new Shapes(finish);
-            if (fjord) StartCoroutine(PrepareFjord(launch, args));
+#if AF_DIAGNOSTICS
+            if (Array.IndexOf(args, "-afRouteReview") >= 0)
+                StartCoroutine(RenderReview.Route(this, mapView, vehicle.label, vehicle.Aircraft));
+#endif
+            if (World) StartCoroutine(PrepareMap(launch, args));
             else StartSession(launch, args);
         }
 
-        System.Collections.IEnumerator PrepareFjord(LaunchRequest launch, string[] args)
+        System.Collections.IEnumerator PrepareMap(LaunchRequest launch, string[] args)
         {
             UI.Label label = null;
             GameObject host = null;
             UI.PanelSettings panel = null;
-            if (!headless)
+            if (!headless && !oceanView)
             {
                 panel = ScriptableObject.CreateInstance<UI.PanelSettings>();
                 panel.themeStyleSheet = Resources.Load<UI.ThemeStyleSheet>("HudTheme");
-                host = new GameObject("Loading Fjord");
+                host = new GameObject("Loading map");
                 host.SetActive(false);
                 var document = host.AddComponent<UI.UIDocument>();
                 document.panelSettings = panel;
                 host.SetActive(true);
-                label = new UI.Label("LOADING FJORD");
+                label = new UI.Label("LOADING " + mapView.Definition.label);
                 label.style.flexGrow = 1;
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
                 label.style.color = Color.white;
@@ -241,8 +276,20 @@ namespace AzureFront.Lab
                 document.rootVisualElement.Add(label);
                 yield return null;
             }
-            var prepare = fjord.Build(headless, p => label.text = $"LOADING FJORD   {p:P0}");
-            while (prepare.MoveNext()) yield return prepare.Current;
+            var prepare = mapView.Prepare(headless, p => { if (label != null) label.text = $"LOADING {mapView.Definition.label}   {p:P0}"; });
+            while (true)
+            {
+                try { if (!prepare.MoveNext()) break; }
+                catch (Exception error)
+                {
+                    if (host) Destroy(host);
+                    if (panel) Destroy(panel);
+                    Debug.LogException(error);
+                    LaunchFailure($"MAP  /  {mapView.Definition.id}  /  {error.Message}\nESC TO QUIT");
+                    yield break;
+                }
+                yield return prepare.Current;
+            }
             if (host) Destroy(host);
             if (panel) Destroy(panel);
             StartSession(launch, args);
@@ -255,19 +302,20 @@ namespace AzureFront.Lab
             {
                 var nextRules = launch.rules;
                 bool orderProbe = Array.IndexOf(args, "-afDuelProbe") >= 0;
-                nextRules.arena = ocean ? Match.Arena.SunriseOcean : Match.Arena.Fjord;
-                duel = new Match.FjordDuel(fjord, nextRules, orderProbe ? 851 : launch.seed);
+                skirmishLabel = mapView.Definition.label + " SKIRMISH";
+                nextRules.mapId = mapView.Definition.id;
+                duel = new Match.FjordDuel(terrain, nextRules, orderProbe ? 851 : launch.seed);
                 blueSetup = Configure(setup, nextRules.blue);
                 redSetup = Configure(setup, nextRules.red);
                 count = duel.Count;
                 if (Array.IndexOf(args, "-afFleetHost") >= 0)
                 {
-                    try { fleetHost = new Server.FleetHost(duel, gameObject.scene.name, setup); }
+                    try { fleetHost = new Server.FleetHost(duel, SessionKey, setup); }
                     catch (System.Net.Sockets.SocketException ex) { LinkFailure(ex.SocketErrorCode); return; }
                 }
                 if (Array.IndexOf(args, "-afRecord") >= 0)
                 {
-                    try { tape = new BattleTape(gameObject.scene.name, new FleetCodec(0, count, duel), false); }
+                    try { tape = new BattleTape(SessionKey, new FleetCodec(0, count, duel), false); }
                     catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { TapeError(e); }
                 }
                 view = new FlightState[count];
@@ -275,7 +323,6 @@ namespace AzureFront.Lab
                 art = new SpearModel[count];
                 roots = new Transform[count];
             }
-            if (ocean && !headless) ocean.Build();
             if (launch.formationFlight && headless)
             {
                 Debug.LogError("Formation flight requires two rendered players.");
@@ -285,11 +332,11 @@ namespace AzureFront.Lab
             if (launch.mode == Scenario.Fighter && !headless)
             {
                 var aircraft = gameObject.AddComponent<FighterLab>();
-                session = new FighterSession(aircraft, shapes, fjord, ocean, launch.recon);
+                session = new FighterSession(aircraft, shapes, mapView, vehicle);
                 session.Start();
                 if (launch.formationFlight)
                 {
-                    try { aircraft.JoinFormation(shapes, launch.client, launch.recon); }
+                    try { aircraft.JoinFormation(shapes, launch.client); }
                     catch (System.Net.Sockets.SocketException ex)
                     {
                         session = null;
@@ -298,7 +345,7 @@ namespace AzureFront.Lab
                 }
                 return;
             }
-            if (duel != null && ocean && Array.IndexOf(args, "-afDetached") >= 0)
+            if (duel != null && oceanView && Array.IndexOf(args, "-afDetached") >= 0)
             {
                 var free = Match.BattleWorld.OpenWater(duel, blueSetup, redSetup);
                 ships = free.ships;
@@ -310,9 +357,9 @@ namespace AzureFront.Lab
                 if (!headless)
                     for (int i = 0; i < count; i++)
                     {
-                        roots[i] = new GameObject("Spear " + (i + 1)).transform;
+                        roots[i] = new GameObject(vehicle.label + " " + (i + 1)).transform;
                         roots[i].SetPositionAndRotation(view[i].position, view[i].rotation);
-                        art[i] = new SpearModel(roots[i], shapes, setup);
+                        art[i] = new SpearModel(roots[i], shapes, setup, vehicle);
                     }
                 session = new SkirmishSession(this, free);
                 session.Start();
@@ -320,12 +367,12 @@ namespace AzureFront.Lab
             }
             for (int i = 0; i < count; i++)
             {
-                var obj = new GameObject("Spear " + (i + 1));
+                var obj = new GameObject(vehicle.label + " " + (i + 1));
                 roots[i] = obj.transform;
-                roots[i].position = duel != null ? duel.spawn[i] : fjord ? FjordMap.StartPoint(i) : ocean ? SunriseOcean.StartPoint(i, setup.initialAltitude) :
+                roots[i].position = duel != null ? duel.spawn[i] : World ? mapView.Definition.Start(i, setup.initialAltitude) :
                     new Vector3(i * 140, setup.initialAltitude, i * 75);
                 view[i].position = roots[i].position;
-                float heading = duel != null ? duel.bearing + 180 * duel.Team(i) : World ? FjordMap.Bearing(i) : 0;
+                float heading = duel != null ? duel.bearing + 180 * duel.Team(i) : World ? mapView.Definition.entries[i].yaw : 0;
                 view[i].rotation = Quaternion.Euler(0, heading, 0);
                 roots[i].rotation = view[i].rotation;
                 if (!client)
@@ -337,25 +384,22 @@ namespace AzureFront.Lab
                     var fleet = duel?.rules.Fleet(i);
                     var definition = profile.Definition(fleet?.armor ?? 4, (fleet?.signature ?? 100) * .01f);
                     ships[i] = new SpearFlight(rb, profile, heading, definition);
-                    ships[i].terrain = fjord;
+                    ships[i].terrain = terrain;
                     obj.AddComponent<HullImpact>().ship = ships[i];
                     view[i] = ships[i].Read();
                 }
-                if (!headless) art[i] = new SpearModel(roots[i], shapes, setup);
+                if (!headless) art[i] = new SpearModel(roots[i], shapes, setup, vehicle);
             }
             if (!client)
             {
                 var ground = new GameObject("Sea level").AddComponent<BoxCollider>();
-                ground.size = new Vector3(80000, 10, 80000);
+                float extent = World ? mapView.Definition.span + 5000 : 80000;
+                ground.size = new Vector3(extent, 10, extent);
                 ground.center = Vector3.down * 5;
-                weapons = new FireRange(Physics.defaultPhysicsScene, ships, setup, extraUnits: !World && link == null ? 2 : 0);
+                weapons = new FireRange(Physics.defaultPhysicsScene, ships, setup, extraUnits: !World && link == null ? VehicleRegistry.Ground.Count : 0);
                 weapons.Rules = duel?.rules;
                 weapons.RecordTraces = !headless || link != null || Probing;
-                if (fjord)
-                {
-                    weapons.Terrain = fjord.Ground;
-                    weapons.NearGround = fjord.NearGround;
-                }
+                weapons.Terrain = terrain;
                 combat = weapons.frame;
                 for (int i = 0; i < count; i++) weapons.BindShip(i, roots[i]);
                 for (int i = 0; !World && i < 6; i++)
@@ -382,7 +426,7 @@ namespace AzureFront.Lab
                 }
 #endif
             }
-            if (!client && link == null) simulation = new Match.LocalCombat(fjord, view[0].position, weapons, duel, groundRange: !World && duel == null);
+            if (!client && link == null) simulation = new Match.LocalCombat(terrain, view[0].position, weapons, duel, groundRange: !World && duel == null, vehicle: vehicle);
             var world = client ? null : new Match.BattleWorld(ships, view, weapons, simulation);
             session = launch.mode switch
             {
@@ -398,15 +442,27 @@ namespace AzureFront.Lab
             var args = Environment.GetCommandLineArgs();
             if (!headless)
             {
-                range = new TestRange(shapes, fjord, local, ocean);
+                range = new TestRange(shapes, mapView, local);
+                if (weapons != null) weapons.RecordSounds = true;
                 effects = new GunneryView(shapes, range.Camera, !World);
-                hud = new Instruments(gameObject, fjord, !clientView);
+                combatAudio = new CombatAudioBridge(range.Camera, false);
+                combatAudio.Configure(vehicle,null);
+                hud = new Instruments(gameObject, mapView, !clientView, vehicle);
+                if (vehicle.pilot.enabled && !playback)
+                {
+                    crew = new PilotState(vehicle.pilot);
+                    crewView = new PilotVision(range.Camera);
+                    crewShade = new UI.VisualElement { pickingMode = UI.PickingMode.Ignore };
+                    crewShade.style.position = UI.Position.Absolute;
+                    crewShade.style.left = crewShade.style.right = crewShade.style.top = crewShade.style.bottom = 0;
+                    hud.PilotOverlay.Add(crewShade);
+                }
                 if (feed != null)
                 {
                     remotePicture = new HudBattle(count);
                     hud.EnableDuel(count / 2, count, true, playback);
                 }
-                if (simulation != null) stores = new HudArmament(shapes, simulation);
+                if (simulation != null) stores = new HudArmament(shapes, range.Camera, simulation);
                 if (duel != null)
                 {
                     range.SetOrbit(duel.bearing + 180, 1, 310);
@@ -433,7 +489,7 @@ namespace AzureFront.Lab
         internal static void ReturnToMenu()
         {
             new LaunchRequest(Scenario.Menu).Queue();
-            SceneManager.LoadScene(SunriseOcean.SceneName);
+            SceneManager.LoadScene(MapRegistry.Find(MapRegistry.SeaId).Scene);
         }
 
         void Update()
@@ -474,8 +530,7 @@ namespace AzureFront.Lab
             }
             if (duel == null && !Probing && !clientView && k != null && (k.Pressed("ChangeRange") || k.Pressed("ChangeWorld")))
             {
-                SceneManager.LoadScene(k.Pressed("ChangeWorld")
-                    ? (ocean ? "Fjord" : SunriseOcean.SceneName) : (World ? "FlightLab" : "Fjord"));
+                LaunchRequest.Switch(Scenario.Range, vehicle, mapView, k.Pressed("ChangeWorld"));
                 return;
             }
             if (!Probing && Application.isFocused && duel?.Result == null)
@@ -489,6 +544,29 @@ namespace AzureFront.Lab
                 else GrabMouse();
                 pilot.ReleaseAxes();
                 return;
+            }
+            if (mapOpen && Application.isFocused && duel?.placing != true &&
+                !(duel?.commandMode == true && Mouse.current?.rightButton.isPressed == true))
+                hud?.NavigateChart(Mouse.current);
+            if (!mapOpen && duel == null && stores != null && Application.isFocused)
+                hud?.Contacts.SandboxInput(stores.ops);
+            if (duel == null && stores != null && Application.isFocused && Mouse.current is Mouse pointer &&
+                (mapOpen || stores.sandboxMissiles))
+            {
+                if (pointer.rightButton.wasPressedThisFrame) stores.ops.rangeMissile = null;
+                if (pointer.leftButton.wasPressedThisFrame)
+                {
+                    Vector2 click = mapOpen ? pointer.position.ReadValue() :
+                        new Vector2(Screen.width * .5f, Screen.height * .5f);
+                    click.y = Screen.height - click.y;
+                    float best = 12 * 12;
+                    var contact = hud.Contacts.Pick(click, mapOpen, ref best);
+                    if (contact != null)
+                    {
+                        stores.ops.SelectRange(contact);
+                        if (mapOpen) return;
+                    }
+                }
             }
             if (duel != null && Application.isFocused)
             {
@@ -504,10 +582,11 @@ namespace AzureFront.Lab
                 {
                     Vector2 p = mouse.position.ReadValue();
                     p.y = Screen.height - p.y;
-                    if (FjordMap.Bounds.Contains(p))
+                    if (MapView.Bounds.Contains(p))
                     {
                         hud?.ResetMotion();
-                        ships[local].PlaceForSurvey(fjord ? fjord.Point(p) : FjordMap.SeaPoint(p));
+                        p = hud.ChartPoint(p);
+                        ships[local].PlaceForSurvey(mapView.Point(p));
                         mapOpen = false;
                         actions.Select("Ship");
                         GrabMouse();
@@ -532,7 +611,19 @@ namespace AzureFront.Lab
             if (Application.isFocused)
             {
                 if (playback) return;
-                PilotKeys.Read(ref pilot, k);
+                bool mountHandled = false;
+                if (duel == null && stores != null && k != null)
+                {
+                    if (k.Pressed("Ammunition")) stores.sandboxMissiles = false;
+                    else if (k.Pressed("Mount") && (stores.sandboxMissiles || pilot.gatling))
+                    {
+                        stores.sandboxMissiles = !stores.sandboxMissiles;
+                        mountHandled = true;
+                    }
+                    if (stores.sandboxMissiles && k.Pressed("Authorize"))
+                        stores.ops.Request(true, false, false, true);
+                }
+                PilotKeys.Read(ref pilot, k, missiles: mountHandled || stores?.Missiles == true);
                 if (feed != null && k != null)
                 {
                     if (k.Pressed("Launch")) missileRequests++;
@@ -545,7 +636,7 @@ namespace AzureFront.Lab
                     pilot.failures = pilot.trigger = pilot.reset = 0;
                     pilot.firing = false;
                     pilot.freeLook = true;
-                    pilot.gatling = duel.control[0].Selected == 1;
+                    pilot.gatling = !duel.control[0].Missiles && duel.control[0].Selected == 1;
                 }
             }
             else { pilot.ReleaseAxes(); pilot.freeLook = false; }
@@ -564,9 +655,13 @@ namespace AzureFront.Lab
                 }
                 if (k.Pressed("Slot1")) control.Select(0);
                 if (k.Pressed("Slot2")) control.Select(1);
-                if (k.Pressed("Mount")) control.Select(1 - control.Selected);
-                if (k.Pressed("Authorize")) control.Toggle();
-                pilot.gatling = control.Selected == 1;
+                if (k.Pressed("Mount")) control.Cycle();
+                if (k.Pressed("Authorize"))
+                {
+                    if (control.Missiles) stores?.ops.Request(true, false, false, true);
+                    else control.Toggle();
+                }
+                pilot.gatling = !control.Missiles && control.Selected == 1;
             }
             var mouse = Mouse.current;
             if (mouse == null) return;
@@ -578,8 +673,7 @@ namespace AzureFront.Lab
                 if (mouse.rightButton.wasPressedThisFrame) control.Pop();
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
-                    int id = hud.PickShip(point, false);
-                    if (id >= 0) control.Lock(duel.Contact(id));
+                    control.Lock(hud.PickContact(point, mapOpen, duel));
                 }
                 return;
             }
@@ -591,7 +685,7 @@ namespace AzureFront.Lab
         internal void ChartOrder(Vector2 point, bool left, bool right, bool release, float scroll)
         {
             if (duel.placing && left) { duel.placing = false; return; }
-            if (!duel.placing && (left || right) && FjordMap.Bounds.Contains(point))
+            if (!duel.placing && (left || right) && MapView.Bounds.Contains(point))
             {
                 int id = hud.PickShip(point, true);
                 if (left && id > 0 && id < duel.Side) duel.selected = id;
@@ -604,7 +698,7 @@ namespace AzureFront.Lab
                     }
                     else
                     {
-                        duel.pending = FjordMap.SeaPoint(point);
+                        duel.pending = mapView.SeaPoint(hud.ChartPoint(point));
                         duel.pending.y = OrderAltitude(view[duel.selected].position.y);
                         if (right) duel.placing = true;
                         else pilotAI.Move(duel.pending);
@@ -648,15 +742,56 @@ namespace AzureFront.Lab
             }
             else
             {
-                step = active.Advance(pilot, view, ref combat);
+                var command = pilot;
+#if AF_AUDIO_CAPTURE
+                command.firing = ticks < 50 || ticks >= 100 && ticks < 600;
+                command.gatling = ticks >= 100;
+#endif
+                if (crew != null && crew.Locked)
+                {
+                    command.ReleaseAxes();
+                    command.freeLook = true;
+                }
+                step = active.Advance(command, view, ref combat);
+                if (crew != null)
+                {
+                    var body = view[local];
+                    if (body.run != previousRun) crew.Reset();
+                    else
+                    {
+                        var specific = (body.velocity - lastVelocity) / SimulationTime.Step - Physics.gravity;
+                        crew.Step(Vector3.Dot(specific, body.rotation * Vector3.up) / 9.81f, SimulationTime.Step);
+                    }
+                    previousRun = body.run;
+                    lastVelocity = body.velocity;
+                }
                 try { tape?.Capture(new Match.BattleSnapshot(step, view, combat)); }
                 catch (System.IO.IOException e) { TapeError(e); }
             }
             if (local == 0) ticks = step;
+            if (effects != null && (step < lastEffectStep || view[local].run != effectRun))
+            {
+                effects.ClearFragments();
+                stores?.ClearEffects();
+                effectRun = view[local].run;
+            }
+            bool fresh = effects != null && step > lastEffectStep;
+            lastEffectStep = step;
             for (int i = 0; i < combat.events.Count; i++)
             {
                 var e = combat.events[i];
-                if (e.kind == BattleEventKind.Fired && e.round == Round.APDS20 && (uint)e.source < spinning.Length)
+                // Consume each borrowed event before another physics step can replace it.
+                if (fresh && e.kind == BattleEventKind.Damage && e.value > 0 && (uint)e.target < count &&
+                    (feed == null || feed.visible[e.target]))
+                {
+                    var pose = view[e.target];
+                    var model = art[e.target];
+                    model.SyncRun(pose.run);
+                    if (e.module == (int)HitPart.Hull)
+                        model.HullHit(Quaternion.Inverse(pose.rotation) * (e.point - pose.position));
+                    if (!mapOpen && !playback) effects.Scatter(e.point, pose.velocity, 2);
+                }
+                if (e.kind == BattleEventKind.Fired && e.round == GunSet.Current.Small && (uint)e.source < spinning.Length)
                     spinning[e.source] = true;
             }
             hud?.SampleMotion(view[local], step);
@@ -666,10 +801,12 @@ namespace AzureFront.Lab
         }
 
         readonly bool[] spinning = new bool[16];
+        int lastEffectStep = int.MinValue, effectRun;
         bool chartHidesCamera;
         void Present()
         {
             if (headless || errorPanel) return;
+            crewView?.Draw(crew, mapOpen, crewShade);
             if (mapOpen && range.Camera.enabled)
             {
                 chartHidesCamera = true;
@@ -691,25 +828,42 @@ namespace AzureFront.Lab
                 var pose = local > 0 ? link.Present(i, view[i]) : view[i];
                 if (local > 0 || playback || weapons?.Detached == true) roots[i].SetPositionAndRotation(pose.position, pose.rotation);
                 if (mapOpen) art[i].Hide();
-                else art[i].Show(pose, spinning[i]);
+                else
+                {
+                    art[i].Show(pose, spinning[i]);
+                    if (simulation != null && i < simulation.ops.CarrierCount)
+                        art[i].hatches.Draw(simulation.ops.Loadout(i), simulation.ops.DoorTick);
+                }
                 spinning[i] = false;
             }
             if (feed != null) DrawStores();
             range.Follow(roots[local], !Probing && !mapOpen && !hud.Settings.Editing && !testFjord && !testOcean, actions.Pressed("SideView"));
             stores?.DrawModels(duel?.Result != null);
-            effects.Draw(combat, local, mapOpen, weapons?.StepIndex ?? link?.SnapshotStep ?? ticks);
+            combatAudio.Fleet(roots, count, simulation?.ops, feed?.stores, feed?.missileCount ?? 0);
+            int presentationStep = weapons?.StepIndex ?? link?.SnapshotStep ?? ticks;
+#if AF_AUDIO_CAPTURE
+            combatAudio.Measure(combat,presentationStep,view,playback);
+#else
+            combatAudio.Update(combat, presentationStep, view, local > 0, playback ? tape.Finished : duel?.Result != null);
+#endif
+            effects.Draw(combat, local, mapOpen, presentationStep);
             if (!Probing || link == null) pilot.sight = range.Camera.transform.forward;
             bool live = local == 0 || link.Connected;
             navigation.Draw(roots[local], art[local], view[local], live && showCompass && !range.Profile && !mapOpen);
-            string mode = duel != null ? (ocean ? "OCEAN SKIRMISH" : "FJORD SKIRMISH") : link == null ? (ocean ? "SUNRISE OCEAN" : fjord ? "FJORD" : "TEST RANGE") :
+            string mode = duel != null ? skirmishLabel :
+                link == null ? (World ? mapView.Definition.label : "TEST RANGE") :
                 local > 0 ? "CLIENT" : link.Connected ? "HOST / LINKED" : "HOST / WAITING";
             if (playback) mode = tape.Finished ? "REPLAY ENDED" : "REPLAY";
             if (feed?.result != null) mode = feed.result;
             if (link?.Error != null) mode = "LINK / " + link.Error;
             hud.Draw(view[local], mode, help, blueSetup ? blueSetup : setup, pilot, combat.guns[local], World, mapOpen, live,
                 HideHud, stores, link?.Error);
+            hud.Contacts.Begin(range.Camera, hud.Settings.Style, mapOpen ? hud : null);
             if (duel != null) hud.DrawDuel(stores.Chart(view), range.Camera, mapOpen, ticks);
             else if (feed != null) hud.DrawDuel(remotePicture.Capture(feed, view, live), range.Camera, mapOpen, link?.SnapshotStep ?? ticks);
+            if (stores != null && live && !HideHud && duel?.Result == null) hud.Contacts.Capture(stores);
+            if (mapOpen && live) hud.Contacts.Player(vehicle,view[local]);
+            hud.Contacts.End();
         }
 
         void GrabMouse()
@@ -728,13 +882,16 @@ namespace AzureFront.Lab
 
         void OnDestroy()
         {
+            crewView?.Dispose();
             if (errorPanel) Destroy(errorPanel);
             if (blueSetup) Destroy(blueSetup);
             if (redSetup) Destroy(redSetup);
+            stores?.Dispose();
             shapes?.Dispose();
             hud?.Dispose();
             navigation?.Dispose();
             effects?.Dispose();
+            combatAudio?.Dispose();
             fleetHost?.Dispose();
             link?.Dispose();
             tape?.Dispose();

@@ -1,0 +1,14 @@
+{
+  "id": "APDS20",
+  "label": "CIWS",
+  "order": 2,
+  "kind": "Shell",
+  "damage": 5,
+  "penetration": 1,
+  "blast": 0,
+  "capacity": 3000,
+  "speed": 1000,
+  "curve": "CIWS",
+  "lifeTicks": 254,
+  "gravity": false
+}

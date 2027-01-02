@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c3d09c7b3d66b45afc33a73ff50a22, type: 3}
+  m_Name: Missile
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.Flight.FlightCue
+  profileId: flight.missile
+  kind: 3
+  start: {fileID: 8300000, guid: 594462d1297dc0645923eb14614570c6, type: 3}
+  loop: {fileID: 8300000, guid: 71bf5d5af136d514eb3ca94e0f285871, type: 3}
+  stop: {fileID: 8300000, guid: 2794c0b08f89b6544a69726d73033854, type: 3}
+  riseFromSeconds: 0.045
+  riseToSeconds: 0.227
+  releaseSeconds: 0.175
+  passes:
+  - clip: {fileID: 8300000, guid: b99a4f999289ce5418025e0152291aab, type: 3}
+    anchorSeconds: 1.34
+    rightToLeft: 0
+  - clip: {fileID: 8300000, guid: 8274ef704a9b1ff4fb3efed87357b2f4, type: 3}
+    anchorSeconds: 1.34
+    rightToLeft: 0
+  - clip: {fileID: 8300000, guid: c3c699d4b7abebd47af97856738e92c4, type: 3}
+    anchorSeconds: 2.18
+    rightToLeft: 1
+  - clip: {fileID: 8300000, guid: e3f09cd5826e35649a9e5a70a15e3821, type: 3}
+    anchorSeconds: 3.55
+    rightToLeft: 0

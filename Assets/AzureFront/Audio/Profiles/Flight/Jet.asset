@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c3d09c7b3d66b45afc33a73ff50a22, type: 3}
+  m_Name: Jet
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.Flight.FlightCue
+  profileId: flight.jet
+  kind: 1
+  start: {fileID: 0}
+  loop: {fileID: 8300000, guid: 2da55ca47db67f2429a1fdeb82ed55fb, type: 3}
+  stop: {fileID: 0}
+  riseFromSeconds: 0
+  riseToSeconds: 0
+  releaseSeconds: 0
+  passes:
+  - clip: {fileID: 8300000, guid: 66134d361be74754088a8476cdc43a29, type: 3}
+    anchorSeconds: 5.71
+    rightToLeft: 0
+  - clip: {fileID: 8300000, guid: cd16d7108db481745ad6673ec55f958e, type: 3}
+    anchorSeconds: 2.81
+    rightToLeft: 1
+  - clip: {fileID: 8300000, guid: 9b67aae87aae28c4dba95c15bd4472d3, type: 3}
+    anchorSeconds: 3.43
+    rightToLeft: 0
+  - clip: {fileID: 8300000, guid: 5503cad56f6c5e04c89bfdaa66dba003, type: 3}
+    anchorSeconds: 4.84
+    rightToLeft: 1
+  - clip: {fileID: 8300000, guid: 332b0129915c1264e97089c4e47ee4e1, type: 3}
+    anchorSeconds: 1.22
+    rightToLeft: 0

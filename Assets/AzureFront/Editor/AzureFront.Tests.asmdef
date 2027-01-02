@@ -8,6 +8,7 @@
         "AzureFront.Net",
         "AzureFront.Server",
         "AzureFront.Client",
+        "AzureFront.Audio",
         "Unity.Burst",
         "Unity.Collections",
         "Unity.Mathematics",

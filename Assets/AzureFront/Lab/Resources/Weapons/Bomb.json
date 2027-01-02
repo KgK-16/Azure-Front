@@ -1,0 +1,32 @@
+{
+  "id": "Bomb",
+  "label": "BOMB",
+  "order": 10,
+  "kind": "Bomb",
+  "damage": 1100,
+  "penetration": 5,
+  "blast": 24,
+  "tags": [
+    "standard-bomb"
+  ],
+  "curve": "Glide",
+  "lifeTicks": 4500,
+  "gravity": true,
+  "store": {
+    "seeker": "None",
+    "path": "Ballistic",
+    "mass": 210,
+    "area": 0.016,
+    "signature": 0.05,
+    "range": 0,
+    "rate": 0,
+    "limitG": 0,
+    "hp": 20,
+    "lift": 0,
+    "steering": 0,
+    "radius": 0,
+    "halfCone": 60,
+    "response": 3,
+    "focus": 0.9
+  }
+}

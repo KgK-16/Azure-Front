@@ -1,0 +1,28 @@
+{
+  "palette": ["FFFFFF","12FF45","FF1239","FCDF03","0C6EF7"],
+  "instruments": [
+    {"id": "status", "label": "Ship / Ship status", "anchor": 0, "x": 30, "y": 24, "width": 430, "height": 60, "scale": 100},
+    {"id": "defense", "label": "Ship / Hull and assist", "anchor": 2, "x": -30, "y": 24, "width": 438, "height": 64, "scale": 100},
+    {"id": "engines", "label": "Ship / Engines", "anchor": 6, "x": 30, "y": -24, "width": 350, "height": 159, "scale": 100},
+    {"id": "weapons", "label": "Ship / Weapons", "anchor": 8, "x": -30, "y": -24, "width": 442, "height": 159, "scale": 100},
+    {"id": "heading", "label": "Ship / Heading and speed", "anchor": 1, "x": 0, "y": 24, "width": 360, "height": 128, "scale": 100},
+    {"id": "help", "label": "Ship / Help and footer", "anchor": 7, "x": 0, "y": -24, "width": 900, "height": 142, "scale": 100},
+    {"id": "altitude", "label": "Ship / Altitude and G", "anchor": 3, "x": 0, "y": 0, "width": 240, "height": 380, "scale": 100, "inset": 25.5, "pivotX": 140, "pivotY": 173},
+    {"id": "power", "label": "Ship / Thrust and roll", "anchor": 5, "x": 0, "y": 0, "width": 240, "height": 380, "scale": 100, "inset": 25.5, "pivotX": 100, "pivotY": 173},
+    {"id": "stores", "label": "Ship / Loadout", "anchor": 0, "x": 30, "y": 81, "width": 600, "height": 48, "scale": 100},
+    {"id": "sight", "label": "Ship / Center marks", "anchor": 4, "x": 0, "y": 0, "width": 48, "height": 40, "scale": 100},
+    {"id": "title", "label": "Aircraft / Flight status", "anchor": 0, "x": 18, "y": 20, "width": 0, "height": 0, "scale": 100},
+    {"id": "readout", "label": "Aircraft / Speed and power", "anchor": 6, "x": 18, "y": -82, "width": 0, "height": 0, "scale": 100},
+    {"id": "attitude", "label": "Aircraft / Attitude", "anchor": 2, "x": -18, "y": 20, "width": 0, "height": 0, "scale": 100},
+    {"id": "controls", "label": "Aircraft / Controls", "anchor": 7, "x": 0, "y": -16, "width": 0, "height": 0, "scale": 100}
+  ],
+  "markers": [
+    {"id": "player", "world": "cross", "chart": "cross", "radius": 6, "mapRadius": 6, "frame": 0, "expand": 1},
+    {"id": "airship", "world": "box", "chart": "box", "radius": 10, "mapRadius": 10, "frame": 0, "expand": 1},
+    {"id": "aircraft", "world": "triangle", "chart": "triangle", "radius": 8, "mapRadius": 9, "frame": 11, "expand": 1},
+    {"id": "trainer", "world": "triangle", "chart": "triangle", "radius": 8, "mapRadius": 9, "frame": 11, "expand": 1},
+    {"id": "tank", "world": "box", "chart": "box", "radius": 6, "mapRadius": 7, "frame": 10, "expand": 1},
+    {"id": "building", "world": "diamond", "chart": "diamond", "radius": 6, "mapRadius": 7, "frame": 10, "expand": 1},
+    {"id": "missile", "world": "diamond", "chart": "triangle", "radius": 2.5, "mapRadius": 9, "frame": 10, "expand": 2}
+  ]
+}

@@ -1146,6 +1146,11 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Cannon",
+                    "type": "Button",
+                    "id": "c1277836-7267-4e90-8cba-1a944c67e53d"
+                },
+                {
                     "name": "Jettison",
                     "type": "Button",
                     "id": "7e422dc3-14d0-4db9-acb4-28d8b66a31dc",
@@ -1348,6 +1353,11 @@
                     "id": "478ab1ab-9638-4adf-bb72-bf085ffd8907",
                     "path": "<Keyboard>/x",
                     "action": "Engine"
+                },
+                {
+                    "id": "3da306ac-a729-4a64-a649-424086749282",
+                    "path": "<Keyboard>/space",
+                    "action": "Cannon"
                 },
                 {
                     "id": "a66d936b-6b02-402c-bd33-b92db92f9a58",

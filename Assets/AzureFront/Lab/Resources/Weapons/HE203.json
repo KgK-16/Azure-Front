@@ -1,0 +1,14 @@
+{
+  "id": "HE203",
+  "label": "HE",
+  "order": 1,
+  "kind": "Shell",
+  "damage": 500,
+  "penetration": 2,
+  "blast": 18,
+  "capacity": 40,
+  "speed": 800,
+  "curve": "Main",
+  "lifeTicks": 4304,
+  "gravity": true
+}

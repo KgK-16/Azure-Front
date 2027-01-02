@@ -12,7 +12,8 @@ public sealed class RecorderMod : GameMod
         Debug.Log("AF recorder initialized");
         var root = new GameObject("SP2 Flight Recorder");
         Object.DontDestroyOnLoad(root);
-        if (System.Environment.GetCommandLineArgs().Contains("-afRecorder")) root.AddComponent<Recorder>();
+        if (System.Environment.GetCommandLineArgs().Contains("-afGeometry")) root.AddComponent<GeometryExport>();
+        else if (System.Environment.GetCommandLineArgs().Contains("-afRecorder")) root.AddComponent<Recorder>();
         else root.AddComponent<FlightProfile>();
     }
 }

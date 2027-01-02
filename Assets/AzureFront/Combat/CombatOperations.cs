@@ -10,6 +10,12 @@ namespace AzureFront.Combat
     {
         internal readonly DetectionManager radar;
         readonly FireRange world;
+        internal int CarrierCount => carriers;
+        internal int DoorTick { get; private set; }
+        int pendingCount;
+        readonly (Track track, UnitId identity)[] volley;
+        int cursor, queued;
+        internal int Remaining => queued - cursor;
         readonly int carriers, first;
         readonly float[] ranges;
         readonly PowerBus[] buses;
@@ -17,7 +23,8 @@ namespace AzureFront.Combat
         readonly FlightSystems plane;
         readonly Flare[] flares;
         internal Flare[] Flares => flares;
-        readonly int[] charges, cooldown, runs;
+        readonly int[] charges, cooldown, runs, launchIntervals;
+        readonly WeaponData[] dispensers;
         readonly OrdnanceFlight[] active;
         readonly Func<int, Collider> volume;
         internal Action<int, Vector3, bool> showFlare;
@@ -25,12 +32,30 @@ namespace AzureFront.Combat
         internal int Charges(int id) => charges[id];
         internal ReadOnlySpan<Hardpoint> Loadout(int id) => racks[id];
         internal bool Loaded(int index) => racks[0][index].Loaded;
-        internal readonly Vitality trainer = new(), airframe;
+        internal readonly Vitality trainer, airframe;
         internal Vector3 beacon, planeCenter;
         internal Match.RangeTarget[] groundTargets;
         int rangeSelection;
+        internal Track rangeMissile;
+        internal Track FlightTrack(int slot) => radar.Contact(radar.units[0].team, first + slot);
+        internal Track RangeTarget => rangeMissile ?? radar.Contact(0,
+            rangeSelection == 0 ? 1 : groundTargets[rangeSelection - 1].slot);
+
+        internal void SelectRange(Track track)
+        {
+            if (track != null && (!track.IsDetected || !track.IsAlive)) return;
+            rangeMissile = null;
+            if (track == null) return;
+            if (track.Slot == 1) { rangeSelection = 0; return; }
+            if (groundTargets != null)
+                for (int i = 0; i < groundTargets.Length; i++)
+                    if (groundTargets[i].slot == track.Slot) { rangeSelection = i + 1; return; }
+            rangeMissile = track;
+        }
+
         internal void CycleGround()
         {
+            rangeMissile = null;
             if (groundTargets != null) rangeSelection = (rangeSelection + 1) % (groundTargets.Length + 1);
         }
         internal bool[] manual;
@@ -83,9 +108,10 @@ namespace AzureFront.Combat
         internal int Stock(Round type) => world.Stock(0)[type];
 
         public CombatOperations(FireRange world, DetectionManager radar, int carriers,
-            Func<int, Collider> volume, Action<int, Vector3, bool> showFlare, FlightSystems plane = null, int reserved = 0)
+            Func<int, Collider> volume, Action<int, Vector3, bool> showFlare, FlightSystems plane = null, int reserved = 0, VehicleSpec vehicle = null)
         {
             this.world = world; this.radar = radar; this.volume = volume; this.showFlare = showFlare;
+            volley = new (Track, UnitId)[radar.units.Length];
             this.carriers = carriers; this.plane = plane;
             first = carriers == 1 ? 2 : carriers;
             active = new OrdnanceFlight[radar.units.Length - first - reserved];
@@ -98,38 +124,43 @@ namespace AzureFront.Combat
             distances = new float[carriers];
             sequence = new int[first]; charges = new int[first]; cooldown = new int[first]; runs = new int[first];
             racks = new Hardpoint[first][];
+            dispensers = new WeaponData[first];
+            launchIntervals = new int[first];
             flares = new Flare[first * 8];
             for (int i = 0; i < flares.Length; i++) flares[i] = new Flare();
             for (int i = 0; i < first; i++)
             {
                 buses[i] = new PowerBus();
                 ranges[i] = radar.sensors[i].radar;
-                charges[i] = 16;
-                if (i == 0 && plane != null) racks[i] = plane.racks;
-                else
-                {
-                    racks[i] = new Hardpoint[16];
-                    for (int j = 0; j < 16; j++)
-                        racks[i][j] = new Hardpoint(new Vector3((j % 4 - 1.5f) * 2, 6.6f, -14 - 3 * (j / 4)),
-                            MountType.Silo, (Round)((int)Round.Heat + j % 5), Round.Heat, Round.Active,
-                            Round.SemiActive, Round.Emitter, Round.Camera);
-                }
+                var carrier = i == 0 ? plane?.Vehicle ?? vehicle ?? VehicleRegistry.Default(false)
+                    : VehicleRegistry.Default(false);
+                dispensers[i] = WeaponRegistry.Data(WeaponRegistry.Find(carrier.decoy));
+                launchIntervals[i] = i == 0 ? carrier.launchTicks : carrier.otherLaunchTicks;
+                charges[i] = dispensers[i].capacity;
+                racks[i] = Sandbox && i == 1 ? VehicleRegistry.Trainer.BuildRacks() :
+                    i == 0 && plane != null ? plane.racks : carrier.BuildRacks();
             }
+            var drone = AzureFront.Flight.VehicleRegistry.Trainer;
+            trainer = new Vitality(new UnitState(drone.target.Create(UnitClass.Target, drone.signature, drone.visual)));
             airframe = new Vitality(plane?.unit);
-            airframe.hp = 500; airframe.owner = 0; trainer.owner = 1;
+            airframe.hp = airframe.unit.definition.modules[0].hp; airframe.owner = 0; trainer.owner = 1;
         }
 
         public void Reset()
         {
+            if (plane != null) world.ResetSortieShots();
             foreach (var f in active) if (f != null) { world.Cancel(f); if (f.shape) f.shape.gameObject.SetActive(false); }
             Array.Clear(active, 0, active.Length);
             flightCount = 0;
             for (int i = 0; i < flares.Length; i++) { flares[i].heat = 0; showFlare?.Invoke(i, default, false); }
-            for (int i = 0; i < first; i++) { buses[i] = new PowerBus(); cooldown[i] = 0; charges[i] = 16; }
-            if (plane == null) foreach (var h in racks[0]) h.Service(h.Load);
-            trainer.hp = 0; airframe.hp = 500; selected = 0;
+            for (int i = 0; i < first; i++) { buses[i] = new PowerBus(); cooldown[i] = 0; charges[i] = dispensers[i].capacity; }
+            rangeMissile = null;
+            pendingCount = cursor = queued = 0;
+            for (int i = plane == null ? 0 : 1; i < first; i++)
+                foreach (var h in racks[i]) h.Service(h.Load);
+            trainer.hp = 0; airframe.hp = airframe.unit.definition.modules[0].hp; selected = 0;
             for (int j = first; j < radar.units.Length; j++) radar.units[j].alive = false;
-            launch = flare = incoming = CanService = false;
+            launch = salvo = flare = incoming = CanService = false;
             if (groundTargets != null) foreach (var target in groundTargets) target.Reset(world.StepIndex);
             Array.Clear(assigned, 0, assigned.Length);
             Array.Clear(threats, 0, threats.Length);
@@ -146,12 +177,8 @@ namespace AzureFront.Combat
         {
             if (!CanService) { Report("LAND AT SERVICE AREA"); return; }
             var h = Station;
-            if (change)
-            {
-                Round next = h.Load;
-                do next = next == Round.Bomb ? Round.Heat : (Round)((int)next + 1); while (!h.Allows(next));
-                h.Service(next);
-            }
+            if (Array.Exists(racks[0], cell => cell.Opening)) { Report("LAUNCH IN PROGRESS"); return; }
+            if (change) h.Service(h.Next);
             Rearm(0);
             Report("REARMED");
         }
@@ -159,22 +186,25 @@ namespace AzureFront.Combat
         internal void Rearm(int id)
         {
             if (id == 0 && plane != null) plane.Restock();
-            else foreach (var cell in racks[id]) cell.Service(cell.Load);
-            charges[id] = 16;
+            else foreach (var cell in racks[id]) if (!cell.Opening) cell.Service(cell.Load);
+            charges[id] = dispensers[id].capacity;
             world.Stock(id).Fill();
             world.frame.events.Add(BattleEventKind.Rearmed, id, radar.units[id].position);
         }
 
         internal float MainFraction(int id) =>
-            world.Stock(id)[Round.AP203] / (float)Armament.Get(Round.AP203).capacity;
+            world.Stock(id)[GunSet.Current.Main] / (float)Armament.Get(GunSet.Current.Main).capacity;
 
-        internal bool InFlight => world.ActiveShellCount > 0 || world.ActiveOrdnanceCount > 0;
+        internal bool InFlight => Remaining > 0 || pendingCount > 0 || world.ActiveShellCount > 0 || world.ActiveOrdnanceCount > 0;
 
         internal bool CanHurtShips(int id, int armour)
         {
             var stock = world.Stock(id);
-            for (Round round = Round.AP203; round <= Round.APDS20; round++)
+            for (int i = 0; i < 3; i++)
+            {
+                var round = GunSet.Current.Decode(i);
                 if (stock[round] > 0 && Ammunition.For(round).penetration >= armour) return true;
+            }
             foreach (var cell in racks[id])
                 if ((cell.Loaded || cell.Reserve > 0 || cell.ReloadTicks > 0) &&
                     Armament.Get(cell.Load).Payload.penetration >= armour) return true;
@@ -184,6 +214,7 @@ namespace AzureFront.Combat
         // Called before the existing staggered scans. Preserve the fleet's configured ranges.
         internal void Observe(FlightState[] states, int tick)
         {
+            if (rangeMissile != null && !rangeMissile.IsAlive) rangeMissile = null;
             if (Sandbox && runs[0] != states[0].run) { runs[0] = states[0].run; Reset(); }
             for (int i = 0; i < first; i++)
             {
@@ -212,7 +243,7 @@ namespace AzureFront.Combat
                 {
                     h.Tick();
                     u.stores += h.Signature;
-                    if (h.mount == MountType.Silo) change += h.Mass - 85;
+                    if (h.mount == MountType.Silo) change += h.Mass - Armament.Get(h.initial).store.mass;
                 }
                 if (plane == null && i < carriers) world.CellLoad(i, change);
             }
@@ -314,8 +345,23 @@ namespace AzureFront.Combat
 
         bool Release(int id, Hardpoint h, FlightState state, Track t, int tick, bool test = false)
         {
-            if (!test && (!h.Loaded || cooldown[id] > 0 || !Eligible(id, h.Spec, t))) return false;
-            if (flightCount == activeSlots.Length) return false;
+            if (!test && (!h.Loaded || h.Opening || cooldown[id] > 0 || !Eligible(id, h.Spec, t))) return false;
+            if (flightCount + pendingCount >= activeSlots.Length) return false;
+            if (!test && h.doorTicks > 0)
+            {
+                if (t == null || tick < h.shutAt + h.doorTicks && h.shutAt > 0) return false;
+                h.pending = t;
+                h.pendingId = t.Id;
+                h.openedAt = tick;
+                pendingCount++;
+                cooldown[id] = launchIntervals[id];
+                return true;
+            }
+            return Spawn(id, h, state, t, tick, test);
+        }
+
+        bool Spawn(int id, Hardpoint h, FlightState state, Track t, int tick, bool test)
+        {
             int slot = activeSlots[flightCount];
             var spec = h.Spec;
             var shape = world.Detached ? null : volume(slot);
@@ -323,7 +369,9 @@ namespace AzureFront.Combat
             Vector3 origin = state.position + state.rotation * (h.position - (id == 0 ? planeCenter : Vector3.zero));
             if (h.mount == MountType.Silo)
             {
-                axis = Vector3.up;
+                axis = state.rotation * Vector3.up;
+                var item = WeaponRegistry.Data(h.Load);
+                if (item.departure != null) origin -= axis * (item.length * .5f);
                 if (test) { origin = state.position; axis = (t.Position - origin).normalized; }
             }
             if (shape) shape.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(axis,
@@ -333,11 +381,14 @@ namespace AzureFront.Combat
             var payload = Armament.Get(h.Load).Payload;
             var shot = world.Detached ? world.LaunchFree(id, state, origin, axis, spec.flight, payload, spec.hp, h.Load) :
                 world.LaunchOrdnance(id, state, shape, spec.flight, payload, spec.hp, load: h.Load);
+            shot.previous = origin;
             shot.guide = new Guidance(spec, id, t, radar, flares, world.Terrain);
+            if (spec.path == PathMode.ShallowArc)
+                shot.BeginDeparture(axis, t.Position, t.Velocity);
             shot.target.signature.team = radar.units[id].team;
             shot.target.signature.radiating = spec.seeker == Seeker.AR;
             shot.target.signature.baseline = spec.signature;
-            shot.target.signature.heat = spec.flight.motorTicks > 0 ? 1 : .12f;
+            shot.target.signature.heat = shot.Exhaust ? 1 : .12f;
             active[slot] = shot;
             flightCount++;
             if (shot.guide.Target >= 0) assigned[shot.guide.Target]++;
@@ -346,7 +397,7 @@ namespace AzureFront.Combat
             {
                 if (plane != null && id == 0) plane.Drop(Array.IndexOf(racks[0], h));
                 else h.Release();
-                cooldown[id] = id == 0 ? 12 : 350;
+                if (h.doorTicks == 0) cooldown[id] = launchIntervals[id];
             }
             return true;
         }
@@ -358,10 +409,11 @@ namespace AzureFront.Combat
             var f = flares[n];
             ref var u = ref radar.units[id];
             charges[id]--;
-            f.serial++; f.owner = id; f.heat = 3;
-            f.point.position = u.position - u.forward * 7;
+            var spec = dispensers[id].decoy;
+            f.serial++; f.owner = id; f.heat = spec.heat;
+            f.point.position = u.position - u.forward * spec.offset;
             var lateral = Vector3.Cross(Vector3.up, u.forward).normalized;
-            f.point.velocity = u.velocity - u.forward * 25 + Vector3.down * 18 + lateral * (n % 2 == 0 ? 55 : -55);
+            f.point.velocity = u.velocity - u.forward * spec.aft + Vector3.down * spec.down + lateral * (n % 2 == 0 ? spec.side : -spec.side);
             world.frame.events.Add(BattleEventKind.Flare, id, f.point.position);
             showFlare?.Invoke(n, f.point.position, true);
         }
@@ -372,8 +424,67 @@ namespace AzureFront.Combat
             return threat != null && active[threat.Slot - first]?.Active == true ? threat : null;
         }
 
+        // Snapshot designations once. Recycled sensor slots cannot inherit an old launch.
+        void QueueSalvo(WeaponControlSystem locks, Track single)
+        {
+            if (Remaining > 0 || Array.Exists(racks[0], h => h.Opening))
+            {
+                Report("SALVO ACTIVE");
+                return;
+            }
+            cursor = queued = 0;
+            if (locks == null)
+            {
+                if (single != null && single.CanShoot) volley[queued++] = (single, single.Id);
+            }
+            else
+                for (int j = 0; j < locks.Count; j++)
+                    if (locks.Recent(j) is Track t && t.CanShoot) volley[queued++] = (t, t.Id);
+            Report(queued == 0 ? "NO LOCK" : $"SALVO {queued}");
+        }
+
+        void AdvanceSalvo(FlightState ship, int tick)
+        {
+            if (cooldown[0] > 0 || flightCount + pendingCount >= activeSlots.Length) return;
+            while (cursor < queued)
+            {
+                var (target, identity) = volley[cursor++];
+                if (!target.Id.Equals(identity) || !target.CanShoot) { Report("SKIPPED / LOST"); continue; }
+                for (int n = 0; n < racks[0].Length; n++)
+                {
+                    int index = (selected + n) % racks[0].Length;
+                    var h = racks[0][index];
+                    if (h.Spec.flight.kind != OrdnanceKind.Missile || !Release(0, h, ship, target, tick)) continue;
+                    selected = index;
+                    Report(h.Opening ? "OPENING CELL" : "RELEASED");
+                    for (int j = 0; j < racks[0].Length; j++)
+                    {
+                        SelectNext();
+                        if (Station.Loaded && !Station.Opening) break;
+                    }
+                    return;
+                }
+                Report("SKIPPED / NO COMPATIBLE CELL");
+            }
+        }
+
         public void Act(FlightState[] states, WeaponControlSystem[] control, int tick)
         {
+            DoorTick = tick;
+            // Keep each salvo designation while its moving carrier clears the lid.
+            if (pendingCount > 0)
+                for (int id = 0; id < carriers; id++)
+                    foreach (var h in racks[id])
+                    {
+                        if (!h.Opening || tick - h.openedAt < h.doorTicks) continue;
+                        var cue = h.pending;
+                        h.pending = null;
+                        pendingCount--;
+                        h.shutAt = tick + 12;
+                        bool ready = states[id].hullHp > 0 && cue.Id.Equals(h.pendingId) && Eligible(id, h.Spec, cue);
+                        if (ready) Spawn(id, h, states[id], cue, tick, false);
+                        if (id == 0) Report(ready ? "RELEASED" : "LAUNCH CANCELLED");
+                    }
             var threat = Threat(0);
             LastThreat = threat?.Slot ?? -1;
             if (states[0].hullHp > 0)
@@ -382,40 +493,27 @@ namespace AzureFront.Combat
                 if (incoming && Training)
                 {
                     var t = radar.Contact(1, 0);
-                    if (!t.IsDetected || !Release(1, racks[1][0], new FlightState { position = beacon, rotation = Quaternion.identity }, t, tick, true))
+                    var trainerCell = Array.Find(racks[1], h => h.Spec.seeker == Seeker.IR);
+                    if (trainerCell == null || !t.IsDetected || !Release(1, trainerCell, new FlightState { position = beacon, rotation = Quaternion.identity }, t, tick, true))
                         Report("WAIT FOR TRAINER PING");
                     else Report("INBOUND IR");
                 }
                 if (launch)
                 {
-                    var t = Sandbox ? radar.Contact(0, rangeSelection == 0 ? 1 : groundTargets[rangeSelection - 1].slot) : control[0].Top as Track;
-                    if (salvo && control != null)
-                    {
-                        int fired = 0;
-                        if (cooldown[0] == 0)
-                            for (int j = 0; j < control[0].Count; j++)
-                            {
-                                if (control[0].Recent(j) is not Track designated) continue;
-                                for (int n = 0; n < racks[0].Length; n++)
-                                {
-                                    var cell = racks[0][(selected + n) % racks[0].Length];
-                                    if (!cell.Loaded || !Eligible(0, cell.Spec, designated)) continue;
-                                    cooldown[0] = 0;
-                                    if (Release(0, cell, states[0], designated, tick)) fired++;
-                                    break;
-                                }
-                            }
-                        Report($"SALVO {fired}");
-                    }
+                    var t = Sandbox ? RangeTarget : control[0].Top as Track;
+                    if (salvo && plane == null) QueueSalvo(control?[0], t);
+                    else if (Remaining > 0) Report("SALVO ACTIVE");
                     else if (!Station.Loaded) Report(Station.ReloadTicks > 0 ? "RELOADING" : "EMPTY");
                     else if (Release(0, Station, states[0], t, tick))
                     {
-                        Report("RELEASED");
-                        for (int j = 0; j < racks[0].Length; j++) { SelectNext(); if (Station.Loaded) break; }
+                        Report(Station.Opening ? "OPENING CELL" : "RELEASED");
+                        for (int j = 0; j < racks[0].Length; j++) { SelectNext(); if (Station.Loaded && !Station.Opening) break; }
                     }
                     else Report("CHECK TRACK / RANGE / SENSOR");
                 }
+                if (Remaining > 0) AdvanceSalvo(states[0], tick);
             }
+            else cursor = queued = 0;
             flare = launch = incoming = salvo = false;
             if (Sandbox) return;
             for (int id = 1; id < carriers; id++)
@@ -444,14 +542,17 @@ namespace AzureFront.Combat
         public string Status()
         {
             var h = Station;
-            string state = h.Loaded ? "RDY" : h.ReloadTicks > 0 ? $"{h.ReloadTicks / 50f:F1}s" : "EMPTY";
+            string state = h.Opening ? "OPENING" : h.Loaded ? "RDY" : h.ReloadTicks > 0 ? $"{h.ReloadTicks / 50f:F1}s" : "EMPTY";
             var b = buses[0];
-            string name = h.Spec.seeker == Seeker.None ? "BOMB" : h.Spec.path == PathMode.Glide ? "GLIDE" : h.Spec.seeker.ToString();
-            string text = $"{selected + 1:00}  {name}  {state}   FLR {charges[0]}   RDR {(b.Radar ? "ON" : "OFF")}  {b.Charge:F0}%";
+            string name = WeaponRegistry.Data(h.Load).label;
+            string text = $"{selected + 1:00}  {name}  {state}   {dispensers[0].label} {charges[0]}   RDR {(b.Radar ? "ON" : "OFF")}  {b.Charge:F0}%";
+            if (Remaining > 0) text += $"   QUEUED {Remaining}";
+            if (plane == null && cooldown[0] > 0) text += $"   WAIT {cooldown[0] * FireRange.Dt:F1}s";
             if (LastThreat >= 0) text += "   INBOUND";
-            if (h.Reserve > 0) text += "   +1";
+            if (h.Reserve > 0) text += $"   +{h.Reserve}";
             if (plane != null) text += $"   HP {airframe.hp}";
-            if (groundTargets != null)
+            if (rangeMissile != null) text += rangeMissile.IsDetected ? "   MISSILE LOCK" : "   CONTACT LOST";
+            else if (groundTargets != null)
             {
                 if (rangeSelection == 0) text += "   G DRONE";
                 else

@@ -1,0 +1,12 @@
+{
+  "sensitivity": 0.075,
+  "orbitSensitivity": 32,
+  "distance": 15,
+  "minimumZoom": 3,
+  "maximumZoom": 150,
+  "fov": 70,
+  "downAngle": 15,
+  "lookAhead": 0.14,
+  "damping": 3,
+  "releaseSeconds": 0.22
+}

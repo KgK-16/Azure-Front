@@ -15,7 +15,7 @@ try {
     foreach($name in 'Pack','Recorder') {
         $mode=if($name -eq 'Pack'){'exe'}else{'library'}
         $extra=@()
-        if($name -eq 'Recorder'){ $extra+=@('Card.cs',"$PSScriptRoot/Profile.cs") }
+        if($name -eq 'Recorder'){ $extra+=@('Card.cs',"$PSScriptRoot/Profile.cs","$PSScriptRoot/GeometryExport.cs") }
         & "$mono/bin/mono.exe" "$mono/lib/mono/4.5/csc.exe" /nologo /noconfig /nostdlib /target:$mode "/out:$name.$(if($mode -eq 'exe'){'exe'}else{'dll'})" @refs @extra "$PSScriptRoot/$name.cs"
         if($LASTEXITCODE){throw 'Compile failed'}
     }
@@ -29,4 +29,3 @@ try {
     & "$mono/bin/mono.exe" Pack.exe Output/recorder Recorder.sp2-mod
     if($LASTEXITCODE){throw 'Header failed'}
 } finally { $env:MONO_PATH=$null; Pop-Location }
-

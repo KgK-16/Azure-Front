@@ -41,7 +41,7 @@ namespace AzureFront.Match
         // Requires loaded profiles and ballistic tables, but no scene objects or PhysicsScene.
         internal static BattleWorld OpenWater(FjordDuel duel, SpearSetup blue, SpearSetup red)
         {
-            if (duel.rules.arena != Arena.SunriseOcean) throw new ArgumentException("Expected open water");
+            if (!duel.rules.Map.Ocean) throw new ArgumentException("Expected open water");
             var ships = new SpearFlight[duel.Count];
             var view = new FlightState[duel.Count];
             for (int i = 0; i < ships.Length; i++)
@@ -86,7 +86,7 @@ namespace AzureFront.Match
                 if (duel != null && !human)
                 {
                     bool he = i == 0 ? command.highExplosive :
-                        weapons.Stock(i)[Round.HE203] > 0 && (weapons.Stock(i)[Round.AP203] == 0 ||
+                        weapons.Stock(i)[GunSet.Current.Alternate] > 0 && (weapons.Stock(i)[GunSet.Current.Main] == 0 ||
                         (i < duel.Side ? duel.rules.red : duel.rules.blue).armor < 4);
                     weapons.Automatic(i, ship, duel.control[i], he);
                 }

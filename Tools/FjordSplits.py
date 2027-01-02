@@ -5,15 +5,20 @@ BLOCK = 256
 LIMIT = (.55, 3.2, 12., 42.)
 
 
-def hierarchy(grid, free, path):
+def hierarchy(grid, free, path, limits=LIMIT):
     # A vertex stores how many levels require its split. Shared midpoints synchronize
     # both triangles. Child demand propagates to both parents before coarsening.
     h = np.maximum(grid, -6.)
     n = len(h)
     err = np.zeros_like(h)
     levels = np.zeros_like(h,dtype='u1')
-    levels[::BLOCK,::BLOCK] = len(LIMIT)
+    levels[::BLOCK,::BLOCK] = len(limits)
     def split(y,x,endpoints,children):
+        # Keep temporary arrays bounded on large terrain bakes.
+        for start in range(0,len(y),192):
+            rows(y[start:start+192],x,endpoints,children)
+
+    def rows(y,x,endpoints,children):
         at = np.ix_(y,x)
         v = h[at]
         e = np.zeros_like(v)
@@ -23,7 +28,7 @@ def hierarchy(grid, free, path):
             b = h[np.ix_(y+dy,x+dx)]
             np.maximum(e,abs(v-.5*(a+b)),out=e)
             protect |= ((a<0)!=(b<0)) | ((v<0)!=(a<0))
-        e[(free[at]==0) & (e>.015)] = 100
+        if free is not None: e[(free[at]==0) & (e>.015)] = 100
         e[protect] = 100
         for dy,dx in children:
             cy,cx = y+dy,x+dx
@@ -31,9 +36,9 @@ def hierarchy(grid, free, path):
             e[np.ix_(valid_y,valid_x)] = np.maximum(e[np.ix_(valid_y,valid_x)],
                 err[np.ix_(cy[valid_y],cx[valid_x])]*1.075)
         edge = ((y[:,None]%BLOCK)==0) | ((x[None,:]%BLOCK)==0)
-        e[edge & (e>LIMIT[0])] = 100
+        e[edge & (e>limits[0])] = 100
         err[at] = np.minimum(e,100)
-        levels[at] = np.searchsorted(LIMIT,e,side='left')
+        levels[at] = np.searchsorted(limits,e,side='left')
     d = 1
     while d < BLOCK:
         even = np.arange(0,n,2*d)
@@ -45,7 +50,7 @@ def hierarchy(grid, free, path):
         split(odd,odd,[(d,d),(d,-d)],[(0,d),(0,-d),(d,0),(-d,0)])
         d *= 2
     for edge in (levels[::BLOCK,:],levels[:,::BLOCK]):
-        if np.any((edge!=0)&(edge!=len(LIMIT))):
+        if np.any((edge!=0)&(edge!=len(limits))):
             raise ValueError('Unstable border')
     print('Split ranks',np.bincount(levels.ravel()),flush=True)
     # Euler counts include shared vertices separately in each renderer.
@@ -61,7 +66,8 @@ def hierarchy(grid, free, path):
                 boundary = keep[[0,-1]].sum()+keep[1:-1,[0,-1]].sum()
                 totals[i] += 2*keep.sum()-boundary-2
     print('Uniform level triangle counts before culling',totals)
-    levels.tofile(path)
+    if path is not None: levels.tofile(path)
+    return levels
 
 
 if __name__ == '__main__':

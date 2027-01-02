@@ -18,12 +18,11 @@ namespace AzureFront.Lab
     {
         readonly FighterLab lab;
         readonly Shapes art;
-        readonly FjordMap map;
-        readonly SunriseOcean ocean;
-        readonly bool recon;
-        public FighterSession(FighterLab lab, Shapes art, FjordMap map, SunriseOcean ocean, bool recon)
-        { this.lab = lab; this.art = art; this.map = map; this.ocean = ocean; this.recon = recon; }
-        public void Start() => lab.Initialize(art, map, ocean, recon);
+        readonly MapView map;
+        readonly VehicleSpec vehicle;
+        public FighterSession(FighterLab lab, Shapes art, MapView map, VehicleSpec vehicle)
+        { this.lab = lab; this.art = art; this.map = map; this.vehicle = vehicle; }
+        public void Start() => lab.Initialize(art, map, vehicle);
         public void Input() => lab.ReadInput();
         public void Step() => lab.Step();
         public void Present() => lab.Present();

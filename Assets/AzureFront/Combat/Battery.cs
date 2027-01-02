@@ -23,7 +23,8 @@ namespace AzureFront.Combat
     // At 50 Hz each barrel reloads independently. The battery spacing follows the configured reload.
     public sealed class Battery
     {
-        public const int Reload = 650, AutoInterval = 1;
+        public static int Reload => GunSet.Current.reloadTicks;
+        public static int AutoInterval => GunSet.Current.interval;
         public GunStatus status;
         public readonly Magazine magazine = new();
         internal int reloadTicks = Reload;
@@ -41,7 +42,7 @@ namespace AzureFront.Combat
 
         public int Step(PilotCommand input, bool enabled, out Round type)
         {
-            type = input.gatling ? Round.APDS20 : input.highExplosive ? Round.HE203 : Round.AP203;
+            type = input.gatling ? GunSet.Current.Small : input.highExplosive ? GunSet.Current.Alternate : GunSet.Current.Main;
             if (status.left > 0) status.left--;
             if (status.right > 0) status.right--;
             if (status.delay > 0) status.delay--;
@@ -60,10 +61,10 @@ namespace AzureFront.Combat
 
         internal int Defence(bool automatic = false)
         {
-            if (autoDelay > 0 || !magazine.Take(Round.APDS20)) return -1;
+            if (autoDelay > 0 || !magazine.Take(GunSet.Current.Small)) return -1;
             status.smallShots++;
             autoDelay = AutoInterval;
-            if (automatic && ++burst >= 30) { autoDelay = 16; burst = 0; }
+            if (automatic && ++burst >= GunSet.Current.burst) { autoDelay = GunSet.Current.pause; burst = 0; }
             return 2;
         }
 

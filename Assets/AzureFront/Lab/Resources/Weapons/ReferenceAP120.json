@@ -1,0 +1,9 @@
+{
+  "id": "ReferenceAP120",
+  "label": "AP120",
+  "order": 3,
+  "kind": "Reference",
+  "damage": 80,
+  "penetration": 3,
+  "blast": 0
+}

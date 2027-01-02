@@ -14,7 +14,7 @@ The 74-part source yields 7,824 triangles including five hinged controls, simpli
 
 ## S-70 Spear
 
-[Ledger](S70.json) · [Settings](../../Assets/AzureFront/Spear.asset) · [Force allocation](../Decisions/Flight.md)
+[Ledger](S70.json) · [Settings](../../Assets/AzureFront/Lab/Resources/Spear.asset) · [Force allocation](../Decisions/Flight.md)
 
 Part 108 sets the origin at (0, 6.682862, −6.232838). The 109-part source has no separate named lift marker. Four vertical forces act at the actual module roots. The static S70 mesh has 10,104 triangles plus separate live weapon and turbine assemblies. The hull follows the XML length of 98.15 m. The existing game mass stays at 4,000 t. Hull collision and moving nacelles are simplified. Small fins are visual only.
 

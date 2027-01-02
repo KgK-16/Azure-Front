@@ -8,12 +8,25 @@ namespace AzureFront.Lab
     public sealed class Atmosphere : MonoBehaviour
     {
         const string Preference = "AzureFront.CloudQuality";
-        public static int Quality => Mathf.Clamp(PlayerPrefs.GetInt(Preference, 1), 0, 2);
+        static int quality = -1;
+        public static int Quality => quality < 0 ? quality = Mathf.Clamp(PlayerPrefs.GetInt(Preference, 1), 0, 2) : quality;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetQuality() => quality = -1;
         public static void SetQuality(int value)
         {
-            PlayerPrefs.SetInt(Preference, Mathf.Clamp(value, 0, 2));
+            quality = Mathf.Clamp(value, 0, 2);
+            PlayerPrefs.SetInt(Preference, quality);
             ApplyQuality(Quality);
         }
+
+#if AF_DIAGNOSTICS
+        internal static void PreviewLow()
+        {
+            quality = 0;
+            ApplyQuality(quality);
+        }
+#endif
 
         internal static void ApplyQuality(int level)
         {
@@ -39,10 +52,33 @@ namespace AzureFront.Lab
             return field;
         }
 
-        public void Initialize(Camera camera, Light sun, bool dawn)
+        public void Initialize(Light sun, MapView map)
         {
             RenderSettings.fog = false;
-            var preset = Resources.Load<WeatherProfile>(dawn ? "Sunrise" : "Highlands");
+            string fallback = map.OpenWater ? "Sunrise" : "Highlands";
+            string weather = map.Definition.weather;
+            var preset = string.IsNullOrEmpty(weather) ? null : Resources.Load<WeatherProfile>(weather);
+            if (!preset) preset = Resources.Load<WeatherProfile>(fallback);
+            SetLighting(sun, preset);
+            ApplyQuality(Quality);
+
+            var volume = gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 5;
+            volume.sharedProfile = grade = ScriptableObject.CreateInstance<VolumeProfile>();
+            MissionGrade.Apply(grade.Add<ColorAdjustments>(), map.Grade ?? fallback);
+
+            banks = Field("Cumulus", 256, 48, TextureFormat.RG16);
+            banks.wrapModeW = TextureWrapMode.Clamp;
+            detail = Field("Billows", 64, 64, TextureFormat.R8);
+            air = new Material(Resources.Load<Shader>("AzureFrontAtmosphere"));
+            Shader.SetGlobalTexture("_AFBanks", banks);
+            Shader.SetGlobalTexture("_AFDetail", detail);
+        }
+
+        // Derive URP and custom shader inputs from the same world light.
+        internal static void SetLighting(Light sun, WeatherProfile preset)
+        {
             sun.transform.rotation = Quaternion.Euler(preset.elevation, preset.heading, 0);
             sun.color = preset.sunlight;
             sun.intensity = preset.intensity;
@@ -51,7 +87,11 @@ namespace AzureFront.Lab
             RenderSettings.ambientEquatorColor = Color.Lerp(preset.horizon, preset.sunlight, .24f) * .76f;
             Shader.SetGlobalVector("_AFSun", -sun.transform.forward);
             Shader.SetGlobalVector("_AFDirect", sun.color.linear * (sun.intensity / 2.25f));
-            Shader.SetGlobalFloat("_AFDawn", dawn ? 1 : 0);
+            RenderSettings.ambientGroundColor = Color.Lerp(preset.ambient, preset.horizon, .25f) * .55f;
+            Shader.SetGlobalVector("_AFFill", preset.ambient.linear * .42f);
+            Shader.SetGlobalFloat("_AFDawn", preset.dawnTint);
+            Shader.SetGlobalVector("_AFAir", new Vector4(1 / Mathf.Max(500, preset.scaleHeight),
+                1 / Mathf.Max(50, preset.lowHazeHeight), Mathf.Clamp01(preset.lowHazeFraction), 0));
             Shader.SetGlobalVector("_AFLayer", new Vector4(preset.baseAltitude, preset.thickness,
                 preset.density, preset.shadow));
             Shader.SetGlobalFloat("_AFHaze", preset.haze * .001f);
@@ -59,26 +99,6 @@ namespace AzureFront.Lab
             Shader.SetGlobalVector("_AFZenith", preset.zenith.linear);
             Shader.SetGlobalVector("_AFCloudLight", preset.cloudLight.linear);
             Shader.SetGlobalVector("_AFCloudShade", preset.cloudShade.linear);
-            ApplyQuality(Quality);
-
-            var pipeline = camera.GetUniversalAdditionalCameraData();
-            pipeline.requiresDepthTexture = true;
-            pipeline.renderPostProcessing = true;
-            var volume = gameObject.AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = 5;
-            volume.sharedProfile = grade = ScriptableObject.CreateInstance<VolumeProfile>();
-            var colors = grade.Add<ColorAdjustments>();
-            colors.contrast.Override(preset.contrast);
-            colors.saturation.Override(preset.saturation);
-            colors.postExposure.Override(preset.exposure);
-
-            banks = Field("Cumulus", 256, 48, TextureFormat.RG16);
-            banks.wrapModeW = TextureWrapMode.Clamp;
-            detail = Field("Billows", 64, 64, TextureFormat.R8);
-            air = new Material(Resources.Load<Shader>("AzureFrontAtmosphere"));
-            Shader.SetGlobalTexture("_AFBanks", banks);
-            Shader.SetGlobalTexture("_AFDetail", detail);
         }
 
         internal Material Material => air;
@@ -89,6 +109,16 @@ namespace AzureFront.Lab
             {
                 foreach (var component in grade.components) Destroy(component);
                 Destroy(grade);
+            }
+            // Do not unbind a replacement sky during scene teardown.
+            if (banks && Shader.GetGlobalTexture("_AFBanks") == banks)
+            {
+                Shader.SetGlobalTexture("_AFBanks", null);
+                Shader.SetGlobalTexture("_AFDetail", null);
+                Shader.SetGlobalVector("_AFLayer", Vector4.zero);
+                Shader.SetGlobalFloat("_AFHaze", 0);
+                Shader.SetGlobalVector("_AFFill", Vector4.zero);
+                Shader.SetGlobalVector("_AFDirect", Vector4.zero);
             }
             if (air) Destroy(air);
             if (banks) Destroy(banks);

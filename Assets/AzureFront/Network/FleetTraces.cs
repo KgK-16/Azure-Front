@@ -17,7 +17,7 @@ namespace AzureFront.Network
 
         public void Add(BattleEvent shot, int tick)
         {
-            int life = shot.round == Round.APDS20 ? FireRange.TracerTicks : Ammunition.For(shot.round).lifeTicks;
+            int life = shot.round == GunSet.Current.Small ? FireRange.TracerTicks : Ammunition.For(shot.round).lifeTicks;
             paths.Add(new Path { shot = shot, born = tick, step = tick, stop = tick + life });
         }
 
@@ -59,7 +59,7 @@ namespace AzureFront.Network
                     from = s.point;
                     Ballistics.Advance(ref s.point, ref s.velocity, s.round);
                 }
-                frame.traces.Add(new Trace { a = from, b = s.point, kind = (TraceKind)s.round, size = 1 });
+                frame.traces.Add(new Trace { a = from, b = s.point, kind = GunSet.Current.Trace(s.round), size = 1 });
                 path.shot = s;
                 paths[i] = path;
             }

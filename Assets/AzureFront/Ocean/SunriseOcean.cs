@@ -4,34 +4,32 @@ using UnityEngine.Rendering;
 namespace AzureFront
 {
     // One world-space quad. Collision and ballistic impacts use the shared sea level at y=0.
-    public sealed class SunriseOcean : MonoBehaviour
+    public sealed class SunriseOcean : MapView
     {
         public Shader waterShader, skyShader;
-        public Renderer Water { get; private set; }
+        Renderer waterRenderer;
+        public override Renderer Water => waterRenderer;
+        public override bool OpenWater => true;
+        public override ITerrain Terrain => null;
         public Mesh Surface { get; private set; }
         Material water, sky;
         public const string SceneName = "Sunrise Ocean";
-        public const float Radius = 37500;
-        public static Vector3 StartPoint(int team, float altitude)
+        public override System.Collections.IEnumerator Prepare(bool headless, System.Action<float> progress)
         {
-            float p = team == 0 ? -Radius + 700 : Radius - 700;
-            return new Vector3(p, altitude, p);
-        }
-
-        public void Build()
-        {
-            var obj = new GameObject("Sunrise Ocean  /  75 km", typeof(MeshFilter), typeof(MeshRenderer));
+            if (headless) yield break;
+            float radius = Definition.Radius;
+            var obj = new GameObject(Definition.label, typeof(MeshFilter), typeof(MeshRenderer));
             Surface = new Mesh
             {
                 name = "Ocean  /  2 triangles",
                 vertices = new[] {
-                    new Vector3(-Radius,0,-Radius), new Vector3(-Radius,0,Radius),
-                    new Vector3(Radius,0,Radius), new Vector3(Radius,0,-Radius)
+                    new Vector3(-radius,0,-radius), new Vector3(-radius,0,radius),
+                    new Vector3(radius,0,radius), new Vector3(radius,0,-radius)
                 },
                 triangles = new[] { 0, 1, 2, 0, 2, 3 }
             };
             obj.GetComponent<MeshFilter>().sharedMesh = Surface;
-            Water = obj.GetComponent<MeshRenderer>();
+            waterRenderer = obj.GetComponent<MeshRenderer>();
             Water.sharedMaterial = water = new Material(waterShader);
             Water.shadowCastingMode = ShadowCastingMode.Off;
             Water.receiveShadows = false;
@@ -43,6 +41,7 @@ namespace AzureFront
         {
             if (Surface) Destroy(Surface);
             if (water) Destroy(water);
+            if (sky && RenderSettings.skybox == sky) RenderSettings.skybox = null;
             if (sky) Destroy(sky);
         }
     }

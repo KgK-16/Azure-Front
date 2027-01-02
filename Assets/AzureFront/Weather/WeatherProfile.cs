@@ -22,9 +22,10 @@ namespace AzureFront.Lab
         public Color cloudLight, cloudShade;
         [Range(0, .8f)] public float shadow = .45f;
 
-        [Header("Color grade")]
-        [Range(-1, 1)] public float exposure;
-        [Range(-30, 30)] public float contrast;
-        [Range(-30, 30)] public float saturation;
+        [Header("Aerial perspective")]
+        [Range(500, 12000)] public float scaleHeight = 5200;
+        [Range(0, 1)] public float lowHazeFraction = .35f;
+        [Range(50, 2500)] public float lowHazeHeight = 850;
+        [Range(0, 1)] public float dawnTint;
     }
 }

@@ -8,21 +8,14 @@ namespace AzureFront.Lab
     // Reused for one render frame. Only include contacts visible to the local fleet.
     internal sealed class HudBattle
     {
-        internal struct Marker
-        {
-            internal bool visible, locked, hasRoute;
-            internal Vector3 position, goal, steering;
-            internal int target, hp;
-            internal float speed, quality;
-        }
-        internal readonly Marker[] markers;
+        internal readonly HudContact[] markers;
         internal DetectionManager.Warning warning;
         internal Vector3 own, pending;
-        internal int selected, minutes, group, orders;
+        internal int selected, minutes, group, orders, locks;
         internal bool commandMode, placing, assigned, lost;
         internal string Result, Summary;
 
-        internal HudBattle(int count) => markers = new Marker[count];
+        internal HudBattle(int count) => markers = new HudContact[count];
 
         // HUD slots always place the viewer first and friendlies before hostiles.
         internal HudBattle Capture(Network.FleetCodec feed, FlightState[] view, bool live)
@@ -40,6 +33,7 @@ namespace AzureFront.Lab
                     if (!live || !feed.visible[i] || (team == 0 && view[i].hullHp <= 0)) continue;
                     m.visible = true;
                     m.position = view[i].position;
+                    m.velocity = view[i].velocity;
                     m.quality = feed.quality[i];
                     m.target = -1;
                 }
@@ -49,10 +43,11 @@ namespace AzureFront.Lab
         internal HudBattle Capture(FjordDuel duel, FlightState[] view)
         {
             var control = duel.control[0];
-            var target = control.Active.Target;
+            var target = control.Missiles ? control.Top : control.Active.Target;
+            locks = control.Count;
             assigned = target != null;
             lost = assigned && !target.IsDetected;
-            group = control.Selected;
+            group = control.Missiles ? 2 : control.Selected;
             orders = (control.Groups[0].IsFiringEnabled ? 1 : 0) | (control.Groups[1].IsFiringEnabled ? 2 : 0);
             warning = duel.detection.warnings[0];
             own = view[0].position;
@@ -72,9 +67,11 @@ namespace AzureFront.Lab
                     var track = duel.Contact(i);
                     if (!track.IsDetected) continue;
                     m.visible = true;
+                    m.track = track;
+                    m.velocity = track.Velocity;
                     m.position = track.Position;
                     m.quality = track.Quality;
-                    m.locked = track == target;
+                    m.locked = control.Contains(track) || track == target;
                     continue;
                 }
                 ref var body = ref view[i];
@@ -82,7 +79,7 @@ namespace AzureFront.Lab
                 m.visible = body.hullHp > 0;
                 m.position = body.position;
                 m.hp = body.hullHp;
-                m.speed = body.velocity.magnitude;
+                m.velocity = body.velocity;
                 m.target = duel.Crewed(i) ? -1 : pilot.Target;
                 m.hasRoute = !duel.Crewed(i) && pilot.HasRoute;
                 m.goal = pilot.Goal;

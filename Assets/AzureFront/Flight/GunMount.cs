@@ -2,31 +2,34 @@ using UnityEngine;
 
 namespace AzureFront.Flight
 {
+    [System.Serializable]
+    public sealed class MountSettings
+    {
+        public Vector3 axis;
+        public float offset, length, radius, yaw, pitch, ceiling, spacing;
+        internal GunMount Create(Vector4[] deck) => new(axis, offset, length, radius, yaw, pitch, ceiling, spacing, deck);
+    }
+
     // Hull-local angles in degrees, X yaw and Y elevation.
     public readonly struct GunMount
     {
         public readonly Vector3 Axis;
         public readonly float Offset, Length, Radius, YawRate, ElevationRate, Ceiling;
-        public const float HalfSpacing = 0.96f;
-        readonly bool twin;
-        public static readonly GunMount Main = new(new(0, 7.8f, 5.570312f), 4.3f, 11.1f, 0.475f, 20, 40, 45, true);
-        public static readonly GunMount Defence = new(new(0, 14.26f, -18.698582f), 1.75f, 5.75f, 0.345f, 60, 80, 90);
+        public readonly float spacing;
+        readonly Vector4[] deck;
+        public static GunMount Main => VehicleRegistry.Default(false).Ship().Main;
+        public static GunMount Defence => VehicleRegistry.Default(false).Ship().Defence;
+        public static float HalfSpacing => Main.spacing;
         public static float SightRadius(float length) => 0.65f * length;
 
-        GunMount(Vector3 axis, float offset, float length, float radius, float yaw, float pitch, float max, bool twin = false)
+        internal GunMount(Vector3 axis, float offset, float length, float radius, float yaw, float pitch, float max, float spacing, Vector4[] deck)
         {
             Axis = axis; Offset = offset; Length = length; Radius = radius;
-            this.twin = twin;
+            this.spacing = spacing; this.deck = deck;
             YawRate = yaw; ElevationRate = pitch; Ceiling = max;
         }
 
         // Deck and superstructure proxies also work on a headless host.
-        static readonly Bounds[] Deck = {
-            Slab(6.8f,-43,46,5.95f), Slab(6.7f,-34,-.6f,7.95f),
-            Slab(6.1f,-34,-24.6f,8.95f), Slab(4.4f,-22,-4,10.95f),
-            Slab(2.2f,-20.3f,-6.4f,12.95f), Slab(2,-11,-7,17.2f)
-        };
-
         static Bounds Slab(float halfWidth, float back, float front, float height) =>
             new(new Vector3(0, height / 2, (back + front) / 2), new Vector3(2 * halfWidth, height, front - back));
 
@@ -41,8 +44,8 @@ namespace AzureFront.Flight
 
         public float Floor(float yaw)
         {
-            if (twin)
-                return Mathf.Max(BarrelFloor(yaw, -HalfSpacing), BarrelFloor(yaw, HalfSpacing));
+            if (spacing > 0)
+                return Mathf.Max(BarrelFloor(yaw, -spacing), BarrelFloor(yaw, spacing));
             return BarrelFloor(yaw, 0);
         }
 
@@ -51,8 +54,9 @@ namespace AzureFront.Flight
             Vector3 flat = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
             Vector3 pivot = Axis + Offset * flat + Vector3.Cross(Vector3.up, flat) * lateral;
             float floor = -90;
-            foreach (var box in Deck)
+            foreach (var slab in deck)
             {
+                var box = Slab(slab.x, slab.y, slab.z, slab.w);
                 float near = 0, far = Length;
                 Vector3 lo = box.min - Vector3.one * Radius, hi = box.max + Vector3.one * Radius;
                 if (!Clip(pivot.x, flat.x, lo.x, hi.x, ref near, ref far) ||
@@ -77,7 +81,7 @@ namespace AzureFront.Flight
         public Vector3 Joint(float yaw) => Axis + Quaternion.Euler(0, yaw, 0) * Vector3.forward * Offset;
         public Vector3 Muzzle(Vector2 angles, int barrel) =>
             Joint(angles.x) + Direction(angles) * Length +
-            Quaternion.Euler(0, angles.x, 0) * Vector3.right * (barrel == 2 ? 0 : barrel == 0 ? -HalfSpacing : HalfSpacing);
+            Quaternion.Euler(0, angles.x, 0) * Vector3.right * (barrel == 2 ? 0 : barrel == 0 ? -spacing : spacing);
         public static Vector3 Direction(Vector2 angles) =>
             Quaternion.Euler(-angles.y, angles.x, 0) * Vector3.forward;
 

@@ -23,37 +23,35 @@ namespace AzureFront.Match
         internal readonly RangeTarget[] targets;
 
         public LocalCombat(ITerrain map, Vector3 start, FireRange range = null,
-            FjordDuel duel = null, FighterFlight aircraft = null, bool groundRange = false)
+            FjordDuel duel = null, FighterFlight aircraft = null, bool groundRange = false, VehicleSpec vehicle = null)
         {
             this.map = map; this.duel = duel; home = start; this.aircraft = aircraft;
             world = range ?? new FireRange(Physics.defaultPhysicsScene, null, null);
-            if (map != null) world.Terrain = map.Ground;
+            if (map != null) world.Terrain = map;
             radar = duel?.detection ?? new DetectionManager(map, 2, 2, split: 1, extra: 48);
             int count = duel?.Count ?? 1;
             if (duel == null)
             {
-                var type = aircraft == null ? ContactType.Spear :
-                    aircraft.solver.systems.profile.prop ? ContactType.Recon : ContactType.Seablade;
+                var type = aircraft?.solver.data.vehicle ?? vehicle ?? AzureFront.Flight.VehicleRegistry.Default(false);
                 radar.units[0] = DetectableComponent.Create(type, 0);
-                radar.units[1] = DetectableComponent.Create(ContactType.Spear, 1);
+                radar.units[1] = DetectableComponent.Create(ContactType.Airship, 1);
                 radar.units[1].alive = false;
                 radar.sensors[0] = SensorComponent.Create(type);
-                radar.sensors[1] = SensorComponent.Create(ContactType.Spear);
+                radar.sensors[1] = SensorComponent.Create(ContactType.Airship);
             }
             volumes = new Collider[radar.units.Length];
-            ops = new CombatOperations(world, radar, count, Volume, null, aircraft?.solver.systems, groundRange ? 2 : 0);
+            ops = new CombatOperations(world, radar, count, Volume, null, aircraft?.solver.systems, groundRange ? VehicleRegistry.Ground.Count : 0, vehicle);
             if (groundRange)
             {
-                targets = new[] {
-                    new RangeTarget(RangeUnits.Tank(),0,new Vector3(-130,0,550),world,radar),
-                    new RangeTarget(RangeUnits.Depot(),1,new Vector3(150,0,740),world,radar)
-                };
+                targets = new RangeTarget[VehicleRegistry.Ground.Count];
+                for (int i = 0; i < targets.Length; i++)
+                    targets[i] = new RangeTarget(VehicleRegistry.Ground[i], i, targets.Length, world, radar);
                 ops.groundTargets = targets;
             }
             if (duel != null) { duel.operations = ops; return; }
-            trainer = new GameObject("Target drone").transform;
+            trainer = new GameObject(VehicleRegistry.Trainer.label).transform;
             var target = trainer.gameObject.AddComponent<BoxCollider>();
-            target.size = new Vector3(14, 6, 12);
+            target.size = VehicleRegistry.Trainer.target.modules[0].size;
             target.isTrigger = true;
             world.BindActor(target, ops.trainer);
             trainer.gameObject.SetActive(false);
@@ -99,15 +97,14 @@ namespace AzureFront.Match
         internal void ToggleTrainer(Vector3 origin, Quaternion rotation)
         {
             if (ops.Training) { ops.trainer.hp = 0; return; }
-            ops.beacon = origin + rotation * Vector3.forward * 1500;
+            ops.beacon = origin + rotation * VehicleRegistry.Trainer.target.home;
             ops.beacon.y = Mathf.Max(origin.y, ops.beacon.y, map != null ? map.Height(ops.beacon) + 60 : 60);
             trainer.position = ops.beacon;
-            ops.trainer.hp = 900;
+            ops.trainer.hp = VehicleRegistry.Trainer.target.modules[0].hp;
             trainer.gameObject.SetActive(true);
             radar.BeginFlight(1, world.StepIndex);
         }
 
-        // Match the rotated pavement extents used by FjordMap.Plane.
         bool AtBase(Vector3 position)
         {
             if (map == null) return false;
@@ -115,8 +112,7 @@ namespace AzureFront.Match
             {
                 if (duel != null && site.id[0] != 'B') continue;
                 var p = Quaternion.Euler(0, -site.yaw, 0) * (position - site.Position);
-                if (site.airfield ? p.x >= -34 && p.x <= 460 && Mathf.Abs(p.z) <= 1252 :
-                    Mathf.Abs(p.x) <= 170 && Mathf.Abs(p.z) <= 135) return true;
+                if (p.x >= site.Left && p.x <= site.Right && Mathf.Abs(p.z) <= site.HalfLength) return true;
             }
             return false;
         }
@@ -145,7 +141,7 @@ namespace AzureFront.Match
             ops.Act(states, duel?.control, tick);
         }
 
-        public bool AircraftTick(bool runway)
+        public bool AircraftTick(bool runway, bool cannon = false)
         {
             var body = aircraft.body;
             var sys = aircraft.solver.systems;
@@ -164,6 +160,7 @@ namespace AzureFront.Match
                 sys.Extended && sys.wheels[0].compression > 0 && sys.wheels[1].compression > 0 &&
                 body.linearVelocity.sqrMagnitude < 4 && !aircraft.solver.state[0].detached && !aircraft.solver.state[1].detached;
             Tick(single, world.StepIndex);
+            world.FixedGun(single[0], sys, body.centerOfMass, cannon && !sys.Locked);
             world.Step(true);
             return ops.airframe.hp > 0;
         }

@@ -12,7 +12,7 @@ namespace AzureFront.Lab
         const int Width = 394;
         static readonly string[] Names = { "OFF", "FPS", "DETAILED" };
         readonly float[] peaks = new float[50];
-        readonly VisualElement box = new() { name = "performancePanel" }, graph = new();
+        VisualElement box, graph;
         Label fps, frame, maximum, gameCpu, gameGpu, gameRam, pcCpu, pcGpu, pcRam;
         public Label ValueLabel;
         public string Caption => Names[mode];
@@ -40,6 +40,9 @@ namespace AzureFront.Lab
         HudActions actions;
         public void Attach(VisualElement root, bool inMenu)
         {
+            // UI Toolkit requires a live Unity context during element creation.
+            box = new VisualElement { name = "performancePanel" };
+            graph = new VisualElement();
             actions = GetComponentInParent<HudActions>();
             menu = inMenu;
             probe = Array.Exists(Environment.GetCommandLineArgs(), a => a.StartsWith("-af") && a.EndsWith("Probe"));

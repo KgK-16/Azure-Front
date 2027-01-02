@@ -4,92 +4,99 @@ using AzureFront.Lab;
 
 namespace AzureFront
 {
-    public sealed class FjordMap : MonoBehaviour, ITerrain
+    public sealed class FjordMap : MapView
     {
+#if UNITY_EDITOR
         public TextAsset heights, layout, splits;
+        public Texture2D relief;
+#endif
+        internal byte[] Samples { get; private set; }
+        internal byte[] Ranks { get; private set; }
+        Texture2D chart;
+        public override Texture2D Chart => chart;
+        HeightField field;
+        IslandTerrain islands;
+        Material tropical;
+        Texture2D normals;
+        internal Material SurfaceMaterial => tropical ? tropical : alpine;
+        public override ITerrain Terrain => (ITerrain)islands ?? field;
+        public override bool OpenWater => false;
         FjordSurface surface;
-        public Texture2D relief, pineAtlas, stands;
+        public Texture2D pineAtlas, stands;
         public Material alpine;
         public Shader seaShader, skyShader, forestShader, pavementShader;
         Mesh forestGrid;
         Material forest;
         MeshRenderer crowns;
-        Terrain land;
-        TerrainData data;
         Material sea, sky, pavement;
         readonly System.Collections.Generic.List<Mesh> planes = new();
-        public Renderer Water { get; private set; }
+        Renderer water;
+        public override Renderer Water => water;
 
-        [Serializable] public class Layout { public Site[] sites; }
-        public Site[] Sites { get; private set; }
-        public TerrainCollider Ground => land.GetComponent<TerrainCollider>();
-        public float Height(Vector3 p) => land.SampleHeight(p) + land.transform.position.y;
-        public const int N = 4097;
-        public const float Radius = 37500;
-        public static Vector3 StartPoint(int team) => team == 0 ? new Vector3(-37800, 1450, -37800) : new Vector3(37800, 2050, 37800);
-        public static float Bearing(int team) => team == 0 ? 45 : 225;
-
-        public System.Collections.IEnumerator Build(bool headless, Action<float> progress)
+        public const int N = MapDefinition.GridSamples;
+        public override System.Collections.IEnumerator Prepare(bool headless, Action<float> progress)
         {
-            Sites = JsonUtility.FromJson<Layout>(layout.text).sites;
-            var raw = heights.GetData<byte>();
-            if (raw.Length != N * N * 2) throw new InvalidOperationException("Expected 4097 x 4097 R16 LE");
-            // Upload rows in reusable strips. Keep the 4097th row exactly once.
-            data = new TerrainData { heightmapResolution = N, size = new Vector3(81920, 5000, 81920) };
-            const int rows = 128;
-            var elevation = new float[rows, N];
-            int i = 0;
-            for (int z = 0; z < N; z++)
+            var package = Definition;
+            // Keep file I/O off the rendered frame. The server needs heights only.
+            byte[] Read(string name) => System.IO.File.ReadAllBytes(package.FilePath(name));
+            System.Collections.IEnumerator upload;
+            if (package.Tiled)
             {
-                if (z == N - 1) elevation = new float[1, N];
-                int bz = Mathf.Min(z >> 4, 255);
-                int high = 0;
-                for (int x = 0; x < N; x++, i += 2)
+                if (headless) islands = new IslandTerrain(package,true);
+                else
                 {
-                    int sample = raw[i] + 256 * raw[i + 1];
-                    elevation[z % rows, x] = sample / 65535f;
-                    high = Mathf.Max(high, sample);
-                    if (x == 0 || (x & 15) != 0) continue;
-                    int bx = (x >> 4) - 1;
-                    float top = high / 65535f * 5000 - 999;
-                    peaks[bz, bx] = (z & 15) == 0 && z < N - 1 ? top : Mathf.Max(peaks[bz, bx], top);
-                    if (z > 0 && z < N - 1 && (z & 15) == 0)
-                        peaks[bz - 1, bx] = Mathf.Max(peaks[bz - 1, bx], top);
-                    high = sample;
+                    var job = System.Threading.Tasks.Task.Run(() =>
+                        (new IslandTerrain(package,false), Read("Normals.png"), Read("Relief.png")));
+                    while (!job.IsCompleted) yield return null;
+                    var result = job.GetAwaiter().GetResult();
+                    islands = result.Item1;
+                    normals = Decode(result.Item2,true);
+                    chart = Decode(result.Item3,false);
+                    tropical = new Material(alpine);
+                    tropical.SetTexture("_Massif",normals);
+                    tropical.SetFloat("_IslandSpan",package.span);
                 }
-                if (z % rows == rows - 1 || z == N - 1)
+                if (package.civil && !headless)
                 {
-                    data.SetHeightsDelayLOD(0, z - z % rows, elevation);
-                    if (!headless && (z + 1) % (4 * rows) == 0)
-                    {
-                        progress?.Invoke((z + 1) * .8f / N);
-                        yield return null;
-                    }
+                    pavement = new Material(pavementShader);
+                    pavement.SetInt("_FaceCull", (int)UnityEngine.Rendering.CullMode.Off);
                 }
+                upload = islands.Prepare(headless,progress,pavement);
             }
-            data.SyncHeightmap();
-            var obj = Terrain.CreateTerrainGameObject(data);
-            obj.name = "Fjord   /   20 m";
-            obj.layer = 30; // Dedicated terrain mask for batched visibility queries.
-            obj.transform.position = new Vector3(-40960, -1000, -40960);
-            land = obj.GetComponent<Terrain>();
-            if (!Ground) obj.AddComponent<TerrainCollider>().terrainData = data;
-            // Keep simulation heights independent of visual LOD.
-            land.drawHeightmap = false;
-            land.drawTreesAndFoliage = false;
+            else
+            {
+                if (headless) Samples = Read("Heights.bytes");
+                else
+                {
+                    var job = System.Threading.Tasks.Task.Run(() =>
+                        (Read("Heights.bytes"), Read("Splits.bytes"), Read("Relief.png")));
+                    while (!job.IsCompleted) yield return null;
+                    var result = job.GetAwaiter().GetResult();
+                    Samples = result.Item1;
+                    Ranks = result.Item2;
+                    if (Ranks.Length != N * N) throw new InvalidOperationException("Invalid subdivision grid");
+                    chart = Decode(result.Item3,false);
+                }
+                field = new HeightField(package, Samples);
+                upload = field.Prepare(package.label, headless, progress);
+            }
+            while (upload.MoveNext()) yield return upload.Current;
             if (headless) yield break;
             surface = new FjordSurface(this);
-            progress?.Invoke(.9f);
+            var meshes = surface.Prepare(progress);
+            while (meshes.MoveNext()) yield return meshes.Current;
+            progress?.Invoke(.99f);
             yield return null;
-            BuildForest();
+            if (field != null && package.templateForest) BuildForest();
             sky = new Material(skyShader);
             RenderSettings.skybox = sky;
             sea = new Material(seaShader);
-            Water = Plane("Fjord sea", null, -40960, 40960, 40960, sea);
+            float extent = package.Tiled ? package.Radius + 125000 : 40960;
+            water = Plane(package.label + " sea", null, -extent, extent, extent, sea);
+            if (package.Tiled) yield break;
             pavement = new Material(pavementShader);
-            foreach (var site in Sites)
-                if (site.airfield) Plane(site.id, site, -34, 460, 1252, pavement);
-                else Plane(site.id, site, -170, 170, 135, pavement);
+            foreach (var site in field.Sites)
+                Plane(site.id, site, site.Left, site.Right, site.HalfLength, pavement);
         }
 
         // The shader anchors these crown slots to world cells. See Docs/Decisions/Alpine.md.
@@ -129,7 +136,7 @@ namespace AzureFront
             forest = new Material(forestShader);
             forest.SetTexture("_Stand", stands);
             forest.SetTexture("_Pines", pineAtlas);
-            forest.SetTexture("_Ground", data.heightmapTexture);
+            forest.SetTexture("_Ground", field.HeightTexture);
             forest.SetTexture("_Catchments", alpine.GetTexture("_Catchments"));
             forest.SetTexture("_Massif", alpine.GetTexture("_Massif"));
             var obj = new GameObject("Fjord woodland");
@@ -149,51 +156,12 @@ namespace AzureFront
             bool visible = false;
             if (eye.y <= 2800)
             {
-                int xmax = Block(eye.x + 2050), zmax = Block(eye.z + 2050);
-                for (int z = Block(eye.z - 2050); z <= zmax && !visible; z++)
-                    for (int x = Block(eye.x - 2050); x <= xmax; x++)
-                        if (peaks[z, x] >= 0) { visible = true; break; }
+                int xmax = HeightField.Block(eye.x + 2050), zmax = HeightField.Block(eye.z + 2050);
+                for (int z = HeightField.Block(eye.z - 2050); z <= zmax && !visible; z++)
+                    for (int x = HeightField.Block(eye.x - 2050); x <= xmax; x++)
+                        if (field.BlockPeak(x, z) >= 0) { visible = true; break; }
             }
             if (crowns.enabled != visible) crowns.enabled = visible;
-        }
-
-        // Full-resolution collision is needed only below the highest point in the crossed blocks.
-        // Each 320 m block includes the outer row and column of its neighbours.
-        readonly float[,] peaks = new float[256, 256];
-        // Bound each short segment by all terrain vertices supporting its cells.
-        public float RoutePeak(Vector3 a, Vector3 b)
-        {
-            var raw = heights.GetData<byte>();
-            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.z - a.z)) / 20));
-            int high = 0;
-            static int Cell(float v) => Mathf.Clamp(Mathf.FloorToInt((v + 40960) / 20), 0, N - 2);
-            int x = Cell(a.x), z = Cell(a.z);
-            for (int i = 1; i <= steps; i++)
-            {
-                var p = Vector3.Lerp(a, b, (float)i / steps);
-                int u = Cell(p.x), v = Cell(p.z);
-                for (int row = Mathf.Min(z, v); row <= Mathf.Max(z, v) + 1; row++)
-                    for (int col = Mathf.Min(x, u); col <= Mathf.Max(x, u) + 1; col++)
-                    {
-                        int offset = 2 * (row * N + col);
-                        high = Mathf.Max(high, raw[offset] + 256 * raw[offset + 1]);
-                    }
-                x = u; z = v;
-            }
-            return Mathf.Max(0, high / 65535f * 5000 - 999);
-        }
-
-        static int Block(float v) => Mathf.Clamp(Mathf.FloorToInt((v + 40960) / 320), 0, 255);
-        public float BlockPeak(int x, int z) => peaks[z, x];
-        public bool NearGround(Vector3 a, Vector3 b)
-        {
-            float low = Mathf.Min(a.y, b.y);
-            int x0 = Block(Mathf.Min(a.x, b.x)), x1 = Block(Mathf.Max(a.x, b.x));
-            int z0 = Block(Mathf.Min(a.z, b.z)), z1 = Block(Mathf.Max(a.z, b.z));
-            for (int z = z0; z <= z1; z++)
-                for (int x = x0; x <= x1; x++)
-                    if (low <= peaks[z, x]) return true;
-            return false;
         }
 
         // A single draw per site. The same footprint is used in each depth and color pass.
@@ -221,41 +189,34 @@ namespace AzureFront
             var renderer = obj.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            renderer.receiveShadows = site != null;
             return renderer;
         }
 
-        public static Rect Bounds
+        static Texture2D Decode(byte[] bytes, bool linear)
         {
-            get
-            {
-                float side = Mathf.Min(Screen.width - 24, Screen.height - 98);
-                return new Rect((Screen.width - side) * .5f, 45, side, side);
-            }
+            var image = new Texture2D(2,2,TextureFormat.RGBA32,true,linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = linear ? 4 : 1 };
+            if (image.LoadImage(bytes,true)) return image;
+            Destroy(image);
+            throw new InvalidOperationException("Invalid map image");
         }
 
-        public Vector3 Point(Vector2 screen)
-        {
-            Vector3 p = SeaPoint(screen);
-            p.y += Mathf.Max(0, Height(p));
-            return p;
-        }
-
-        public static Vector3 SeaPoint(Vector2 screen)
-        {
-            Rect r = Bounds;
-            return new Vector3((screen.x - r.center.x) * 75000 / r.width, 440, (r.center.y - screen.y) * 75000 / r.height);
-        }
+        internal override void PrepareView(Camera camera) => surface?.Select(camera);
 
         void OnDestroy()
         {
             surface?.Dispose();
+            if (chart) Destroy(chart);
             if (forestGrid) Destroy(forestGrid);
             if (forest) Destroy(forest);
-            if (data) Destroy(data);
+            field?.Dispose();
+            islands?.Dispose();
+            if (tropical) Destroy(tropical);
+            if (normals) Destroy(normals);
             foreach (var plane in planes) Destroy(plane);
             if (pavement) Destroy(pavement);
             if (sea) Destroy(sea);
+            if (sky && RenderSettings.skybox == sky) RenderSettings.skybox = null;
             if (sky) Destroy(sky);
         }
     }

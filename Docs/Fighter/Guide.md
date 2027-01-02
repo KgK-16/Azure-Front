@@ -53,4 +53,4 @@ Pitch rotators have 10° range, mirrored input inversion and a source speed of 0
 
 ## Controls and camera
 
-See [flight systems and diagnostics](Foundation.md), [controls](../../README.md) and [camera settings](../../Assets/AzureFront/Lab/Resources/SeabladeView.json). Rerun the baker after extracting the two fighters because extraction updates wheel paths and doors in Systems.json.
+See [flight systems and diagnostics](Foundation.md), [controls](../../README.md) and [camera settings](../../Assets/AzureFront/Lab/Resources/AircraftView.json). Rerun the baker after extracting the two fighters because extraction updates wheel paths and doors in Systems.json.

@@ -1,11 +1,13 @@
+using AzureFront.Flight;
 namespace AzureFront.Sensors
 {
     public struct SensorComponent
     {
         public float radar, optics, weather, halfArc, maxElevation, clutterHeight, clutter;
-        public static SensorComponent Create(ContactType type) => new()
+        public static SensorComponent Create(ContactType type) => Create(VehicleRegistry.Default(false));
+        public static SensorComponent Create(VehicleSpec vehicle) => new()
         {
-            radar = type == ContactType.Spear ? 100000 : type == ContactType.Seablade ? 60000 : 0,
+            radar = vehicle.radar,
             optics = 12000,
             weather = 1,
             halfArc = 180,

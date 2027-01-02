@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a27306391b31d847af479961fbbc73f, type: 3}
+  m_Name: Air
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.WeaponCue
+  eventId: weapons.air.burst
+  mode: 1
+  layers:
+  - role: 3
+    clip: {fileID: 8300000, guid: fb31f78bcf7b4a9469336bd5bab42450, type: 3}
+    gain: 0.5
+  - role: 4
+    clip: {fileID: 8300000, guid: c134e7dde40624a4b9ae17876c8af870, type: 3}
+    gain: 1
+  - role: 5
+    clip: {fileID: 8300000, guid: 3c020ca9dbee5054a896818e2fccec29, type: 3}
+    gain: 1
+  - role: 6
+    clip: {fileID: 8300000, guid: f52790d470829174bb55ad2af84bbdc7, type: 3}
+    gain: 1
+  - role: 7
+    clip: {fileID: 8300000, guid: 52ed5d2331baed44fb0c1b57f35e9727, type: 3}
+    gain: 1

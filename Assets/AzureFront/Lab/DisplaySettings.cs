@@ -148,6 +148,11 @@ namespace AzureFront.Lab
                 note.AddToClassList("videoNote");
                 page.Add(note);
             }
+            Selector("aa", "Anti-aliasing", WorldRendering.Label, direction =>
+            {
+                WorldRendering.Cycle(direction);
+                ShowVideo();
+            });
             Option("applyVideo", "Apply", ApplyVideo);
             Option("back", "Back", Settings, "ESC");
         }

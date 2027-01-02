@@ -35,14 +35,11 @@ namespace AzureFront.Combat
         public float size;
     }
 
-    public enum BattleSound { Main, Defence, Impact, Blast, Launch }
-
-    [Serializable]
+    // Value copy for clients consuming multiple fixed steps in one render frame.
     public struct SoundEvent
     {
-        public int serial, step;
-        public Vector3 position;
-        public BattleSound sound;
+        public int step;
+        public BattleEvent item;
     }
 
     [Serializable]
@@ -52,20 +49,12 @@ namespace AzureFront.Combat
         public GunStatus[] guns = new GunStatus[2];
         public int[] hp = new int[6];
         public List<Trace> traces = new(1024);
-        public List<SoundEvent> sounds = new(32);
-        int soundSerial;
+        [NonSerialized] public readonly List<SoundEvent> sounds = new(256);
         internal void QueueSound(BattleEvent item, int tick)
         {
-            BattleSound sound;
-            switch (item.kind)
-            {
-                case BattleEventKind.Fired: sound = item.round == Round.APDS20 ? BattleSound.Defence : BattleSound.Main; break;
-                case BattleEventKind.Impact: sound = BattleSound.Impact; break;
-                case BattleEventKind.Blast: sound = BattleSound.Blast; break;
-                case BattleEventKind.Launched: sound = BattleSound.Launch; break;
-                default: return;
-            }
-            sounds.Add(new SoundEvent { serial = ++soundSerial, step = tick, sound = sound, position = item.point });
+            if (item.kind is BattleEventKind.Fired or BattleEventKind.Launched or
+                BattleEventKind.Impact or BattleEventKind.Blast)
+                sounds.Add(new SoundEvent { step = tick, item = item });
         }
     }
 
@@ -134,8 +123,7 @@ namespace AzureFront.Combat
         internal int SurfaceTests => contacts.SurfaceTests;
         readonly Collider[] nearby = new Collider[1];
         public ContactSearch Search { get; set; } = ContactSearch.Hybrid;
-        public TerrainCollider Terrain { get; set; }
-        public Func<Vector3, Vector3, bool> NearGround { get; set; }
+        public ITerrain Terrain { get; set; }
         internal int CastsThisStep { get; private set; }
         internal float GridOccupancy => grid?.OccupiedFraction() ?? 0;
         internal static int ShellBytes => System.Runtime.InteropServices.Marshal.SizeOf<Shell>();
@@ -144,6 +132,7 @@ namespace AzureFront.Combat
         readonly Transform[,] engines;
         readonly Vector2[,] engineAngles;
         internal bool RecordTraces = true;
+        internal bool RecordSounds;
         readonly SpearSetup setup;
         public const float Dt = SimulationTime.Step;
         public const int TracerTicks = 80;
@@ -299,7 +288,7 @@ namespace AzureFront.Combat
         {
             if (barrel < 0) return;
             BeginStep();
-            var mount = barrel == 2 ? GunMount.Defence : GunMount.Main;
+            var mount = barrel == 2 ? setup.Defence : setup.Main;
             Vector2 angles = barrel == 2 ? ship.defenceGun : ship.mainGun;
             Vector3 arm = ship.rotation * mount.Muzzle(angles, barrel);
             Vector3 forward = ship.rotation * GunMount.Direction(angles);
@@ -311,6 +300,42 @@ namespace AzureFront.Combat
                 Vector3 right = Vector3.Cross(forward, Vector3.up).normalized;
                 forward = (forward + .00075f * (right * Mathf.Cos(angle) + Vector3.Cross(right, forward) * Mathf.Sin(angle))).normalized;
             }
+            EmitShell(id, ship, barrel, round, arm, forward, muzzle);
+        }
+
+        // A local retry owns the entire range, including rounds still in flight.
+        internal void ResetSortieShots()
+        {
+            for (int i = shells.Count - 1; i >= 0; i--) RemoveShell(i);
+            bursts.Clear();
+            frame.traces.Clear();
+            frame.sounds.Clear();
+            frame.events.Clear();
+        }
+
+        internal void FixedGun(FlightState ship, FlightSystems sys, Vector3 center, bool held)
+        {
+            var gun = sys.Vehicle.cannon;
+            if (gun == null || gun.capacity <= 0) return;
+            if (!held) sys.burstCount = 0;
+            if (sys.gunDelay > 0) sys.gunDelay--;
+            if (!held || sys.gunDelay > 0 || sys.rounds <= 0 || ship.hullHp <= 0) return;
+            var arm = ship.rotation * (gun.muzzle - center);
+            float phase = sys.rounds * 2.399963f;
+            var offset = new Vector3(Mathf.Cos(phase), Mathf.Sin(phase), 0) * Mathf.Tan(gun.spread * Mathf.Deg2Rad);
+            var forward = ship.rotation * (Vector3.forward + offset).normalized;
+            EmitShell(0, ship, 2, WeaponRegistry.Find(gun.ammo), arm, forward, ship.position + arm);
+            sys.rounds--;
+            sys.gunDelay = gun.interval;
+            if (++sys.burstCount >= gun.burst)
+            {
+                sys.burstCount = 0;
+                sys.gunDelay = gun.pause;
+            }
+        }
+
+        void EmitShell(int id, FlightState ship, int barrel, Round round, Vector3 arm, Vector3 forward, Vector3 muzzle)
+        {
             var ammo = Ammunition.For(round);
             Vector3 velocity = LaunchVelocity(ship, arm, forward, ammo.speed);
             int launchId = StepIndex * weapons.Length + id;
@@ -380,7 +405,7 @@ namespace AzureFront.Combat
                 if (fx.size <= 0) bursts.RemoveAt(i); else bursts[i] = fx;
             }
             for (int i = 0; i < weapons.Length; i++) frame.guns[i] = weapons[i].status;
-            if (RecordTraces)
+            if (RecordSounds)
                 for (int i = 0; i < frame.events.Count; i++) frame.QueueSound(frame.events[i], StepIndex);
             StepIndex++;
             completed = true;
@@ -431,7 +456,7 @@ namespace AzureFront.Combat
             Vector3 path = s.p - from;
             bool objects = !Detached && MayHit(from, path);
             bool water = s.p.y <= 0 || from.y <= 0;
-            bool terrain = Terrain != null && (NearGround == null || NearGround(from, s.p));
+            bool terrain = Terrain != null && Terrain.NearGround(from, s.p);
             if (!Detached && !objects && !water && !terrain) return true;
             float distance = path.magnitude;
             if (distance < 0.00001f) return !water;
@@ -464,7 +489,7 @@ namespace AzureFront.Combat
 
             s.p = index < 0 ? from + direction * best : hit.point;
             if (index < 0 && !ground) s.point.position.y = 0;
-            bool small = s.type == Round.APDS20;
+            bool small = s.type == GunSet.Current.Small;
             frame.events.Add(BattleEventKind.Impact, s.owner, s.p, s.type);
             bursts.Add(new Trace { a = s.p, b = Vector3.up, kind = index < 0 && !ground ? TraceKind.Water : TraceKind.Impact, size = small ? 0.48f : 1 });
             if (index < 0)
@@ -472,12 +497,15 @@ namespace AzureFront.Combat
                 Blast(s, ammo, null, self, source);
                 return false;
             }
-            if (target.ship >= 0 && s.type == Round.AP203)
+            if (target.ship >= 0 && s.type == GunSet.Current.Main)
             {
                 Penetrate(s, target, direction, hit);
                 return false;
             }
             var outcome = ammo.Resolve(target.armour, direction, hit.normal);
+            // Contact fuzes detonate even on a grazing hit. Armor still gates direct damage.
+            if (outcome == Result.Ricochet && source != null && WeaponRegistry.Data(s.type).detonateOnContact)
+                outcome = ammo.penetration >= target.armour ? Result.Penetrated : Result.Blocked;
             if (outcome == Result.Ricochet)
             {
                 Vector3 reflected = Vector3.Reflect(s.v, hit.normal) * Dt;

@@ -4,22 +4,22 @@ using UnityEngine.InputSystem;
 
 namespace AzureFront.Lab
 {
-    // Commands are world directions. Only the view reads the filtered camera basis.
+    // Commands are world directions. Camera angles are independent of flight commands.
     internal sealed class FighterGuidance
     {
-        // JsonUtility populates the serialized fields from SeabladeView.
+        // JsonUtility populates the serialized fields from AircraftView.
 #pragma warning disable CS0649
         [System.Serializable]
         sealed class Tuning
         {
             public float sensitivity, orbitSensitivity, distance, minimumZoom, maximumZoom, fov;
-            public float framing, downAngle, lookAhead, damping, rollCoupling;
+            public float downAngle, lookAhead, damping;
             public float releaseSeconds;
         }
 
 #pragma warning restore CS0649
         readonly BattleTuning assistance = BattleTuning.Current;
-        readonly Tuning tune = JsonUtility.FromJson<Tuning>(Resources.Load<TextAsset>("SeabladeView").text);
+        readonly Tuning tune = JsonUtility.FromJson<Tuning>(Resources.Load<TextAsset>("AircraftView").text);
         internal const string ModeKey = "AzureFront.Seablade.Keyboard";
         internal enum Scheme { Mouse, Keyboard, Manual }
         internal static Scheme Mode = Scheme.Keyboard;
@@ -31,39 +31,46 @@ namespace AzureFront.Lab
             Scheme.Keyboard => "Keyboard",
             _ => "Full manual"
         };
-        public bool Assisted => Mode == Scheme.Mouse;
+        internal bool Direct;
+        public bool Assisted => !Direct && Mode == Scheme.Mouse;
         public Vector3 Target { get; private set; }
         Vector3 input, held, manual, authority, guided;
-        Vector2 orbit;
-        Quaternion basis;
+        Vector2 orbit, viewAngles;
         float range, zoom;
-        bool free, discard, resetView;
+        bool dragging, discard, trackAim;
+
+        Vector2 RearView(Vector3 forward)
+        {
+            float yaw = forward.x * forward.x + forward.z * forward.z < .0001f
+                ? viewAngles.x : Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            return new Vector2(viewAngles.x + Mathf.DeltaAngle(viewAngles.x, yaw), tune.downAngle);
+        }
 
         public void Reset(Quaternion rotation)
         {
-            Limit = true;
+            Limit = !Direct;
             guided = Target = rotation * Vector3.forward;
-            basis = rotation;
             manual = authority = Vector3.zero;
-            orbit = Vector2.zero;
+            viewAngles = orbit = RearView(Target);
             range = zoom = tune.distance;
-            resetView = true;
+            trackAim = Assisted;
             Suspend();
         }
 
         public void Suspend()
         {
             input = held = Vector3.zero;
-            free = false;
+            dragging = false;
             discard = true;
         }
 
         public void Read(HudActions k, Mouse mouse, Vector3 forward)
         {
-            if (k.Pressed("Limit")) Limit = !Limit;
-            if (k.Pressed("Assist"))
+            if (!Direct && k.Pressed("Limit")) Limit = !Limit;
+            if (!Direct && k.Pressed("Assist"))
             {
                 Mode = Next(Mode);
+                trackAim = Assisted;
                 guided = Target = forward;
                 discard = true;
             }
@@ -73,21 +80,39 @@ namespace AzureFront.Lab
             bool rudderL = k.Held("YawLeft"), rudderR = k.Held("YawRight");
             input = new(Axis(up, down), Axis(right, left), Axis(rudderR, rudderL));
             held = new(up || down ? 1 : 0, left || right ? 1 : 0, rudderL || rudderR ? 1 : 0);
-            bool wasFree = free;
-            free = !Assisted || (mouse != null && mouse.rightButton.isPressed);
-            if (mouse == null) return;
-            zoom = Mathf.Clamp(zoom - mouse.scroll.ReadValue().y * .025f, tune.minimumZoom, tune.maximumZoom);
-            var delta = mouse.delta.ReadValue();
-            if (Gamepad.current != null) delta += Gamepad.current.rightStick.ReadValue() * (1000 * Time.deltaTime);
-            if (discard || (wasFree && !free)) delta = Vector2.zero;
+            bool released = dragging && (mouse == null || !mouse.leftButton.isPressed);
+            dragging = mouse != null && mouse.leftButton.isPressed;
+            var delta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+            if (discard || released) delta = Vector2.zero;
             discard = false;
-            if (!Assisted && mouse.rightButton.wasPressedThisFrame) orbit = Vector2.zero;
-            else if (free)
+            if (mouse != null)
             {
-                orbit.x = Mathf.DeltaAngle(0, orbit.x + delta.x * tune.orbitSensitivity);
-                orbit.y = Mathf.Clamp(orbit.y - delta.y * tune.orbitSensitivity, -82, 82);
+                float wheel = mouse.scroll.ReadValue().y;
+                zoom = Mathf.Clamp(zoom - wheel * .025f, tune.minimumZoom, tune.maximumZoom);
+                if (mouse.rightButton.wasPressedThisFrame)
+                {
+                    orbit = RearView(forward);
+                    trackAim = Assisted;
+                    return;
+                }
             }
-            else if (Assisted && delta.sqrMagnitude > 0)
+
+            var stick = Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+            if (dragging || (!Assisted && stick.sqrMagnitude > 0))
+            {
+                if (trackAim) orbit = viewAngles;
+                trackAim = false;
+                // Mouse deltas already represent travel since the previous frame.
+                float dpi = Screen.dpi > 0 ? Screen.dpi : 96f;
+                var travel = dragging ? delta * (tune.orbitSensitivity / dpi) : Vector2.zero;
+                travel += stick * (160f * Time.unscaledDeltaTime);
+                orbit.x += travel.x;
+                orbit.y = Mathf.Clamp(orbit.y - travel.y, -89, 89);
+                return;
+            }
+
+            delta += stick * (1000 * Time.deltaTime);
+            if (Assisted && delta.sqrMagnitude > 0)
             {
                 float heading = Mathf.Atan2(Target.x, Target.z) * Mathf.Rad2Deg + delta.x * tune.sensitivity;
                 float elevation = Mathf.Asin(Mathf.Clamp(Target.y, -1, 1)) * Mathf.Rad2Deg + delta.y * tune.sensitivity;
@@ -107,19 +132,16 @@ namespace AzureFront.Lab
         // Aircraft rates are positive nose up, right bank and right yaw.
         public Vector3 Command(FighterFlight plane, float dt)
         {
+            if (plane.solver.systems.Locked) return Demand = Vector3.zero;
+            if (!plane.solver.data.vehicle.fbw.enabled) return Demand = input;
             if (Mode == Scheme.Manual && LaunchRequest.FighterProbeActive) return input;
             var solver = plane.solver;
-            var profile = solver.data.profile;
+            var profile = solver.data.vehicle.fbw;
             var body = plane.body;
             var q = body.rotation;
             var inverse = Quaternion.Inverse(q);
-            var omega = inverse * plane.Angular;
-            var rates = new Vector3(-omega.x, -omega.z, omega.y);
             var v = inverse * plane.Velocity;
             float speed = v.magnitude;
-            float alpha = Mathf.Atan2(-v.y, v.z) * Mathf.Rad2Deg;
-            float wing = alpha - solver.data.stations[0].rotation.x;
-            float slip = Mathf.Atan2(v.x, Mathf.Max(1, v.z));
             float density = solver.Atmosphere(body.position.y, out _);
             float reference = solver.data.speed_mps;
             float ratio = Mathf.Clamp(speed / reference, .3f, 3) * Mathf.Sqrt(density / .91f);
@@ -129,6 +151,8 @@ namespace AzureFront.Lab
             var request = input;
             if (Assisted)
             {
+                var omega = inverse * plane.Angular;
+                var rates = new Vector3(-omega.x, -omega.z, omega.y);
                 guided = Vector3.Slerp(guided, Target, 1 - Mathf.Exp(-assistance.aimRate * dt));
                 var aim = inverse * guided;
                 // Blend nose and flight path errors without chasing sideways drift.
@@ -153,105 +177,46 @@ namespace AzureFront.Lab
                     request[i] = Mathf.Lerp(request[i], manual[i], authority[i]);
                 }
             }
-            if (solver.systems.Locked) request = Vector3.zero;
-            // Invert the clean lift slope about the authored trim. No altitude reference.
-            float flap = solver.systems.flap;
-            float incidence = -solver.data.stations[0].rotation.x;
-            float scale = density * speed * speed / (.909f * reference * reference) * solver.data.kg / body.mass;
-            float vertical = (q * Vector3.up).y;
-            float baseLoad = solver.systems.Extended ? Mathf.InverseLerp(30, 75, speed) : 1;
-            float neutral = (vertical * Mathf.Cos(alpha * Mathf.Deg2Rad)
-                + (q * Vector3.forward).y * Mathf.Sin(alpha * Mathf.Deg2Rad)) * baseLoad;
-            // Reserve post-stall travel for deliberate large commands with protection off.
-            float available = profile.upper - 1;
-            if (!Limit) available = Mathf.Lerp(available, 22, Mathf.InverseLerp(.7f, 1, Mathf.Abs(request.x)));
-            float capacity = scale * (1 + .17f * flap) * available / incidence;
-            float upper = Mathf.Min(profile.maxG, capacity);
-            float lower = -Mathf.Min(profile.minG, capacity);
-            float load = Mathf.Lerp(Mathf.Clamp(neutral, lower, upper), request.x > 0 ? upper : lower, Mathf.Abs(request.x));
-            float slope = incidence / (Mathf.Max(.08f, scale) * (1 + .17f * flap));
-            float clean = load * slope;
-            float maxAlpha = Limit ? profile.upper - 1 : 22;
-            float minAlpha = Limit ? profile.lower : -19;
-            float desiredWing = Mathf.Clamp(clean, minAlpha, maxAlpha) * (1 + .19f * flap) - 4 * flap;
-            // Fuselage normal force shares the lift slope around the trim condition.
-            float desiredBody = (desiredWing - incidence) / (1 + profile.bodySlope);
-            float desiredG = Mathf.Clamp(clean, minAlpha, maxAlpha) / slope;
-            float pitchRate = (desiredG - neutral) * 9.81f / Mathf.Max(40, speed);
-            // Follow moving incidence trim while accelerating, without holding altitude.
-            float longitudinal = solver.Force.z / body.mass;
-            pitchRate -= Mathf.Clamp(2 * clean * longitudinal / Mathf.Max(60, speed), -2, 2) * Mathf.Deg2Rad;
-            float bankRadians = Bank(q) * Mathf.Deg2Rad;
-            float coordination = 9.81f * Mathf.Sin(bankRadians) / Mathf.Max(speed, 45);
-            float slipTarget = -request.z * .10f;
-            var target = new Vector3(pitchRate, request.y * rollLimit, coordination);
-            float gain = Mathf.Clamp(reference / Mathf.Max(40, speed), .35f, 1.5f);
-            // Tail incidence balances wing moment. Add local flow from pitch rotation.
-            float lever = -solver.data.stations[2].position.z;
-            float tailFlow = lever * pitchRate * Mathf.Rad2Deg / Mathf.Max(45, speed);
-            // Thrust along a nose-down body axis contributes a downward load.
-            if (desiredBody < 0)
-                desiredBody -= profile.thrustCorrection * desiredBody * slope * Mathf.Deg2Rad * Mathf.Clamp01(longitudinal / 9.81f);
-            // Empirical high-speed correction to the linearized Seablade trim curve.
-            float lookup = Mathf.Clamp(-desiredBody, 0, profile.trimCurve.Length - 1);
-            int k = Mathf.Min((int)lookup, profile.trimCurve.Length - 2);
-            desiredBody += Mathf.Lerp(profile.trimCurve[k], profile.trimCurve[k + 1], lookup - k);
-            float trim = profile.trimSlope * desiredBody + tailFlow * .089f - .055f * flap;
-            if (desiredBody > 0) trim -= desiredBody * .026f;
-            float pitch = trim + (desiredBody - alpha) * .068f + (pitchRate - rates.x) * 1.37f * gain;
-            float rollFeed = target.y * reference / Mathf.Max(45, speed) / profile.rollReference;
-            float roll = rollFeed + (target.y - rates.y) * .43f * gain;
-            float yaw = request.z * .72f + (slip - slipTarget) * 2.1f + (coordination - rates.z) * 1.85f * gain;
-            var axes = new Vector3(pitch, roll, yaw);
-            float blend = Mathf.InverseLerp(20, 50, v.z) * profile.assist;
-            axes = Vector3.Lerp(request, axes, blend);
+            bool skip = false;
 #if UNITY_EDITOR
-            if (SkipTrim) axes.x -= trim * Mathf.InverseLerp(20, 50, v.z);
+            skip = SkipTrim;
 #endif
-            // Preserve neutral feedforward even with reduced stabilization.
-            axes.x += trim * (1 - profile.assist) * Mathf.InverseLerp(20, 50, v.z);
-            if (Limit && v.z > 20)
-            {
-                float prediction = wing + (rates.x - pitchRate) * 9;
-                float high = profile.upper + flap;
-                axes.x -= Mathf.Clamp((prediction - high) * .105f, 0, .8f);
-                axes.x += Mathf.Clamp((profile.lower - prediction) * .105f, 0, .8f);
-            }
-            Demand = target;
-            for (int i = 0; i < 3; i++) axes[i] = Mathf.Clamp(axes[i], -1, 1);
+            var axes = profile.Resolve(plane, request, Limit, skip, density, rollLimit, out var demand);
+            Demand = demand;
             return axes;
         }
 
-        public void Follow(Camera camera, Transform root, FjordMap terrain)
+        public void Follow(Camera camera, Transform root, ITerrain terrain)
         {
             float dt = Time.unscaledDeltaTime;
-            float smooth = resetView ? 1 : 1 - Mathf.Exp(-tune.damping * dt);
-            var forward = Vector3.Slerp(root.forward, Assisted ? Target : root.forward, tune.lookAhead);
-            // Parallel transport at the poles, then unwind residual roll at a bounded speed.
-            forward = Vector3.Slerp(basis * Vector3.forward, forward, smooth);
-            var carried = Quaternion.FromToRotation(basis * Vector3.forward, forward) * basis;
-            var right = Vector3.Cross(Vector3.up, forward);
-            float level = Vector3.SignedAngle(carried * Vector3.right, right, forward);
-            float maxStep = 115 * dt * Mathf.InverseLerp(.03f, .32f, right.magnitude);
-            var reference = Quaternion.AngleAxis(Mathf.Clamp(level * smooth, -maxStep, maxStep), forward) * carried;
-            basis = reference;
-            if (Assisted && !free) orbit = Vector2.Lerp(orbit, Vector2.zero, 1 - Mathf.Exp(-9 * dt));
+            float smooth = 1 - Mathf.Exp(-tune.damping * dt);
+            if (Assisted && trackAim)
+            {
+                var forward = Vector3.Slerp(root.forward, Target, tune.lookAhead);
+                orbit = RearView(forward);
+                orbit.y = Mathf.Clamp(orbit.y - Mathf.Asin(Mathf.Clamp(forward.y, -1, 1)) * Mathf.Rad2Deg, -89, 89);
+            }
+            // Only the pivot follows the airframe during free orbit. Keep the horizon level.
+            // Keep rapid drags in their original direction even across multiple turns.
+            viewAngles.x = Mathf.Lerp(viewAngles.x, orbit.x, smooth);
+            float turns = Mathf.Round(viewAngles.x / 360) * 360;
+            viewAngles.x -= turns;
+            orbit.x -= turns;
+            viewAngles.y = Mathf.Lerp(viewAngles.y, orbit.y, smooth);
             range = Mathf.Lerp(range, zoom, smooth);
             camera.fieldOfView = tune.fov;
-            float lean = -tune.rollCoupling * Mathf.Sin(Bank(root.rotation) * Mathf.Deg2Rad) * Mathf.Rad2Deg;
-            var view = basis * Quaternion.Euler(tune.downAngle + orbit.y, orbit.x, lean);
-            var focus = root.position + view * Vector3.up * (range * tune.framing);
+            var view = Quaternion.Euler(viewAngles.y, viewAngles.x, 0);
+            var focus = root.position;
             var pos = focus - view * Vector3.forward * range;
-            float floor = Mathf.Max(0, terrain ? terrain.Height(pos) : 0);
-            if (terrain && Physics.Linecast(focus, pos, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            float floor = Mathf.Max(0, terrain != null ? terrain.Height(pos) : 0);
+            if (terrain != null && Physics.Linecast(focus, pos, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 floor = Mathf.Max(floor, hit.point.y);
-            if (pos.y < floor + 3)
+            if (pos.y < floor + .5f)
             {
-                pos.y = floor + 3;
-                view = Quaternion.LookRotation(focus - pos, view * Vector3.up);
+                pos.y = floor + .5f;
+                view = Quaternion.LookRotation(focus - pos, Vector3.up);
             }
             camera.transform.SetPositionAndRotation(pos, view);
-            resetView = false;
         }
     }
 }

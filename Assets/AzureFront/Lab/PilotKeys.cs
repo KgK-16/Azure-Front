@@ -7,16 +7,17 @@ namespace AzureFront.Lab
     {
         static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
 
-        internal static void Read(ref PilotCommand input, HudActions k, Mouse mouse = null)
+        internal static void Read(ref PilotCommand input, HudActions k, Mouse mouse = null, bool missiles = false)
         {
             var m = mouse ?? Mouse.current;
             input.freeLook = m?.rightButton.isPressed == true;
-            input.firing = m?.leftButton.isPressed == true || k.Held("Fire");
-            if (m?.leftButton.wasPressedThisFrame == true || k.Pressed("Fire")) input.trigger++;
+            input.firing = !missiles && (m?.leftButton.isPressed == true || k.Held("Fire"));
+            if (!missiles && (m?.leftButton.wasPressedThisFrame == true || k.Pressed("Fire"))) input.trigger++;
             input.throttle = Axis(k.Held("ThrottleUp"), k.Held("ThrottleDown"));
             input.yaw = Axis(k.Held("YawRight"), k.Held("YawLeft"));
             input.climb = Axis(k.Held("Climb"), k.Held("Descend"));
-            if (k.Pressed("Mount")) input.gatling = !input.gatling;
+            if (missiles) input.gatling = false;
+            else if (k.Pressed("Mount")) input.gatling = !input.gatling;
             if (k.Pressed("Ammunition")) { input.highExplosive = !input.highExplosive; input.gatling = false; }
             input.roll = Axis(k.Held("RollRight"), k.Held("RollLeft"));
             input.tilt = Axis(k.Held("TiltBack"), k.Held("TiltForward"));

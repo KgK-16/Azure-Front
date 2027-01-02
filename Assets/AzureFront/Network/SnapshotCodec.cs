@@ -75,7 +75,7 @@ namespace AzureFront.Network
                 // The packet supplies the tick. A fleet shot occupies 16 bytes.
                 if (compact && e.kind == BattleEventKind.Fired)
                 {
-                    writer.Write((byte)(128 | e.source | (e.module << 3) | ((int)e.round << 5)));
+                    writer.Write((byte)(128 | e.source | (e.module << 3) | ((int)GunSet.Current.Trace(e.round) << 5)));
                     FleetCodec.Position(writer, e.point);
                     for (int j = 0; j < 3; j++)
                         writer.Write((short)Mathf.Clamp(Mathf.RoundToInt(e.velocity[j] * 16), -32768, 32767));
@@ -104,7 +104,7 @@ namespace AzureFront.Network
                     Vector3 v = default;
                     for (int j = 0; j < 3; j++) v[j] = reader.ReadInt16() / 16f;
                     if (((tag >> 5) & 3) > 2 || ((tag >> 3) & 3) > 2) throw new InvalidDataException();
-                    frame.events.Add(BattleEventKind.Fired, tag & 7, p, (Round)((tag >> 5) & 3), module: (tag >> 3) & 3, velocity: v);
+                    frame.events.Add(BattleEventKind.Fired, tag & 7, p, GunSet.Current.Decode((tag >> 5) & 3), module: (tag >> 3) & 3, velocity: v);
                     var shot = frame.events[frame.events.Count - 1];
                     traces.Add(shot, tick);
                     frame.QueueSound(shot, tick);

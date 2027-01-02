@@ -1,0 +1,14 @@
+{
+  "id": "Twin203",
+  "mainCue": "weapons.naval.203.shot",
+  "defenceCue": "weapons.ciws.burst",
+  "mainName": "2 x 203 MM",
+  "smallName": "20 MM APDS",
+  "primary": "AP203",
+  "secondary": "HE203",
+  "defence": "APDS20",
+  "reloadTicks": 650,
+  "interval": 1,
+  "burst": 30,
+  "pause": 16
+}

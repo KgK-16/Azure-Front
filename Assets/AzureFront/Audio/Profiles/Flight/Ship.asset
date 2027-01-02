@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c3d09c7b3d66b45afc33a73ff50a22, type: 3}
+  m_Name: Ship
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.Flight.FlightCue
+  profileId: flight.ship
+  kind: 2
+  start: {fileID: 8300000, guid: 4ffbd66f67597934b8f7ec40a8f7f45f, type: 3}
+  loop: {fileID: 8300000, guid: a2451135d4980d1488fb7cd7b6a91453, type: 3}
+  stop: {fileID: 8300000, guid: 50875fae4e91c30469606d3f327db2d3, type: 3}
+  riseFromSeconds: 0.177
+  riseToSeconds: 0.688
+  releaseSeconds: 0.57
+  passes: []

@@ -1,6 +1,7 @@
 Shader "AzureFront/Alpine"
 {
     Properties {
+        [HideInInspector] _IslandSpan("Island span",Float)=0
         [NoScaleOffset] _Drainage("Drainage",2D)="gray"{}
         [NoScaleOffset] _Meadow("Meadow",2D)="gray"{}
         [NoScaleOffset] _Catchments("Catchments",2D)="gray"{}
@@ -18,8 +19,11 @@ Shader "AzureFront/Alpine"
         Tags { "Queue"="Geometry-100" "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "DisableBatching"="True" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             #include "FjordNoise.hlsl"
             #include "../Weather/Sky.hlsl"
+            float _IslandSpan;
+            float2 terrainUV(float2 p) { return p/(_IslandSpan>0 ? _IslandSpan : 81920)+.5; }
             TEXTURE2D(_Massif);
             SAMPLER(sampler_Massif);
             struct In { float3 p:POSITION; float2 morph:TEXCOORD0; };
@@ -27,7 +31,8 @@ Shader "AzureFront/Alpine"
             Out Vert(In i) {
                 // All passes move to the parent surface before its index buffer takes over.
                 float3 eye=GetCameraPositionWS()-TransformObjectToWorld(float3(0,0,0));
-                float3 delta=max(0,float3(abs(eye.x)-2560,eye.y-2400,abs(eye.z)-2560));
+                float radius=_IslandSpan>0 ? _IslandSpan/100 : 2560;
+                float3 delta=max(0,float3(abs(eye.x)-radius,eye.y-2400,abs(eye.z)-radius));
                 float zoom=clamp(abs(UNITY_MATRIX_P._m11)*.57735,.7,2);
                 float t=saturate((length(delta)/zoom/max(1,i.morph.y)-.74)/.26);
                 i.p.y=lerp(i.p.y,i.morph.x,i.morph.y>0 ? t*t*(3-2*t) : 0);
@@ -53,7 +58,7 @@ Shader "AzureFront/Alpine"
             #pragma vertex Vert
             #pragma fragment Normals
             half4 Normals(Out i):SV_Target {
-                float2 s=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,i.world.xz/81920+.5).rg*2-1;
+                float2 s=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,terrainUV(i.world.xz)).rg*2-1;
                 return half4(normalize(float3(s.x,sqrt(max(.01,1-dot(s,s))),s.y)),0);
             }
             ENDHLSL
@@ -64,6 +69,8 @@ Shader "AzureFront/Alpine"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             TEXTURE2D(_Fracture);
             TEXTURE2D(_Canopy);
             TEXTURE2D(_Catchments);
@@ -91,9 +98,9 @@ Shader "AzureFront/Alpine"
             half4 Frag(Out i):SV_Target {
                 float3 p=i.world;
                 float dist=distance(_WorldSpaceCameraPos,p);
-                float4 map=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,p.xz/81920+.5);
-                float4 land=SAMPLE_TEXTURE2D(_Catchments,sampler_Massif,p.xz/81920+.5);
-                float4 basin=SAMPLE_TEXTURE2D(_Drainage,sampler_Massif,p.xz/81920+.5);
+                float4 map=SAMPLE_TEXTURE2D(_Massif,sampler_Massif,terrainUV(p.xz));
+                float4 land=_IslandSpan>0 ? float4(.5,.5,.5,0) : SAMPLE_TEXTURE2D(_Catchments,sampler_Massif,terrainUV(p.xz));
+                float4 basin=_IslandSpan>0 ? float4(0,0,.5,0) : SAMPLE_TEXTURE2D(_Drainage,sampler_Massif,terrainUV(p.xz));
                 float channel=basin.r*basin.a;
                 float debris=basin.g*basin.a;
                 float convex=(basin.b-.5)*basin.a;
@@ -133,9 +140,10 @@ Shader "AzureFront/Alpine"
                                 +.07*sin(18.84956*bed+.73)*(1-smoothstep(.045,.17,footprint));
                 strataTone*=smoothstep(.06,.32,steep);
                 float alpine=smoothstep(745,1270,p.y+rise*270);
-                rock=max(rock,alpine);
+                if (_IslandSpan<=0) rock=max(rock,alpine);
                 float exposure=steep+max(0,relief)*.36;
                 float snow=smoothstep(1050,1140,p.y-1240*steep-290*rise+210*hollow);
+                if (_IslandSpan>0) snow=0;
                 snow*=1-smoothstep(.115,.36,exposure);
                 float2 meadowUV=(p.xz+float2(bend,broad)*135)/1740;
                 float2 tuftUV=float2(.8*p.x+.6*p.z,.8*p.z-.6*p.x)/283;
@@ -167,6 +175,10 @@ Shader "AzureFront/Alpine"
                 float3 stone=lerp(float3(.049,.054,.061),float3(.38,.321,.254),saturate(.49+.84*rise));
                 stone*=1+strataTone+.19*convex-.26*channel;
                 stone=lerp(stone,float3(.245,.211,.17)*(.8+.34*relief+.21*broad),.49*debris);
+                if (_IslandSpan>0) {
+                    moss=lerp(moss,float3(.022,.082,.041)*(.77+.48*broad+.28*tufts.g),.64);
+                    stone=lerp(stone,float3(.28,.29,.26)*(.76+.4*rise+strataTone),.65);
+                }
                 float3 col=lerp(moss,stone,rock);
                 float shore=lerp(smoothstep(2,11+6*rise+3*tufts.g,p.y),1,smoothstep(.02,.18,steep));
                 col=lerp(float3(.31,.237,.16)*(.72+.42*tufts.g+.29*rise),col,shore);
@@ -179,9 +191,9 @@ Shader "AzureFront/Alpine"
                 float alignment=dot(sunXZ,float2(.788011,-.615661))/max(.001,length(sunXZ));
                 float horizon=_AFSun.y-2*map.a*length(sunXZ);
                 float visible=lerp(1,smoothstep(-.06,.06,horizon),smoothstep(.97,.999,alignment));
-                float diffuse=saturate(dot(litNormal,_AFSun))*visible*cloudShadow(p);
+                float diffuse=saturate(dot(litNormal,_AFSun))*visible*cloudShadow(p)*nearShadow(p);
                 diffuse*=1-.69*stand*(1-rock)*crown.a*(1-distant*treeMix)*smoothstep(.97,.999,alignment);
-                col*=float3(.183,.247,.342)*sky+1.47*_AFDirect*diffuse;
+                col*=surfaceLight(sky,diffuse);
                 return half4(col,1);
             }
             ENDHLSL

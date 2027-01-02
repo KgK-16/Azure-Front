@@ -1,0 +1,79 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="status" picking-mode="Ignore">
+    <ui:Label name="status" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 4px; width: 430px; height: 26px; font-size: 18px; -unity-text-align: middle-left;" />
+    <ui:Label name="timing" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 31px; width: 430px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="defense" picking-mode="Ignore">
+    <ui:Label name="assist" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 4px; width: 438px; height: 26px; font-size: 18px; -unity-text-align: middle-right;" />
+    <ui:Label name="hull" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 31px; width: 438px; height: 25px; font-size: 17px; -unity-text-align: middle-right;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="engines" picking-mode="Ignore">
+    <ui:Label name="throttle" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 0px; width: 350px; height: 26px; font-size: 18px; -unity-text-align: middle-left;" />
+    <ui:Label name="engineTitle" picking-mode="Ignore" class="instrument" text="ENG" style="position: absolute; left: 0px; top: 35px; width: 46px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+    <ui:Label name="column0" picking-mode="Ignore" class="instrument" text="POWER" style="position: absolute; left: 50px; top: 35px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="column1" picking-mode="Ignore" class="instrument" text="TILT" style="position: absolute; left: 126px; top: 35px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="column2" picking-mode="Ignore" class="instrument" text="YAW" style="position: absolute; left: 202px; top: 35px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="row0" picking-mode="Ignore" class="instrument" text="1 L" style="position: absolute; left: 0px; top: 60px; width: 46px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+    <ui:Label name="turbine0_0" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 50px; top: 60px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine0_1" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 126px; top: 60px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine0_2" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 202px; top: 60px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="row1" picking-mode="Ignore" class="instrument" text="2 L" style="position: absolute; left: 0px; top: 83px; width: 46px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+    <ui:Label name="turbine1_0" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 50px; top: 83px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine1_1" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 126px; top: 83px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine1_2" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 202px; top: 83px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="row2" picking-mode="Ignore" class="instrument" text="3 R" style="position: absolute; left: 0px; top: 106px; width: 46px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+    <ui:Label name="turbine2_0" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 50px; top: 106px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine2_1" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 126px; top: 106px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine2_2" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 202px; top: 106px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="row3" picking-mode="Ignore" class="instrument" text="4 R" style="position: absolute; left: 0px; top: 129px; width: 46px; height: 24px; font-size: 16px; -unity-text-align: middle-left;" />
+    <ui:Label name="turbine3_0" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 50px; top: 129px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine3_1" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 126px; top: 129px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="turbine3_2" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 202px; top: 129px; width: 72px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="weapons" picking-mode="Ignore">
+    <ui:Label name="weapon" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 0px; width: 442px; height: 27px; font-size: 19px; -unity-text-align: middle-right;" />
+    <ui:Label name="load" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 39px; width: 442px; height: 25px; font-size: 17px; -unity-text-align: middle-right;" />
+    <ui:Label name="report" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 76px; width: 442px; height: 78px; font-size: 15px; -unity-text-align: upper-right;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="heading" picking-mode="Ignore">
+    <ui:Label name="heading" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 124px; top: 3px; width: 112px; height: 33px; font-size: 25px; -unity-text-align: middle-center;" />
+    <ui:Label name="course" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 40px; top: 49px; width: 280px; height: 24px; font-size: 16px; -unity-text-align: middle-center;" />
+    <ui:Label name="speed" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 86px; width: 360px; height: 33px; font-size: 25px; -unity-text-align: middle-center;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="help" picking-mode="Ignore">
+    <ui:Label name="hints" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 170px; top: 0px; width: 560px; height: 108px; font-size: 15px; -unity-text-align: middle-center;" />
+    <ui:Label name="footer" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 119px; width: 900px; height: 23px; font-size: 15px; -unity-text-align: middle-center;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="altitude" picking-mode="Ignore">
+    <ui:Label name="height" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 4px; top: 155px; width: 116px; height: 35px; font-size: 27px; -unity-text-align: middle-center;" />
+    <ui:Label name="altitudeSet" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: -23px; width: 140px; height: 23px; font-size: 15px; -unity-text-align: middle-center;" />
+    <ui:Label name="vertical" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 310px; width: 140px; height: 27px; font-size: 19px; -unity-text-align: middle-center;" />
+    <ui:Label name="loadFactor" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 337px; width: 140px; height: 27px; font-size: 19px; -unity-text-align: middle-center;" />
+    <ui:Label name="altUnits" picking-mode="Ignore" class="instrument" text="ALT M" style="position: absolute; left: 0px; top: 0px; width: 140px; height: 25px; font-size: 17px; -unity-text-align: middle-center;" />
+    <ui:Label name="mark0" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark1" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark2" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark3" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark4" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark5" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="mark6" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 28px; top: 0px; width: 80px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="power" picking-mode="Ignore">
+    <ui:Label name="thrust" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 122px; top: 0px; width: 114px; height: 32px; font-size: 24px; -unity-text-align: middle-center;" />
+    <ui:Label name="bank" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 100px; top: 337px; width: 140px; height: 25px; font-size: 17px; -unity-text-align: middle-center;" />
+    <ui:Label name="powerTitle" picking-mode="Ignore" class="instrument" text="THRUST" style="position: absolute; left: 100px; top: -8px; width: 140px; height: 25px; font-size: 17px; -unity-text-align: middle-center;" />
+    <ui:Label name="tick0" picking-mode="Ignore" class="instrument" text="0" style="position: absolute; left: 0px; top: 291px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="tick1" picking-mode="Ignore" class="instrument" text="20" style="position: absolute; left: 0px; top: 239px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="tick2" picking-mode="Ignore" class="instrument" text="40" style="position: absolute; left: 0px; top: 187px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="tick3" picking-mode="Ignore" class="instrument" text="60" style="position: absolute; left: 0px; top: 135px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="tick4" picking-mode="Ignore" class="instrument" text="80" style="position: absolute; left: 0px; top: 83px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+    <ui:Label name="tick5" picking-mode="Ignore" class="instrument" text="100" style="position: absolute; left: 0px; top: 31px; width: 78px; height: 24px; font-size: 16px; -unity-text-align: middle-right;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="stores" picking-mode="Ignore">
+    <ui:Label name="inventory" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 0px; width: 530px; height: 23px; font-size: 15px; -unity-text-align: middle-left;" />
+    <ui:Label name="ordnance" picking-mode="Ignore" class="instrument" text="" style="position: absolute; left: 0px; top: 23px; width: 600px; height: 23px; font-size: 15px; -unity-text-align: middle-left;" />
+  </ui:VisualElement>
+  <ui:VisualElement name="sight" picking-mode="Ignore">
+
+  </ui:VisualElement>
+</ui:UXML>

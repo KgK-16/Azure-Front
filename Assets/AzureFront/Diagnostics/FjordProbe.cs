@@ -47,16 +47,16 @@ namespace AzureFront.Lab
 
         IEnumerator CheckFjord()
         {
-            bool valid = owner.fjord.Sites.Length == 8;
-            foreach (var site in owner.fjord.Sites)
+            bool valid = owner.fjord.Terrain.Sites.Length == 8;
+            foreach (var site in owner.fjord.Terrain.Sites)
             {
                 var ray = new Ray(site.Position + Vector3.up * 100, Vector3.down);
-                bool hit = owner.fjord.Ground.Raycast(ray, out var point, 200);
+                bool hit = owner.fjord.Terrain.Raycast(ray, out var point, 200);
                 valid &= hit && Mathf.Abs(point.point.y - site.y) < .25f
-                    && Mathf.Abs(owner.fjord.Height(site.Position) - site.y) < .25f
-                    && owner.fjord.NearGround(ray.origin, ray.GetPoint(110))
-                    && !owner.fjord.NearGround(ray.origin, ray.GetPoint(20));
-                Debug.Log($"[AF MAP] {site.id} sample {owner.fjord.Height(site.Position):F2} collider {point.point.y:F2}");
+                    && Mathf.Abs(owner.fjord.Terrain.Height(site.Position) - site.y) < .25f
+                    && owner.fjord.Terrain.NearGround(ray.origin, ray.GetPoint(110))
+                    && !owner.fjord.Terrain.NearGround(ray.origin, ray.GetPoint(20));
+                Debug.Log($"[AF MAP] {site.id} sample {owner.fjord.Terrain.Height(site.Position):F2} collider {point.point.y:F2}");
             }
             Debug.Log($"[AF MAP] {Screen.width} x {Screen.height} {SystemInfo.graphicsDeviceName}, cap {Application.targetFrameRate}");
             // Hidden windows can skip presentation. Render each measured frame explicitly.
@@ -72,15 +72,15 @@ namespace AzureFront.Lab
                     yield return new WaitForSecondsRealtime(.4f);
                     yield return new WaitForSecondsRealtime(.3f);
                     owner.mapOpen = false;
-                    var r = FjordMap.Bounds;
+                    var r = MapView.Bounds;
                     owner.ships[0].PlaceForSurvey(owner.fjord.Point(r.center + new Vector2(-.21f, .01f) * r.width) + Vector3.up * 450);
                     owner.range.SetOrbit(237, 15, 335);
                 }
                 if (pass == 2)
                 {
-                    var r = FjordMap.Bounds;
-                    var a = owner.fjord.Sites[3];
-                    var p = owner.fjord.Point(r.center + new Vector2(a.x, -a.z) * (r.width / 75000));
+                    var r = MapView.Bounds;
+                    var a = owner.fjord.Terrain.Sites[3];
+                    var p = owner.fjord.Point(r.center + new Vector2(a.x, -a.z) * (r.width / owner.mapView.Definition.span));
                     valid &= Mathf.Abs(p.y - a.y - 440) < .25f;
                     owner.ships[0].PlaceForSurvey(p - Quaternion.Euler(0, a.yaw, 0) * Vector3.forward * 720);
                     owner.range.SetOrbit(328, 26, 330);
@@ -108,7 +108,7 @@ namespace AzureFront.Lab
             }
             camera.enabled = true;
             // Grazing owner.view across the cloud base, followed by a small lateral motion.
-            var origin = FjordMap.StartPoint(0);
+            var origin = owner.mapView.Definition.Start(0,0);
             camera.transform.SetPositionAndRotation(origin, Quaternion.Euler(-6, 45, 0));
             for (int level = 0; level < 3; level++)
             {
@@ -167,7 +167,7 @@ namespace AzureFront.Lab
             owner.pilot.reset++;
             owner.pilot.ReleaseAxes();
             yield return new WaitForSecondsRealtime(.5f);
-            valid &= Vector3.Distance(owner.view[0].position, FjordMap.StartPoint(0)) < 1;
+            valid &= Vector3.Distance(owner.view[0].position, owner.mapView.Definition.Start(0,0)) < 1;
             Debug.Log("[AF MAP] " + (valid ? "PASS" : "FAIL"));
             Application.Quit(valid ? 0 : 1);
         }

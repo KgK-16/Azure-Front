@@ -2,6 +2,23 @@
 #define AZURE_FRONT_SKY
 float3 _AFDirect, _AFSun, _AFHorizon, _AFZenith, _AFCloudLight, _AFCloudShade;
 float _AFDawn, _AFHaze;
+float3 _AFFill;
+float4 _AFAir; // Reciprocal scale heights and fraction of haze near the surface.
+
+float nearShadow(float3 world)
+{
+#if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+    float fade = GetMainLightShadowFade(world);
+    [branch] if (fade < 1)
+        return lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(world)), 1, fade);
+#endif
+    return 1;
+}
+
+float3 surfaceLight(float ambientVisibility, float diffuse)
+{
+    return _AFFill*ambientVisibility + 1.47*_AFDirect*diffuse;
+}
 float4 _AFLayer; // Base, thickness, density and shadow strength.
 TEXTURE3D(_AFBanks);
 SAMPLER(sampler_AFBanks);
@@ -45,12 +62,26 @@ float3 skyColour(float3 v)
         (.29*exp(-5*ds)+.78*exp(-29*ds));
 }
 
-// Along a sloping line of sight the air thins exponentially with height.
+// Integrate from the lower endpoint to avoid exp overflow on steep descents.
+float airColumn(float low, float rise, float inverseHeight)
+{
+    float x=rise*inverseHeight;
+    float mean=x<.01 ? 1-.5*x+x*x/6 : (1-exp(-x))/max(x,.00001);
+    return exp(-low*inverseHeight)*mean;
+}
+
 float airOpacity(float height,float dy,float distanceToPoint)
 {
-    float slope = clamp(dy*distanceToPoint/5200,-3,20);
-    float column = abs(slope)<.002 ? 1 : (1-exp(-slope))/slope;
-    float depth = distanceToPoint*exp(-max(0,height)/5200)*column;
-    return 1-exp(-depth*_AFHaze);
+    float2 ends=max(0,float2(height,height+dy*distanceToPoint));
+    float low=min(ends.x,ends.y);
+    float rise=abs(ends.y-ends.x);
+    float density=lerp(airColumn(low,rise,_AFAir.x),airColumn(low,rise,_AFAir.y),_AFAir.z);
+    return 1-exp(-density*distanceToPoint*_AFHaze);
+}
+
+float3 airTint(float3 ray,float height)
+{
+    float3 below=lerp(_AFZenith,_AFHorizon,.38);
+    return lerp(horizonTint(ray),below,smoothstep(0,.35,-ray.y)*lerp(.42,.66,saturate(height*.00012)));
 }
 #endif

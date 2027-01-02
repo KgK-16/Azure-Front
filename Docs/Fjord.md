@@ -4,7 +4,7 @@
 
 ## Runtime preparation
 
-[The loader](../Assets/AzureFront/Fjord/FjordMap.cs) streams 128-row strips into TerrainData with deferred LOD synchronization. The final row is uploaded separately. Rendered launches yield every 512 rows and after surface setup. Headless construction skips presentation and completes the same heightfield without frame waits. Block peaks serve navigation and conservative woodland culling. Source bytes and TerrainData remain resident.
+[HeightField](../Assets/AzureFront/Maps/HeightField.cs) uploads the [package](Maps.md) height grid to TerrainData in 128-row strips with deferred LOD synchronization. The final row is uploaded separately. Rendered launches yield every 512 rows and after surface setup. Headless construction skips presentation and completes the same heightfield without frame waits. Block peaks serve navigation and conservative woodland culling. Source bytes and TerrainData remain resident.
 
 ## Flight
 

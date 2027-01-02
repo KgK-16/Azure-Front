@@ -1,0 +1,7 @@
+{
+  "name": "AzureFront.Audio.Editor",
+  "rootNamespace": "AzureFront.Audio.Editor",
+  "references": ["AzureFront.Audio"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

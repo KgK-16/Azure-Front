@@ -31,7 +31,7 @@ namespace AzureFront.Combat
         public static readonly OrdnanceProfile FreeFall = new(OrdnanceKind.Bomb, DragCurve.Glide, 4500);
     }
 
-    public sealed class OrdnanceFlight
+    public sealed partial class OrdnanceFlight
     {
         public readonly OrdnanceTarget target;
         public readonly OrdnanceProfile profile;
@@ -55,7 +55,6 @@ namespace AzureFront.Combat
         {
             this.target = target; this.shape = shape; this.owner = owner; this.profile = profile;
             this.warhead = warhead; Destination = destination;
-            load = profile.kind == OrdnanceKind.Missile ? Round.Heat : Round.Bomb;
             center.position = target.signature.position;
             center.velocity = velocity;
         }
@@ -74,6 +73,12 @@ namespace AzureFront.Combat
                 float distance = Vector3.Distance(forecast, Position);
                 float estimate = (speed + Mathf.Sqrt(speed * speed + 2 * profile.thrust * distance)) * .5f;
                 float pace = Mathf.Min(estimate, speed + profile.thrust * powered);
+                if (departure != null && estimate > 0 && profile.thrust > 0 && 2 * estimate - speed > departure.cruise)
+                {
+                    float ramp = Mathf.Max(0, departure.cruise - speed) / profile.thrust;
+                    float rest = distance - ramp * (speed + departure.cruise) * .5f;
+                    pace = distance / Mathf.Max(FireRange.Dt, ramp + rest / departure.cruise);
+                }
                 forecast = point + motion * Mathf.Min(remaining, distance / Mathf.Max(1, pace));
             }
             return forecast;
@@ -84,6 +89,14 @@ namespace AzureFront.Combat
         {
             Vector3 p = previous = Position, v = Velocity;
             const float dt = FireRange.Dt;
+            if (departure != null && Age < departure.Duration)
+            {
+                StepLaunch();
+                return;
+            }
+            // Run steering in the moving launch frame, then restore world motion.
+            Vector3 drift = departure == null ? Vector3.zero : CarrierDrift(Age);
+            v -= drift;
             float density = Mathf.Exp(-Mathf.Max(0, p.y) / 8500f);
             float speed = v.magnitude;
             Vector3 axis = shape ? shape.transform.forward : target.signature.forward;
@@ -98,8 +111,11 @@ namespace AzureFront.Combat
                 previousDestination = point;
             }
             if (guide != null) guided = guide.Sample(this, out aim);
+            bool routed = guided && departure != null;
+            if (routed) aim = RouteAim(aim);
             // Powered and lifting stores sample flow at a second point behind the center.
-            float flow = profile.steering > 0 || profile.lift > 0
+            float flow = departure != null ? (Tail.velocity - drift).magnitude :
+                profile.steering > 0 || profile.lift > 0
                 ? PhysicsPoint.At(p, v, AngularVelocity, -axis).velocity.magnitude : speed;
             float authority = density * Mathf.Clamp01(flow / 60);
             Vector3 acceleration = Age < profile.motorTicks ? axis * profile.thrust : Vector3.zero;
@@ -110,6 +126,12 @@ namespace AzureFront.Combat
                 {
                     var spec = guide?.spec;
                     float cap = Mathf.Min(profile.steering, (spec?.limitG ?? 30) * 9.81f) * authority;
+                    if (departure != null)
+                    {
+                        // Aft control authority is limited by the loaded mass and station offset.
+                        float lever = -departure.tail / (length * .5f);
+                        cap = Mathf.Min(cap, departure.finPower * lever / spec.mass);
+                    }
                     // Provisional turn envelope and energy loss, Docs/Decisions/Projectiles.md.
                     float liftBudget = .00174f * density * speed * speed;
                     cap = Mathf.Min(cap, liftBudget + 20);
@@ -118,7 +140,7 @@ namespace AzureFront.Combat
                     Vector3 cross = Vector3.Cross(travel, desired);
                     float demand = Vector3.Angle(travel, desired) * Mathf.Deg2Rad * (spec?.response ?? 4);
                     Vector3 turn = cross.normalized * Mathf.Min(rate, demand);
-                    if (guide != null && guide.Navigation(Age, p, v, cap, out var command))
+                    if (!routed && guide != null && guide.Navigation(Age, p, v, cap, out var command))
                         turn = Vector3.ClampMagnitude(Vector3.Cross(travel, command) / speed, rate);
                     AngularVelocity = Vector3.ClampMagnitude(Vector3.MoveTowards(AngularVelocity, turn, rate * dt * 12), rate);
                     Vector3 lateral = Vector3.Cross(AngularVelocity, v);
@@ -128,12 +150,27 @@ namespace AzureFront.Combat
                 else AngularVelocity = Vector3.zero;
             }
             Ballistics.Advance(ref p, ref v, profile.curve, profile.gravity, acceleration, density);
+            Vector3 forward = v.normalized;
+            if (departure != null && Exhaust)
+            {
+                // Net game drive includes longitudinal losses. Preserve the integrated lateral turn.
+                float pace = Mathf.MoveTowards(speed, departure.cruise, profile.thrust * dt);
+                v = forward * pace;
+                p = previous + (travel * speed + v) * (.5f * dt);
+            }
+            if (departure != null && Age < departure.Duration + departure.driftTicks)
+            {
+                Vector3 nextDrift = CarrierDrift(Age + 1);
+                p += (drift + nextDrift) * (.5f * dt);
+                v += nextDrift;
+            }
             center.position = p; center.velocity = v; Age++;
             target.signature.heat = Age < profile.motorTicks ? 1 : .12f;
-            target.signature.forward = v.normalized;
+            target.signature.forward = forward;
             target.signature.position = p;
             target.signature.velocity = v;
-            if (shape) shape.transform.SetPositionAndRotation(p, v.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(v) : shape.transform.rotation);
+            if (departure != null) Face(forward);
+            else if (shape) shape.transform.SetPositionAndRotation(p, v.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(v) : shape.transform.rotation);
         }
     }
 
@@ -158,7 +195,7 @@ namespace AzureFront.Combat
             handle.signature.velocity = v;
             shape.enabled = true;
             var flight = new OrdnanceFlight(handle, shape, (byte)owner, profile, warhead, v, destination);
-            if (load.HasValue) flight.load = load.Value;
+            flight.load = load ?? WeaponRegistry.First(profile.kind);
             flights.Add(flight);
             BeginStep();
             if (profile.kind == OrdnanceKind.Missile) frame.events.Add(BattleEventKind.Launched, owner, flight.Position, flight.load);
@@ -191,7 +228,7 @@ namespace AzureFront.Combat
             foreach (var f in flights)
             {
                 if (f.target.Hp == 0) continue;
-                var s = new Shell { type = f.load, p = f.Position, v = f.Velocity, owner = f.owner, ticks = (ushort)Math.Min(f.Age - 1, 4) };
+                var s = new Shell { type = f.load, p = f.Position, v = f.Velocity, owner = f.owner, ticks = (ushort)(f.InTube ? 0 : Math.Min(f.Age - 1, 4)) };
                 if (!Sweep(ref s, f.previous, in f.warhead, f.shape, f.target)) f.target.Hp = 0;
                 else if (f.guide != null && f.guide.Proximity(f.previous, f.Position, out var near))
                 {

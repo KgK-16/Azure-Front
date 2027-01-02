@@ -1,3 +1,4 @@
+using AzureFront.Flight;
 using System;
 using AzureFront.Match;
 using UnityEngine;
@@ -16,15 +17,28 @@ namespace AzureFront.Lab
         static LaunchRequest pending;
         static bool initialized;
         public readonly Scenario mode;
-        public readonly bool recon, client, formationFlight;
+        public readonly VehicleSpec vehicle;
+        public readonly bool client, formationFlight;
         public readonly SkirmishRules rules;
         public readonly int? seed;
+        public readonly string mapId, grade;
+
+        public static void Switch(Scenario mode, VehicleSpec vehicle, MapView current, bool cycle)
+        {
+            var next = cycle ? MapRegistry.Next(current ? current.Definition.id : MapRegistry.LandId)
+                : current ? null : MapRegistry.Find(MapRegistry.LandId);
+            new LaunchRequest(mode, vehicle, mapId: next?.id).Queue();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(next?.Scene ?? "FlightLab");
+        }
         public bool IsMenu => mode == Scenario.Menu;
 
-        public LaunchRequest(Scenario mode, bool recon = false, bool client = false, SkirmishRules rules = null, int? seed = null, bool formationFlight = false)
+        public LaunchRequest(Scenario mode, VehicleSpec vehicle = null, bool client = false, SkirmishRules rules = null, int? seed = null, bool formationFlight = false, string mapId = null, string grade = null)
         {
+            this.vehicle = vehicle ?? VehicleRegistry.Default(mode == Scenario.Fighter);
+            this.grade = grade;
+            this.mapId = mapId ?? rules?.Map.id;
             this.formationFlight = formationFlight;
-            this.mode = mode; this.recon = recon; this.client = client; this.rules = rules; this.seed = seed;
+            this.mode = mode; this.client = client; this.rules = rules; this.seed = seed;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -52,10 +66,22 @@ namespace AzureFront.Lab
                 lab || sea || Application.isBatchMode || Has("-afFjordProbe") || Has("-afFjord") ? Scenario.Range : Scenario.Menu;
             int index = Array.IndexOf(args, "-afSeed");
             int? seed = index >= 0 && index + 1 < args.Length && int.TryParse(args[index + 1], out int value) ? value : null;
-            var request = new LaunchRequest(mode, formationFlight: pair, recon: pair && Has("-afRecon"), client: pair ? Has("-afFighterClient") : Has("-afClient") || Has("-afSeat") || Has("-afReplay"),
-                rules: mode == Scenario.Skirmish ? new SkirmishRules { arena = sea ? Arena.SunriseOcean : Arena.Fjord } : null, seed: seed);
+            var vehicle = VehicleRegistry.Default(pair);
+            if (pair)
+                foreach (var spec in VehicleRegistry.All)
+                    if (spec.Aircraft && !string.IsNullOrEmpty(spec.legacyFlag) && Has(spec.legacyFlag)) vehicle = spec;
+            int selection = Array.IndexOf(args, "-afVehicle");
+            if (selection >= 0 && selection + 1 < args.Length && (pair || mode == Scenario.Range))
+            {
+                vehicle = VehicleRegistry.Find(args[selection + 1]);
+                if (!vehicle.Playable) throw new ArgumentException("Range targets cannot be piloted");
+                if (pair && !vehicle.Aircraft) throw new ArgumentException("Formation requires an aircraft");
+                if (vehicle.Aircraft) mode = Scenario.Fighter;
+            }
+            var request = new LaunchRequest(mode, formationFlight: pair, vehicle: vehicle, client: pair ? Has("-afFighterClient") : Has("-afClient") || Has("-afSeat") || Has("-afReplay"),
+                rules: mode == Scenario.Skirmish ? new SkirmishRules { mapId = sea ? MapRegistry.SeaId : MapRegistry.LandId } : null, seed: seed);
             if (lab && world) redirect = "FlightLab";
-            else if (!lab && (sea || request.IsMenu) && !ocean) redirect = SunriseOcean.SceneName;
+            else if (!lab && (sea || request.IsMenu) && !ocean) redirect = MapRegistry.Find(MapRegistry.SeaId).Scene;
             if (redirect != null) request.Queue();
             return request;
         }

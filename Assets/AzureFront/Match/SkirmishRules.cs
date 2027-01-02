@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace AzureFront.Match
 {
-    internal enum Arena { Fjord, SunriseOcean }
     internal enum Formation { Line, Wedge, Column }
     internal enum TargetPriority { Attacker, Nearest }
 
@@ -36,7 +35,9 @@ namespace AzureFront.Match
         const string Key = "AzureFront.Skirmish.v1";
         public FleetRules blue = new(), red = new();
         public int allies = 2, opponents = 3, gap = 15, spacing = 2600, clearance = 650, heading;
-        public Arena arena;
+        [SerializeField] int arena; // Read legacy v1 presets by their old numeric selection.
+        public string mapId;
+        public MapDefinition Map => MapRegistry.Find(mapId ?? (arena == 1 ? MapRegistry.SeaId : MapRegistry.LandId));
         public Formation formation;
         public int minutes, friendlyFire = 1, proximity = 5, clutter = 45;
         public int Count => allies + 1 + opponents;
@@ -51,12 +52,13 @@ namespace AzureFront.Match
             red.Validate();
             allies = Mathf.Clamp(allies, 0, 7);
             opponents = Mathf.Clamp(opponents, 1, 8);
-            arena = (Arena)Mathf.Clamp((int)arena, 0, 1);
+            if (string.IsNullOrEmpty(mapId)) mapId = arena == 1 ? MapRegistry.SeaId : MapRegistry.LandId;
+            if (MapRegistry.Index(mapId) < 0) mapId = MapRegistry.LandId;
             gap = Mathf.Clamp(gap, 2, 40);
             spacing = Mathf.Clamp(spacing, 600, 4000);
             clearance = Mathf.Clamp(clearance, 150, 3000);
             formation = (Formation)Mathf.Clamp((int)formation, 0, 2);
-            if (formation == Formation.Column) spacing = Mathf.Min(spacing, 200 * ((73000 - gap * 1000) / (200 * Mathf.Max(1, Count - 2))));
+            if (formation == Formation.Column) spacing = Mathf.Min(spacing, 200 * (((int)(Map.SpawnLimit * 2) - gap * 1000) / (200 * Mathf.Max(1, Count - 2))));
             heading = Mathf.Clamp(heading, 0, 8);
             minutes = Mathf.Clamp(minutes, 0, 60);
             friendlyFire = Mathf.Clamp(friendlyFire, 0, 1);

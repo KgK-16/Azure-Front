@@ -11,7 +11,9 @@ The 0.2.5 review identified cross-dependencies between the HUD, scenario setup a
 | AzureFront.Sim | Flight, fire control, impacts, tracks, AI, scenarios, battle steps | Core, Data |
 | AzureFront.Net | Transport, protocol, input and state codecs, shot reconstruction | Core, Data, Sim |
 | AzureFront.Server | Host input and authoritative stepping | Core, Data, Sim, Net |
-| AzureFront.Client | Bootstrap, input, presentation, map construction and session adapters | Core, Data, Sim, Net, Server |
+| AzureFront.Audio | Match cues, DSP scheduling, voice pool, filters and mixer | None |
+| AzureFront.Audio.Editor | Authoring, asset validation and isolated audio fixtures | Audio |
+| AzureFront.Client | Bootstrap, input, presentation, map construction and session adapters | Core, Data, Sim, Net, Server, Audio |
 | AzureFront.Tests | Editor checks, import and build entry points | All runtime assemblies |
 | AzureFront.Diagnostics | Conditional shooting, grid and sphere benchmarks | Core, Data, Sim, Net, Client |
 | AzureFront.Regression | Editor Test Framework fixtures | Tests, Core, Data, Sim, Client, Net |
@@ -19,6 +21,8 @@ The 0.2.5 review identified cross-dependencies between the HUD, scenario setup a
 The diagnostics assembly registers benchmark and probe delegates before scene load in the Editor or with AF_DIAGNOSTICS. ProbeHooks provides the client boundary. Editor-only measurements use the same diagnostics assembly. The normal player excludes the implementations and hook types. BattleTape records team-filtered snapshots and event data through the same codec used by local fleet guests. [Local sessions](../Areas/09.md) describe the playback limits.
 
 [LaunchRequest](../../Assets/AzureFront/Lab/LaunchRequest.cs) queues one scene transition. The queue is consumed exactly once, including redirects from the build's Fjord entry scene. The [session adapters](../../Assets/AzureFront/Lab/Sessions.cs) separate range, Skirmish, local pair and fighter lifecycles. The host can run in the Windows player without rendering. Fighter flight retains its station solver and local combat adapter. Terrain construction, collision proxies, rigidbodies, resource loading and scene lifetime still use Unity.
+
+[CombatAudioBridge](../../Assets/AzureFront/Lab/CombatAudioBridge.cs) is the adapter between simulation values and the independent [audio module](../Audio.md). Camera movement affects direction and active burst levels. It never advances combat. The server requires no audio bank, clip or listener.
 
 ## Fixed step and data lifetime
 

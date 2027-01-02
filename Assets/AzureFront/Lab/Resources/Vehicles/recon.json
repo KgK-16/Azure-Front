@@ -1,0 +1,197 @@
+{
+  "id": "recon",
+  "label": "XFA Recon",
+  "order": 20,
+  "kind": "aircraft",
+  "model": "Recon",
+  "physics": "ReconFlight",
+  "radar": 0,
+  "signature": 0.4,
+  "visual": 0.35,
+  "pilot": {
+    "enabled": true,
+    "tunnel": 7,
+    "grey": 8,
+    "positiveLimit": 9,
+    "positiveSeconds": 24,
+    "negativeComfort": 4,
+    "negativeLimit": 5,
+    "negativeSeconds": 18,
+    "recovery": 3.5,
+    "fade": 0.65
+  },
+  "fbw": {
+    "enabled": true,
+    "rollReference": 3.29,
+    "trimSlope": 0.0709,
+    "bodySlope": 0.009,
+    "thrustCorrection": 0,
+    "trimCurve": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "mouseGain": 2.1,
+    "bankGain": 1.6,
+    "assist": 0.92,
+    "roll": 1.95,
+    "pitch": 0.65,
+    "yaw": 0.32,
+    "maxG": 7,
+    "minG": 3,
+    "upper": 13,
+    "lower": -11,
+    "bank": 75,
+    "referenceLiftAngle": 3.6779907
+  },
+  "mechanism": {
+    "automaticFlaps": true,
+    "flapRate": 0.65,
+    "brakeRate": 1.25,
+    "gearSeconds": 4.6,
+    "gearLimit": 135,
+    "fullFlapSpeed": 67,
+    "cleanSpeed": 109,
+    "flapDegrees": 30,
+    "slatDegrees": -45,
+    "surfaceSign": 1,
+    "splitDegrees": 80,
+    "surfaces": [
+      "WingL",
+      "WingR",
+      "TailL",
+      "TailR",
+      "Fin"
+    ],
+    "engines": [
+      "Prop"
+    ],
+    "wingIds": [
+      "WingL",
+      "WingR"
+    ],
+    "tailId": "TailL",
+    "propJoints": [
+      5,
+      6
+    ],
+    "flapJoints": [],
+    "slatJoints": [],
+    "doorStart": 11,
+    "lowerStart": 18,
+    "cleanStart": true,
+    "externalPylons": true,
+    "tailBreak": true,
+    "actuators": [
+      {
+        "station": "WingL",
+        "limit": 30.0,
+        "rate": 80.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": 30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "WingR",
+        "limit": 30.0,
+        "rate": 80.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": -30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailL",
+        "limit": 25.0,
+        "rate": 60.0,
+        "trim": 4.25682673,
+        "mix": {
+          "x": -25.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailR",
+        "limit": 25.0,
+        "rate": 60.0,
+        "trim": 4.25682673,
+        "mix": {
+          "x": -25.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "Fin",
+        "limit": 30.0,
+        "rate": 120.0,
+        "trim": 0.0,
+        "mix": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -30.0
+        }
+      }
+    ]
+  },
+  "legacyFlag": "-afRecon",
+  "pylons": [
+    {
+      "position": {
+        "x": -2,
+        "y": -0.55,
+        "z": 0
+      }
+    },
+    {
+      "position": {
+        "x": 2,
+        "y": -0.55,
+        "z": 0
+      }
+    }
+  ],
+  "hullHp": 500,
+  "stationHp": 400,
+  "hullSize": {
+    "x": 9,
+    "y": 3,
+    "z": 13
+  },
+  "decoy": "Flare",
+  "launchTicks": 12,
+  "otherLaunchTicks": 350,
+  "hardpoints": [
+    {
+      "mount": "External",
+      "load": "Heat",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "Active",
+      "tags": [
+        "standard-missile"
+      ],
+      "allowed": [
+        "Glide",
+        "Bomb"
+      ]
+    }
+  ]
+}

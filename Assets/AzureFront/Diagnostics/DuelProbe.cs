@@ -32,12 +32,12 @@ namespace AzureFront.Lab
             string failure = null;
             for (int i = 0; i < owner.count; i++)
                 if (owner.view[i].hullHp != 9000) failure = "hull";
-            Vector2 Point(int id) => FjordMap.Bounds.center +
-                new Vector2(owner.view[id].position.x, -owner.view[id].position.z) * (FjordMap.Bounds.width / 75000);
+            Vector2 Point(int id) => MapView.Bounds.center +
+                new Vector2(owner.view[id].position.x, -owner.view[id].position.z) * (MapView.Bounds.width / owner.mapView.Definition.span);
             owner.ChartOrder(Point(1), true, false, false, 0);
             var ai = owner.duel.pilots[1];
             if (owner.duel.selected != 1 || owner.count != 6) failure = "formation selection";
-            Vector2 goal = FjordMap.Bounds.center;
+            Vector2 goal = MapView.Bounds.center;
             owner.ChartOrder(goal, false, true, false, 120);
             if (!owner.duel.placing || Mathf.Abs(owner.duel.pending.y - owner.OrderAltitude(owner.OrderAltitude(owner.view[1].position.y) + 100)) > .1f)
                 failure = "altitude preview";

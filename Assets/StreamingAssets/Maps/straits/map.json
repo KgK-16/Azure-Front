@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "id": "straits",
+  "label": "Straits",
+  "order": 2,
+  "template": "archipelago",
+  "civil": true,
+  "span": 500000,
+  "margin": 5000,
+  "entries": [
+    {
+      "x": 24500,
+      "y": 1350,
+      "z": 6500,
+      "yaw": 65
+    },
+    {
+      "x": 55000,
+      "y": 1550,
+      "z": 35000,
+      "yaw": 235
+    }
+  ]
+}

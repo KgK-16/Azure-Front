@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "fjord",
+  "label": "Fjord",
+  "order": 0,
+  "templateForest": true,
+  "template": "highlands",
+  "span": 75000,
+  "margin": 1000,
+  "entries": [
+    {
+      "x": -37800,
+      "y": 1450,
+      "z": -37800,
+      "yaw": 45
+    },
+    {
+      "x": 37800,
+      "y": 2050,
+      "z": 37800,
+      "yaw": 225
+    }
+  ]
+}

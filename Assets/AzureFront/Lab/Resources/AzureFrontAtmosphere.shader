@@ -35,9 +35,7 @@ Shader "AzureFront/Atmosphere"
                 bool sky=abs(device-UNITY_RAW_FAR_CLIP_VALUE)<.000001;
                 if(sky && ray.y<0 && eye.y>0 && unity_OrthoParams.w==0) end=eye.y/max(-ray.y,.000001);
                 float haze=sky && (ray.y>=0 || eye.y<=0) ? 0 : airOpacity(eye.y,ray.y,min(end,200000));
-                float3 air=lerp(horizonTint(ray),float3(.172,.36,.57),smoothstep(0,.35,-ray.y)*.45);
-                float above=saturate(eye.y*.00013);
-                air=lerp(air,float3(.265,.49,.73),above*.59*smoothstep(0,.16,-ray.y));
+                float3 air=airTint(ray,eye.y);
                 float4 background=float4(air*haze,haze);
 
                 float bottom=_AFLayer.x;

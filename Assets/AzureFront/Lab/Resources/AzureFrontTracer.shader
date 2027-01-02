@@ -22,6 +22,7 @@ Shader "AzureFront/Tracer"
             }
             half4 Frag(Out i):SV_Target
             {
+                if(i.uv.x>2) return i.color;
                 float r=length(i.uv);
                 float k=saturate(1-r);
                 return half4(lerp(i.color.rgb,half3(1,1,0.84),pow(k,4)),i.color.a*k*(2-k));

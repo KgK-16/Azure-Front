@@ -30,15 +30,15 @@ namespace AzureFront.Editor
                 float Value(int n) => float.Parse(cells[n], CultureInfo.InvariantCulture);
                 var round = cells[0] switch
                 {
-                    "203_AP" => Round.AP203,
-                    "203_HE" => Round.HE203,
-                    "20_APDS" => Round.APDS20,
+                    "203_AP" => GunSet.Current.Main,
+                    "203_HE" => GunSet.Current.Alternate,
+                    "20_APDS" => GunSet.Current.Small,
                     _ => throw new System.Exception(lines[i])
                 };
                 var ammo = Ammunition.For(round);
                 float distance = Value(1);
                 Require(seen.Add(cells[0] + "/" + cells[1]), "unique sample");
-                float speed = reference ? (round == Round.APDS20 ? 1113 : 900) : ammo.speed;
+                float speed = reference ? (round == GunSet.Current.Small ? 1113 : 900) : ammo.speed;
                 Vector3 p = Vector3.zero, v = Vector3.forward * speed;
                 float time = 0;
                 for (int tick = 0; p.z < distance && tick < 1000; tick++)
@@ -104,7 +104,7 @@ namespace AzureFront.Editor
             Require(Mathf.Abs(Time.fixedDeltaTime - FireRange.Dt) < 1e-6f, "50 Hz");
             CheckTrajectories(true);
             CheckTrajectories(false);
-            foreach (var type in new[] { Round.AP203, Round.HE203, Round.APDS20 })
+            foreach (var type in new[] { GunSet.Current.Main, GunSet.Current.Alternate, GunSet.Current.Small })
             {
                 var profile = Ammunition.For(type);
                 float worst = 0, speedError = 0;
@@ -126,7 +126,7 @@ namespace AzureFront.Editor
             }
             SegmentChecks.Run(scene, setup);
             ReplayChecks(scene, setup);
-            var rounds = new[] { Round.AP203, Round.HE203, Round.APDS20, Round.ReferenceAP120 };
+            var rounds = new[] { GunSet.Current.Main, GunSet.Current.Alternate, GunSet.Current.Small, WeaponRegistry.Find("ReferenceAP120") };
             int[] damage = { 300, 500, 5, 80 }, grade = { 4, 2, 1, 3 }, speed = { 800, 800, 1000, 0 };
             for (int i = 0; i < rounds.Length; i++)
             {
@@ -197,7 +197,7 @@ namespace AzureFront.Editor
             if (!Application.isBatchMode) throw new System.Exception("Batch mode only.");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ReviewFailures(Physics.defaultPhysicsScene,
-                AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Spear.asset"));
+                AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Lab/Resources/Spear.asset"));
         }
 
         static void ReviewFailures(PhysicsScene scene, SpearSetup setup)
@@ -244,9 +244,9 @@ namespace AzureFront.Editor
         public static void RadarAndLead()
         {
             var radar = new DetectionManager(null, 2, 1, split: 1) { CloseRange = 0 };
-            radar.units[0] = DetectableComponent.Create(ContactType.Spear, 0);
+            radar.units[0] = DetectableComponent.Create(ContactType.Airship, 0);
             radar.units[1] = DetectableComponent.Create(ContactType.Missile, 1);
-            radar.sensors[0] = SensorComponent.Create(ContactType.Spear);
+            radar.sensors[0] = SensorComponent.Create(ContactType.Airship);
             radar.sensors[0].optics = 0;
             radar.units[0].position = Vector3.up * 400;
             var track = radar.Contact(0, 1);

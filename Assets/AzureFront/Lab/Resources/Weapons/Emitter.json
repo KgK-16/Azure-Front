@@ -1,0 +1,35 @@
+{
+  "id": "Emitter",
+  "label": "AAR",
+  "order": 7,
+  "kind": "Missile",
+  "damage": 500,
+  "penetration": 4,
+  "blast": 12,
+  "tags": [
+    "standard-missile"
+  ],
+  "curve": "Cruise",
+  "gravity": true,
+  "lifeTicks": 4000,
+  "store": {
+    "seeker": "AAR",
+    "path": "Direct",
+    "mass": 85,
+    "area": 0.004,
+    "signature": 0.1,
+    "range": 18000,
+    "rate": 65,
+    "limitG": 16,
+    "radius": 5,
+    "hp": 10,
+    "halfCone": 60,
+    "response": 3,
+    "focus": 0.9,
+    "ejectionSpeed": 72,
+    "thrust": 58,
+    "motorTicks": 1500,
+    "lift": 9.81,
+    "steering": 150
+  }
+}

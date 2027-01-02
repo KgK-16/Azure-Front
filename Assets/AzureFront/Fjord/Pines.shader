@@ -51,7 +51,7 @@ Shader "AzureFront/Pines"
             float horizon=SAMPLE_TEXTURE2D_LOD(_Massif,sampler_LinearClamp,uv,0).a;
             float alignment=dot(_AFSun.xz,float2(.788011,-.615661))/max(.001,length(_AFSun.xz));
             float sun=lerp(1,smoothstep(-.06,.06,_AFSun.y-2*horizon*length(_AFSun.xz)),smoothstep(.97,.999,alignment));
-            float3 light=float3(.24,.32,.4)+.94*sun*_AFDirect*cloudShadow(p);
+            float3 light=surfaceLight(1.2,.64*sun*cloudShadow(p));
             o.tint=light*float3(.178,.198,.20)*(.73+.6*frac(seed*7+record.y));
             p=center+size*(.91*right*(corner.x-.5)+1.19*up*(corner.y-.5));
             o.pos=TransformWorldToHClip(p);

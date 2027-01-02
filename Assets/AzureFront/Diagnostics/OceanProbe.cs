@@ -13,8 +13,8 @@ namespace AzureFront.Lab
             bool valid = mesh.vertexCount == 4 && mesh.GetIndexCount(0) == 6 &&
                 mesh.bounds.size == new Vector3(75000, 0, 75000) && !Terrain.activeTerrain &&
                 owner.ocean.Water.sharedMaterial.shader.isSupported && RenderSettings.skybox.shader.isSupported;
-            var center = FjordMap.SeaPoint(FjordMap.Bounds.center);
-            valid &= center == Vector3.up * 440 && !owner.weapons.Terrain;
+            var center = owner.mapView.SeaPoint(MapView.Bounds.center);
+            valid &= center == Vector3.up * 440 && owner.weapons.Terrain == null;
             Debug.Log($"[AF OCEAN] {Application.version} vertices {mesh.vertexCount} triangles {mesh.GetIndexCount(0) / 3} dimensions {mesh.bounds.size} terrain {Terrain.activeTerrain != null}");
             var cam = owner.range.Camera;
             var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32);
@@ -84,7 +84,7 @@ namespace AzureFront.Lab
             owner.pilot.reset++;
             owner.pilot.ReleaseAxes();
             yield return new WaitForSecondsRealtime(.4f);
-            valid &= Vector3.Distance(owner.view[0].position, SunriseOcean.StartPoint(0, owner.setup.initialAltitude)) < 1;
+            valid &= Vector3.Distance(owner.view[0].position, owner.mapView.Definition.Start(0, owner.setup.initialAltitude)) < 1;
             Debug.Log("[AF OCEAN] " + (valid ? "PASS" : "FAIL"));
             Application.Quit(valid ? 0 : 1);
         }

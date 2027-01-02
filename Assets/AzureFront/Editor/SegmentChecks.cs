@@ -14,7 +14,7 @@ namespace AzureFront.Editor
         static void Lifetime(PhysicsScene scene, SpearSetup setup, Round type)
         {
             var profile = Ammunition.For(type);
-            bool small = type == Round.APDS20;
+            bool small = type == GunSet.Current.Small;
             // Only tests accumulate path length. See Docs/Decisions/Projectiles.md.
             double length = 0;
             Vector3 v = Vector3.forward * profile.speed;
@@ -36,7 +36,7 @@ namespace AzureFront.Editor
                 hullHp = 1500
             };
             var range = new FireRange(scene, null, setup);
-            range.Fire(0, new PilotCommand { firing = true, gatling = small, highExplosive = type == Round.HE203 }, ship);
+            range.Fire(0, new PilotCommand { firing = true, gatling = small, highExplosive = type == GunSet.Current.Alternate }, ship);
             for (int i = 1; i < profile.lifeTicks; i++) range.Step();
             Check(range.ActiveShellCount == 1, "alive before deadline " + type);
             range.Step();
@@ -135,7 +135,7 @@ namespace AzureFront.Editor
 
         public static void Run(PhysicsScene scene, SpearSetup setup)
         {
-            foreach (var type in new[] { Round.AP203, Round.HE203, Round.APDS20 }) Lifetime(scene, setup, type);
+            foreach (var type in new[] { GunSet.Current.Main, GunSet.Current.Alternate, GunSet.Current.Small }) Lifetime(scene, setup, type);
 
             var group = new GameObject("Segment tests");
             BoxCollider Shape(string name)
@@ -158,7 +158,7 @@ namespace AzureFront.Editor
                     {
                         var mount = small ? GunMount.Defence : GunMount.Main;
                         var muzzle = ship.position + mount.Muzzle(Vector2.zero, small ? 2 : 0);
-                        var profile = Ammunition.For(small ? Round.APDS20 : Round.AP203);
+                        var profile = Ammunition.For(small ? GunSet.Current.Small : GunSet.Current.Main);
                         var shot = new PilotCommand { firing = true, gatling = small };
                         box.size = new Vector3(1, 2, 0.02f);
                         box.transform.SetPositionAndRotation(muzzle + new Vector3(0.502f, 0, 42), Quaternion.identity);

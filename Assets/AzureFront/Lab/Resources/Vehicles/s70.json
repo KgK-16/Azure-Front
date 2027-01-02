@@ -1,0 +1,333 @@
+{
+  "id": "s70",
+  "label": "S-70 Spear",
+  "order": 0,
+  "kind": "airship",
+  "model": "S70",
+  "physics": "Spear",
+  "radar": 100000,
+  "signature": 1,
+  "visual": 1,
+  "pilot": {
+    "enabled": false,
+    "tunnel": 4.5,
+    "grey": 5.5,
+    "positiveLimit": 7.5,
+    "positiveSeconds": 5,
+    "negativeComfort": 1.5,
+    "negativeLimit": 2.5,
+    "negativeSeconds": 0.55,
+    "recovery": 3.5,
+    "fade": 0.65
+  },
+  "battery": "Twin203",
+  "decoy": "Flare",
+  "launchTicks": 200,
+  "otherLaunchTicks": 350,
+  "hardpoints": [
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -4.3125,
+        "y": 8.79685,
+        "z": -25.97967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -1.4375,
+        "y": 8.79685,
+        "z": -25.97967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 1.4375,
+        "y": 8.79685,
+        "z": -25.97967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 4.3125,
+        "y": 8.79685,
+        "z": -25.97967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -4.3125,
+        "y": 8.79685,
+        "z": -28.22967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -1.4375,
+        "y": 8.79685,
+        "z": -28.22967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 1.4375,
+        "y": 8.79685,
+        "z": -28.22967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 4.3125,
+        "y": 8.79685,
+        "z": -28.22967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -4.3125,
+        "y": 8.79685,
+        "z": -30.47967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -1.4375,
+        "y": 8.79685,
+        "z": -30.47967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 1.4375,
+        "y": 8.79685,
+        "z": -30.47967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 4.3125,
+        "y": 8.79685,
+        "z": -30.47967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -4.3125,
+        "y": 8.79685,
+        "z": -32.72967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": -1.4375,
+        "y": 8.79685,
+        "z": -32.72967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 1.4375,
+        "y": 8.79685,
+        "z": -32.72967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    },
+    {
+      "mount": "Silo",
+      "load": "ASM-11",
+      "tags": [
+        "standard-missile",
+        "deck-vls"
+      ],
+      "position": {
+        "x": 4.3125,
+        "y": 8.79685,
+        "z": -32.72967
+      },
+      "reserve": 1,
+      "reloadTicks": 600,
+      "doorTicks": 25,
+      "hatchWidth": 2.6,
+      "hatchLength": 2,
+      "depth": 7.6
+    }
+  ]
+}

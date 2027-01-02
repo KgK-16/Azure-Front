@@ -1,0 +1,32 @@
+{
+  "id": "Glide",
+  "label": "GLIDE",
+  "order": 9,
+  "kind": "Bomb",
+  "damage": 850,
+  "penetration": 4,
+  "blast": 20,
+  "tags": [
+    "standard-bomb"
+  ],
+  "curve": "Glide",
+  "lifeTicks": 4500,
+  "gravity": true,
+  "store": {
+    "seeker": "Optical",
+    "path": "Glide",
+    "mass": 160,
+    "area": 0.012,
+    "signature": 0.06,
+    "range": 8000,
+    "rate": 24,
+    "limitG": 4,
+    "hp": 15,
+    "lift": 8,
+    "steering": 34,
+    "radius": 0,
+    "halfCone": 60,
+    "response": 3,
+    "focus": 0.9
+  }
+}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a27306391b31d847af479961fbbc73f, type: 3}
+  m_Name: CIWS
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.WeaponCue
+  eventId: weapons.ciws.burst
+  mode: 1
+  layers:
+  - role: 3
+    clip: {fileID: 8300000, guid: 4fc256727eb4b0d4f9ff96a1093a53d9, type: 3}
+    gain: 0.5
+  - role: 4
+    clip: {fileID: 8300000, guid: d91e16cbb761dec4dabe56c1342529c0, type: 3}
+    gain: 1
+  - role: 5
+    clip: {fileID: 8300000, guid: fedc0c83725e1ae43a5eb6221e1cc7ed, type: 3}
+    gain: 1
+  - role: 6
+    clip: {fileID: 8300000, guid: 2ec598393bf9dd441a53b0e1261d36c5, type: 3}
+    gain: 1
+  - role: 7
+    clip: {fileID: 8300000, guid: 7bea7749b8731b440898d76e45e6d004, type: 3}
+    gain: 1

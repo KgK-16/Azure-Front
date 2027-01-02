@@ -55,7 +55,7 @@ namespace AzureFront.Network
             foreach (var pair in active)
             {
                 int age = step - (pair.Key >> 1);
-                if (pair.Value.type == Round.APDS20 && age > FireRange.TracerTicks) continue;
+                if (pair.Value.type == GunSet.Current.Small && age > FireRange.TracerTicks) continue;
                 batch.visible.Add(pair.Key);
                 // Three snapshots carry each launch. A keyframe repairs missing or late joins.
                 if (keyframe || age <= 8) batch.launches.Add(pair.Value);
@@ -70,7 +70,7 @@ namespace AzureFront.Network
             if (packet?.visible == null || packet.launches == null) return;
             foreach (var e in packet.launches)
             {
-                if ((uint)e.type > (uint)Round.APDS20 || e.id < 0 || current.ContainsKey(e.id)) continue;
+                if ((int)e.type >= Armament.Count || !GunSet.Current.Contains(e.type) || e.id < 0 || current.ContainsKey(e.id)) continue;
                 current[e.id] = new Point { step = e.id >> 1, p = e.position, v = e.velocity, type = e.type };
             }
             next.Clear();
@@ -85,7 +85,7 @@ namespace AzureFront.Network
                     Ballistics.Advance(ref point.p, ref point.v, point.type);
                 }
                 next[id] = point;
-                frame.traces.Add(new Trace { a = from, b = point.p, kind = (TraceKind)point.type, size = 1 });
+                frame.traces.Add(new Trace { a = from, b = point.p, kind = GunSet.Current.Trace(point.type), size = 1 });
             }
             (next, current) = (current, next);
         }

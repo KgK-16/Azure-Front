@@ -14,6 +14,7 @@ namespace AzureFront.Flight
             public Vector3 v, chord, normal;
             public float angle, area, strength, flap, brake, ground, spoiler, cruiseCl;
             public bool wing;
+            public float induced;
             public int offset, count;
         }
         public struct Load
@@ -42,13 +43,13 @@ namespace AzureFront.Flight
             float cl = c.x, cd = c.y;
             if (p.wing)
             {
-                float mach = Mathf.Clamp01(speed / FlightSystems.Sound - 1);
+                float mach = p.induced > 0 ? 0 : Mathf.Clamp01(speed / FlightSystems.Sound - 1);
                 cl *= 1 + .17f * p.flap - .16f * mach - .45f * p.spoiler;
                 // The original polar already includes induced drag at cruise.
                 float reference = p.cruiseCl;
-                cd += .041f * (cl * cl * (1 - .65f * p.ground) - reference * reference)
+                cd += (p.induced > 0 ? p.induced : .041f) * (cl * cl * (1 - .65f * p.ground) - reference * reference)
                     + .065f * p.flap + .115f * p.brake + .11f * p.spoiler + .028f * mach;
-                cd = Mathf.Max(.014f, cd);
+                cd = Mathf.Max(p.induced > 0 ? 0 : .014f, cd);
             }
             float k = .5f * density * p.area * speed;
             loads[i] = new Load

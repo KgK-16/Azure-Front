@@ -21,7 +21,7 @@ namespace AzureFront.Editor
             previous = SceneManager.GetActiveScene();
             scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, Application.isBatchMode ? NewSceneMode.Single : NewSceneMode.Additive);
             SceneManager.SetActiveScene(scene);
-            setup = Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Spear.asset"));
+            setup = Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Lab/Resources/Spear.asset"));
         }
         [TearDown]
         public void Close()

@@ -58,7 +58,7 @@ namespace AzureFront.Lab
             for (int i = 0; i < warm; i++) Tick();
             int active = 0;
             foreach (var group in groups) active += group.ActiveShellCount;
-            int expected = count * (Ammunition.For(Round.APDS20).lifeTicks - 1);
+            int expected = count * (Ammunition.For(GunSet.Current.Small).lifeTicks - 1);
             if (active != expected) throw new Exception($"Lifetime cap {active} != {expected}");
             int modes = Enum.GetValues(typeof(ContactSearch)).Length;
             int samples = 100 * modes;

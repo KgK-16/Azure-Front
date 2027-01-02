@@ -7,8 +7,12 @@ namespace AzureFront.Lab
     public sealed class SpearModel
     {
         const string Hull = "596E7B", Dark = "233542", Steel = "87999F", Red = "AA4039";
+        internal readonly DeckHatches hatches;
         readonly Shapes art;
         readonly Transform root;
+        readonly ImpactMark scar;
+        readonly Transform[] covers = new Transform[4];
+        int run;
         readonly Renderer[] exhausts = new Renderer[4];
         readonly Transform[] plumes = new Transform[4];
         readonly Transform[] pivots = new Transform[4];
@@ -16,38 +20,40 @@ namespace AzureFront.Lab
         public Transform DefenceBarrel { get; private set; }
         Transform mainBase, mainJoint, defenceBase, defenceJoint;
 
-        public SpearModel(Transform root, Shapes art, SpearSetup setup)
+        public SpearModel(Transform root, Shapes art, SpearSetup setup, VehicleSpec vehicle)
         {
             this.root = root;
             this.art = art;
-            FighterModel.Load(root, art, "S70");
-            Deck();
+            scar = new ImpactMark(root, art, 2.2f);
+            FighterModel.Load(root, art, vehicle.model, cache: true, deck: vehicle.hardpoints);
+            hatches = new DeckHatches(root, art, vehicle.hardpoints);
+            Deck(setup);
             for (int i = 0; i < 4; i++) Engine(i, setup);
         }
 
-        void Deck()
+        void Deck(SpearSetup setup)
         {
-            mainBase = Pivot(root, "Main traverse", GunMount.Main.Axis);
+            mainBase = Pivot(root, "Main traverse", setup.Main.Axis);
             art.Part(mainBase, "Twin 203 mm", new Vector3(0, -.35f, 0), new Vector3(6.4f, 2.55f, 7.4f), Hull);
             art.Part(mainBase, "Face", new Vector3(0, -.2f, 3.55f), new Vector3(5.1f, 1.9f, 1.4f), Steel);
             art.Part(mainBase, "Sight", new Vector3(-1.1f, 1.48f, -2.5f), new Vector3(1.5f, 1.15f, 1.5f), Dark);
-            mainJoint = Pivot(mainBase, "Elevation", Vector3.forward * GunMount.Main.Offset);
+            mainJoint = Pivot(mainBase, "Elevation", Vector3.forward * setup.Main.Offset);
             MainBarrel = Pivot(mainJoint, "Common sight", Vector3.zero);
             MainBarrel.localRotation = Quaternion.Euler(90, 0, 0);
             for (int side = -1; side <= 1; side += 2)
             {
-                var axis = Pivot(mainJoint, "203 mm", Vector3.right * (side * GunMount.HalfSpacing));
-                Barrel(axis, GunMount.Main);
+                var axis = Pivot(mainJoint, "203 mm", Vector3.right * (side * setup.Main.spacing));
+                Barrel(axis, setup.Main);
                 art.Part(axis, "Mantlet", Vector3.forward * 1.35f, new Vector3(1.4f, 1.55f, 1.4f), Steel, PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90, 0, 0);
-                art.Part(axis, "Muzzle ring", Vector3.forward * (GunMount.Main.Length - 0.36f), new Vector3(0.95f, 0.35f, 0.95f), Steel, PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90, 0, 0);
+                art.Part(axis, "Muzzle ring", Vector3.forward * (setup.Main.Length - 0.36f), new Vector3(0.95f, 0.35f, 0.95f), Steel, PrimitiveType.Cylinder).localRotation = Quaternion.Euler(90, 0, 0);
             }
-            defenceBase = Pivot(root, "CIWS traverse", GunMount.Defence.Axis);
+            defenceBase = Pivot(root, "CIWS traverse", setup.Defence.Axis);
             art.Part(defenceBase, "CIWS", Vector3.zero, new Vector3(3.4f, 2.2f, 4.4f), Hull);
             art.Part(defenceBase, "CIWS sight", new Vector3(0, 1.25f, -1.4f), new Vector3(2.9f, 0.53f, 2.8f), Steel).localRotation = Quaternion.Euler(-22, 0, 0);
-            defenceJoint = Pivot(defenceBase, "Elevation", Vector3.forward * GunMount.Defence.Offset);
+            defenceJoint = Pivot(defenceBase, "Elevation", Vector3.forward * setup.Defence.Offset);
             DefenceBarrel = Pivot(defenceJoint, "20 mm Gatling", Vector3.zero);
             DefenceBarrel.localRotation = Quaternion.Euler(90, 0, 0);
-            float length = GunMount.Defence.Length;
+            float length = setup.Defence.Length;
             art.Cylinders(DefenceBarrel, "Tubes", Dark, 6, i =>
                 Matrix4x4.TRS(Quaternion.Euler(0, 60 * i, 0) * Vector3.right * .215f + Vector3.up * (length / 2),
                     Quaternion.identity, new Vector3(.165f, length / 2, .165f)));
@@ -101,6 +107,34 @@ namespace AzureFront.Lab
         float rotor;
 
 
+        internal void SyncRun(int id)
+        {
+            if (id == run) return;
+            scar.Reset();
+            run = id;
+        }
+
+        internal void HullHit(Vector3 point) => scar.Hit(point);
+
+        void EngineLoss(int i, bool lost)
+        {
+            if (lost && !covers[i])
+            {
+                // Leave the nacelle volume in place behind the damaged outlet.
+                var plate = art.Part(pivots[i], "Burned diffuser", Vector3.back * 9.28f,
+                    new Vector3(3.18f,.09f,3.18f), "191B20", PrimitiveType.Cylinder, Shapes.Finish.Recess);
+                plate.localRotation = Quaternion.Euler(90,0,0);
+                covers[i] = plate;
+                for (int j = 0; j < 4; j++)
+                {
+                    var bar = art.Part(plate, "Broken vane", new Vector3(0,-1.2f,0),
+                        new Vector3(.79f,.38f,.06f), "644535");
+                    bar.localRotation = Quaternion.Euler(0, j*43, 0);
+                }
+            }
+            if (covers[i] && covers[i].gameObject.activeSelf != lost) covers[i].gameObject.SetActive(lost);
+        }
+
         public void Hide()
         {
             rotor = 0;
@@ -108,6 +142,9 @@ namespace AzureFront.Lab
 
         public void Show(FlightState state, bool fired)
         {
+            SyncRun(state.run);
+            if (state.hullHp <= 0) scar.Hit(Vector3.up * 3);
+            scar.Present();
             if (fired) rotor = Time.time + 0.04f;
             if (Time.time < rotor) DefenceBarrel.Rotate(0, 3000 * Time.deltaTime, 0);
             mainBase.localRotation = Quaternion.Euler(0, state.mainGun.x, 0);
@@ -116,9 +153,12 @@ namespace AzureFront.Lab
             defenceJoint.localRotation = Quaternion.Euler(-state.defenceGun.y, 0, 0);
             for (int i = 0; i < 4; i++)
             {
-                float p = state.enginePower[i];
+                bool lost = state.engineHp[i] <= 0 || state.hullHp <= 0;
+                EngineLoss(i, lost);
+                float p = lost ? 0 : Mathf.Clamp01(state.enginePower[i]);
+                if (plumes[i].gameObject.activeSelf != (p > 0)) plumes[i].gameObject.SetActive(p > 0);
                 pivots[i].localRotation = Turbine.Rotation(state.tilt[i], state.swivel[i]);
-                string paint = state.engineHp[i] == 0 ? "110F14" : p > 0 ? "FF624A" : Red;
+                string paint = lost ? "110F14" : p > 0 ? "FF624A" : Red;
                 if (exhaustPaint[i] != paint) exhausts[i].sharedMaterial = art.Paint(exhaustPaint[i] = paint);
                 plumes[i].localScale = new Vector3(2.4f, 2.4f, 12) * p;
             }

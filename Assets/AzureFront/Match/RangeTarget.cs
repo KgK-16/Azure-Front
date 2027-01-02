@@ -8,16 +8,21 @@ namespace AzureFront.Match
     {
         internal readonly Transform root;
         internal readonly UnitState state;
+        internal readonly RangeUnits layout;
+        readonly int engine;
         readonly Vector3 home;
         internal readonly int slot;
         readonly DetectionManager radar;
-        internal RangeTarget(UnitDef definition, int index, Vector3 position, FireRange world, DetectionManager radar)
+        internal RangeTarget(Flight.VehicleSpec spec, int index, int count, FireRange world, DetectionManager radar)
         {
             this.radar = radar;
+            layout = spec.target;
+            var definition = layout.Create(spec.kind == "tank" ? UnitClass.Tank : UnitClass.Building, spec.signature, spec.visual);
+            engine = System.Array.FindIndex(definition.modules, x => x.kind == ModuleKind.Engine);
             state = new UnitState(definition);
-            root = new GameObject(definition.kind.ToString()).transform;
-            home = root.position = position;
-            slot = radar.units.Length - 2 + index;
+            root = new GameObject(spec.label).transform;
+            home = root.position = layout.home;
+            slot = radar.units.Length - count + index;
             world.BindUnit(index + 2, root, state);
             Reset(0);
         }
@@ -42,11 +47,11 @@ namespace AzureFront.Match
             u.alive = state.Health(0) > 0;
             if (!u.alive) { root.gameObject.SetActive(false); return; }
             var p = root.position;
-            if (state.definition.motion == MotionKind.Ground && state.Health(2) > 0)
+            if (state.definition.motion == MotionKind.Ground && (engine < 0 || state.Health(engine) > 0))
             {
-                float phase = tick * SimulationTime.Step * .085f;
-                root.position = home + new Vector3(85 * Mathf.Sin(phase), 0, 45 * (Mathf.Cos(phase) - 1));
-                root.rotation = Quaternion.LookRotation(new Vector3(85 * Mathf.Cos(phase), 0, -45 * Mathf.Sin(phase)));
+                float phase = tick * SimulationTime.Step * layout.path.y;
+                root.position = home + new Vector3(layout.path.x * Mathf.Sin(phase), 0, layout.path.z * (Mathf.Cos(phase) - 1));
+                root.rotation = Quaternion.LookRotation(new Vector3(layout.path.x * Mathf.Cos(phase), 0, -layout.path.z * Mathf.Sin(phase)));
             }
             u.position = root.TransformPoint(state.definition.modules[0].box.center);
             u.velocity = tick == 0 ? Vector3.zero : (root.position - p) / SimulationTime.Step;

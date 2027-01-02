@@ -12,7 +12,6 @@ namespace AzureFront.Sensors
         public const int Period = 200; // Four simulation seconds at 50 Hz.
         public float CloseRange = 5000;
         readonly ITerrain map;
-        readonly TerrainCollider terrain;
         readonly Track[] tracks;
         readonly bool[] returns, online;
 
@@ -51,7 +50,6 @@ namespace AzureFront.Sensors
         public DetectionManager(ITerrain map, int count, int observers, int teams = 2, int split = 0, int extra = 0)
         {
             this.map = map;
-            terrain = map != null ? map.Ground : null;
             int carriers = count;
             count += extra;
             this.count = count;
@@ -182,7 +180,7 @@ namespace AzureFront.Sensors
                 queue[pos] = j;
             }
             if (length == 0) return;
-            if (!terrain || observers < 4)
+            if (map == null || map.CollisionMask == 0 || observers < 4)
             {
                 for (int k = 0; k < length; k++) ScanTarget(queue[k], tick, default, 0);
                 return;
@@ -191,7 +189,7 @@ namespace AzureFront.Sensors
             using var storage = new NativeArray<RaycastCommand>(rays, Allocator.TempJob);
             var commands = storage;
             using var hits = new NativeArray<RaycastHit>(rays, Allocator.TempJob);
-            var query = new QueryParameters(1 << terrain.gameObject.layer, false, QueryTriggerInteraction.Ignore, false);
+            var query = new QueryParameters(map.CollisionMask, false, QueryTriggerInteraction.Ignore, false);
             for (int k = 0; k < length; k++)
                 for (int i = 0; i < observers; i++)
                 {
@@ -243,7 +241,7 @@ namespace AzureFront.Sensors
                 bool eye = !nearby && s.optics > 0 && sq <= Square(s.optics * target.Optical * s.weather)
                     && Horizon(p, target.position);
                 if (!(beam || eye)) continue;
-                if (hits.IsCreated ? hits[offset + i].collider == terrain && hits[offset + i].distance * hits[offset + i].distance < sq : !Clear(p, d, sq)) continue;
+                if (hits.IsCreated ? hits[offset + i].collider != null && hits[offset + i].distance * hits[offset + i].distance < sq : !Clear(p, d, sq)) continue;
                 if (eye) contact.IsDetected = true;
                 if (!beam) continue;
                 bool hit = sq <= range * range;
@@ -273,9 +271,9 @@ namespace AzureFront.Sensors
 
         bool Clear(Vector3 origin, Vector3 delta, float sq)
         {
-            if (!terrain || sq < .01f) return true;
+            if (map == null || sq < .01f) return true;
             float limit = Mathf.Sqrt(sq);
-            return !terrain.Raycast(new Ray(origin, delta), out var hit, limit) || hit.distance * hit.distance >= sq;
+            return !map.Raycast(new Ray(origin, delta), out var hit, limit) || hit.distance * hit.distance >= sq;
         }
     }
 }

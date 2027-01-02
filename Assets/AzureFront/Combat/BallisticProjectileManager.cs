@@ -21,8 +21,8 @@ namespace AzureFront.Combat
                     bool alive = world.Travel(ref s, in ammo);
                     s.ticks++;
                     // Only visual traces are capped. Every shell still advances.
-                    if (world.RecordTraces && (s.ticks <= TracerTicks || s.type != Round.APDS20))
-                        world.frame.traces.Add(new Trace { a = start, b = s.p, kind = (TraceKind)s.type, size = 1 });
+                    if (world.RecordTraces && (s.ticks <= TracerTicks || s.type != GunSet.Current.Small))
+                        world.frame.traces.Add(new Trace { a = start, b = s.p, kind = GunSet.Current.Trace(s.type), size = 1 });
                     if (!alive || s.ticks >= ammo.lifeTicks)
                         world.RemoveShell(i);
                     else shells[i] = s;
@@ -39,9 +39,9 @@ namespace AzureFront.Combat
             Fire(id, default, ship);
             if (ship.hullHp <= 0) return;
             if (control.Groups[0].Ready)
-                Launch(id, ship, battery.Main(he ? Round.HE203 : Round.AP203), he ? Round.HE203 : Round.AP203);
+                Launch(id, ship, battery.Main(he ? GunSet.Current.Alternate : GunSet.Current.Main), he ? GunSet.Current.Alternate : GunSet.Current.Main);
             if (control.Groups[1].Ready)
-                Launch(id, ship, battery.Defence(automatic: id != 0), Round.APDS20);
+                Launch(id, ship, battery.Defence(automatic: id != 0), GunSet.Current.Small);
         }
     }
 }

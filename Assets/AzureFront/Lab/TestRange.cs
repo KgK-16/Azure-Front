@@ -9,15 +9,16 @@ namespace AzureFront.Lab
     {
         readonly Camera cam;
         readonly Renderer sea;
-        readonly TerrainCollider ground;
+        readonly ITerrain ground;
         public Camera Camera => cam;
         float azimuth = 125, elevation = 15, distance = 336;
         public bool Profile;
 
-        public TestRange(Shapes art, FjordMap fjord = null, int team = 0, SunriseOcean ocean = null)
+        public TestRange(Shapes art, MapView map = null, int team = 0)
         {
             cam = new GameObject("Chase camera").AddComponent<Camera>();
             cam.tag = "MainCamera";
+            WorldRendering.Configure(cam, map);
             cam.fieldOfView = 36;
             cam.nearClipPlane = 0.4f;
             cam.farClipPlane = 14000;
@@ -37,24 +38,24 @@ namespace AzureFront.Lab
             sun.intensity = 2.0f;
             sun.transform.rotation = Quaternion.Euler(38, -52, 0);
             sun.shadows = LightShadows.Soft;
-            if (ocean || fjord)
+            if (map)
             {
-                sea = ocean ? ocean.Water : fjord.Water;
+                sea = map.Water;
                 cam.clearFlags = CameraClearFlags.Skybox;
                 cam.farClipPlane = 125000;
                 cam.nearClipPlane = 1.5f;
-                cam.gameObject.AddComponent<Atmosphere>().Initialize(cam, sun, ocean);
-                if (ocean) SetOrbit(259, 7, 310);
+                cam.gameObject.AddComponent<Atmosphere>().Initialize(sun, map);
+                if (map.OpenWater) SetOrbit(259, 7, 310);
                 else
                 {
-                    ground = fjord.Ground;
-                    SetOrbit(FjordMap.Bearing(team) + 153, 12, 350);
+                    ground = map.Terrain;
+                    SetOrbit(map.Definition.entries[team].yaw + 153, 12, 350);
                 }
                 return;
             }
             var water = art.Part(null, "Sea", Vector3.down, new Vector3(80000, 2, 80000), "38788C");
             sea = water.GetComponent<Renderer>();
-            sea.sharedMaterial = new Material(Resources.Load<Shader>("AzureFrontSea"));
+            sea.sharedMaterial = art.CreateMaterial(Resources.Load<Shader>("AzureFrontSea"));
             var rng = new System.Random(75);
             for (int j = -2; j < 20; j++)
             {
@@ -110,7 +111,7 @@ namespace AzureFront.Lab
                 ? Quaternion.Euler(0, root.eulerAngles.y - 90, 0)
                 : Orbit(ref azimuth, ref elevation, delta);
             var eye = root.position - rotation * Vector3.forward * distance;
-            if (ground && ground.Raycast(new Ray(root.position, eye - root.position), out var hit, distance))
+            if (ground != null && ground.Raycast(new Ray(root.position, eye - root.position), out var hit, distance))
                 eye = hit.point + (root.position - hit.point).normalized * 4;
             cam.transform.SetPositionAndRotation(eye, rotation);
             // Keep the underside of the water plane from obscuring the ship.

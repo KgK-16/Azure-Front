@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Label name="title" picking-mode="Ignore" class="air-readout" style="-unity-text-align: middle-left;" />
+  <ui:Label name="readout" picking-mode="Ignore" class="air-readout" style="-unity-text-align: middle-left;" />
+  <ui:Label name="attitude" picking-mode="Ignore" class="air-readout" style="-unity-text-align: middle-right;" />
+  <ui:Label name="controls" picking-mode="Ignore" class="air-readout" style="-unity-text-align: middle-center;" />
+</ui:UXML>

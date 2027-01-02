@@ -62,7 +62,8 @@ float3 dawnSea(float3 eye,float3 ray,float distanceToSea,float pixel)
     float3 colour=lerp(float3(.009,.036,.063),float3(.015,.095,.135),deep*.64+.36*saturate(slope.x*4+.4));
     float3 reflection=skyColour(float3(reflected.x,abs(reflected.y),reflected.z));
     float sunlight=cloudShadow(float3(p.x,0,p.y));
-    colour=lerp(colour,reflection*.61,fresnel)*lerp(.54,1,sunlight);
+    colour*=surfaceLight(1,saturate(_AFSun.y)*sunlight);
+    colour=lerp(colour,reflection*.61*lerp(.54,1,sunlight),fresnel);
     float3 halfway=normalize(_AFSun-ray);
     float spread=.00055+.005*smoothstep(1,35,pixel);
     float spec=exp(-max(0.,1-dot(normal,halfway))/spread);

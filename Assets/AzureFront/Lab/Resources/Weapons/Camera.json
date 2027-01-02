@@ -1,0 +1,35 @@
+{
+  "id": "Camera",
+  "label": "Optical",
+  "order": 8,
+  "kind": "Missile",
+  "damage": 640,
+  "penetration": 4,
+  "blast": 16,
+  "tags": [
+    "standard-missile"
+  ],
+  "curve": "Cruise",
+  "gravity": true,
+  "lifeTicks": 4000,
+  "store": {
+    "seeker": "Optical",
+    "path": "Cruise",
+    "mass": 85,
+    "area": 0.004,
+    "signature": 0.1,
+    "range": 9500,
+    "rate": 65,
+    "limitG": 16,
+    "radius": 5,
+    "hp": 10,
+    "halfCone": 60,
+    "response": 3,
+    "focus": 0.9,
+    "ejectionSpeed": 72,
+    "thrust": 58,
+    "motorTicks": 1500,
+    "lift": 9.81,
+    "steering": 150
+  }
+}

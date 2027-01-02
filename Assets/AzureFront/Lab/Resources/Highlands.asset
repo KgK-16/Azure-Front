@@ -26,6 +26,7 @@ MonoBehaviour:
   cloudLight: {r: 1.00000, g: 0.97647, b: 0.93333, a: 1}
   cloudShade: {r: 0.416, g: 0.535, b: 0.68, a: 1}
   shadow: 0.52
-  exposure: 0
-  contrast: 6
-  saturation: 1
+  scaleHeight: 5200
+  lowHazeFraction: 0.35
+  lowHazeHeight: 850
+  dawnTint: 0

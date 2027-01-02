@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace AzureFront.Combat
 {
-    public enum Round : byte { AP203, HE203, APDS20, ReferenceAP120, Heat, Active, SemiActive, Emitter, Camera, Glide, Bomb }
     public enum Result { None, Water, Penetrated, Blocked, Ricochet }
     public enum DragCurve { Main, CIWS, Cruise, Glide, None }
 

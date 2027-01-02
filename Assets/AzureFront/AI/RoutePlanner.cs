@@ -7,17 +7,30 @@ namespace AzureFront.AI
     // One workspace per Fjord match, shared by successive orders. See Docs/Decisions/Architecture.md.
     internal sealed class RoutePlanner
     {
-        const int Side = 256, Count = Side * Side, Width = 320;
+        readonly int Side, Count;
+        readonly float Width;
         readonly ITerrain terrain;
-        readonly int[] heap = new int[Count], index = new int[Count], parent = new int[Count];
-        readonly float[] cost = new float[Count], priority = new float[Count], exposure = new float[Count];
+        readonly int[] heap, index, parent;
+        readonly float[] cost, priority, exposure;
         int size;
 
-        internal RoutePlanner(ITerrain terrain) => this.terrain = terrain;
+        internal RoutePlanner(ITerrain terrain)
+        {
+            this.terrain = terrain;
+            Side = terrain.GridSide;
+            Count = checked(Side * Side);
+            Width = terrain.CellSize;
+            heap = new int[Count];
+            index = new int[Count];
+            parent = new int[Count];
+            cost = new float[Count];
+            priority = new float[Count];
+            exposure = new float[Count];
+        }
 
-        static int Cell(float p) => Mathf.Clamp(Mathf.FloorToInt(p / Width) + Side / 2, 0, Side - 1);
-        static int Block(Vector3 p) => Cell(p.x) + Cell(p.z) * Side;
-        static Vector3 Center(int n) => new((n % Side - 127.5f) * Width, 0, (n / Side - 127.5f) * Width);
+        int Cell(float p) => Mathf.Clamp(Mathf.FloorToInt(p / Width) + Side / 2, 0, Side - 1);
+        int Block(Vector3 p) => Cell(p.x) + Cell(p.z) * Side;
+        Vector3 Center(int n) => new((n % Side - (Side - 1) * .5f) * Width, 0, (n / Side - (Side - 1) * .5f) * Width);
 
         void Place(int i, int n) { heap[i] = n; index[n] = i; }
 
@@ -72,7 +85,7 @@ namespace AzureFront.AI
                         Vector3 point = Center(n);
                         point.y = Mathf.Max(start.y, terrain.BlockPeak(x, z) + 100);
                         Vector3 ray = contact.Position - point;
-                        if (terrain.Ground && terrain.Ground.Raycast(new Ray(point, ray), out _, ray.magnitude)) continue;
+                        if (terrain.Raycast(new Ray(point, ray), out _, ray.magnitude)) continue;
                         exposure[n] = Mathf.Max(exposure[n], 100 - distance);
                     }
             }

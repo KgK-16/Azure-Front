@@ -1,0 +1,7 @@
+Straits | Azure Front | Terrain sources
+Original layout based on the Azure Front map sketch. Terrain adapted, rearranged, graded and supplemented with synthetic landforms.
+Terrain Tiles was accessed on 2027-01-01 from https://registry.opendata.aws/terrain-tiles/.
+Mapzen, via AWS Open Data. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data courtesy of NOAA.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Source windows: N07E098, N08E098, N09E122, N09E123, N09E124, N09E125, N10E122, N10E123, N10E124, N10E125, N11E122, N11E123, N11E124, N11E125, N12E109, N13E109, N14E108, N16E107, N18E098, N20E106, N20E107, N21E104, N21E106, N21E107, N21E120, N21E121, N22E103, N22E113, N22E114, N22E120, N22E121, N23E120, N23E121, N24E110, N24E120, N24E121, N25E120, N25E121, N29E110, S09E114, S09E115, S09E116.
+This fictional terrain is unsuitable for navigation.

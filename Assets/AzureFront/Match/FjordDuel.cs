@@ -58,8 +58,9 @@ namespace AzureFront.Match
                 min = Vector3.Min(min, spawn[i]);
                 max = Vector3.Max(max, spawn[i]);
             }
-            Vector3 center = new(Range(-36500 - min.x, 36500 - max.x), 0,
-                Range(-36500 - min.z, 36500 - max.z));
+            float limit = rules.Map.SpawnLimit;
+            Vector3 center = new(Range(-limit - min.x, limit - max.x), 0,
+                Range(-limit - min.z, limit - max.z));
             float peak = 0, highestSpawn = 0;
             for (int i = 0; i < Count; i++)
             {
@@ -78,10 +79,10 @@ namespace AzureFront.Match
                 spawn[i].y = altitude;
                 control[i] = new WeaponControlSystem(Count);
                 if (i != 0) pilots[i] = new SpearPilot(i, Team(i), fleet, random);
-                detection.units[i] = DetectableComponent.Create(ContactType.Spear, Team(i));
+                detection.units[i] = DetectableComponent.Create(ContactType.Airship, Team(i));
                 detection.units[i].baseline = fleet.signature * .01f;
                 ref var sensor = ref detection.sensors[i];
-                sensor = SensorComponent.Create(ContactType.Spear);
+                sensor = SensorComponent.Create(ContactType.Airship);
                 sensor.radar = fleet.radar * 1000;
                 sensor.optics = fleet.optics * 1000;
                 sensor.clutter = rules.clutter * .01f;
@@ -158,7 +159,7 @@ namespace AzureFront.Match
             {
                 var e = frame.events[i];
                 if (e.kind != BattleEventKind.Fired) continue;
-                Threat(e.source, e.round == Round.APDS20 ? 1 : 0, tick);
+                Threat(e.source, e.round == GunSet.Current.Small ? 1 : 0, tick);
                 flashUntil[e.source] = tick + 21;
             }
             int friends = 0, enemies = 0;

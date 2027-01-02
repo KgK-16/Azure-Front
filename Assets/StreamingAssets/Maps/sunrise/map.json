@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "sunrise",
+  "label": "Sunrise Ocean",
+  "order": 1,
+  "template": "ocean",
+  "span": 75000,
+  "margin": 1000,
+  "entries": [
+    {
+      "x": -36800,
+      "y": 0,
+      "z": -36800,
+      "yaw": 45
+    },
+    {
+      "x": 36800,
+      "y": 0,
+      "z": 36800,
+      "yaw": 225
+    }
+  ]
+}

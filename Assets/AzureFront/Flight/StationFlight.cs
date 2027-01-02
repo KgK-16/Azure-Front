@@ -14,7 +14,7 @@ namespace AzureFront.Flight
         public Station[] stations;
         public Polar[] polars;
         public Jet[] jets;
-        public Point[] air, hull;
+        public Point[] air, hull, dragArea;
 
         [Serializable]
         public sealed class Station
@@ -29,7 +29,7 @@ namespace AzureFront.Flight
         [Serializable]
         public struct Point
         {
-            public float speed_mps, newton, tau_s, alt_m, rho_kg_m3, thrust, deg, cd;
+            public float speed_mps, newton, tau_s, alt_m, rho_kg_m3, thrust, deg, cd, cl;
         }
 
         [Serializable] public sealed class Jet { public Point[] points; }
@@ -47,7 +47,16 @@ namespace AzureFront.Flight
             }
         }
 
-        public static AircraftData Load(string resource = "TwinFin") => JsonUtility.FromJson<AircraftData>(Resources.Load<TextAsset>(resource).text);
+        public VehicleSpec vehicle;
+        public int Index(string id)
+        {
+            int index = Array.FindIndex(stations, s => s.id == id);
+            if (index < 0) throw new InvalidOperationException(vehicle.id + ": missing station " + id);
+            return index;
+        }
+
+        public static AircraftData Load(string resource = null) =>
+            (resource == null ? VehicleRegistry.Default(true) : VehicleRegistry.ByPhysics(resource)).Plane();
     }
 
     public struct Stick
@@ -76,6 +85,15 @@ namespace AzureFront.Flight
             data = config;
             systems = config.profile != null ? new FlightSystems(config) : null;
             while (surfaces < config.stations.Length && config.stations[surfaces].type == 0) surfaces++;
+            if (systems != null)
+            {
+                var layout = systems.mechanism;
+                left = data.Index(layout.wingIds[0]);
+                right = data.Index(layout.wingIds[1]);
+                tail = data.Index(layout.tailId);
+                engine = data.Index(layout.engines[0]);
+                lastEngine = data.Index(layout.engines[^1]);
+            }
             offsets = new int[config.polars.Length + 1];
             for (int j = 0; j < config.polars.Length; j++) offsets[j + 1] = offsets[j] + config.polars[j].cl.Length;
             int n = config.stations.Length;
@@ -108,6 +126,7 @@ namespace AzureFront.Flight
         }
 
         readonly int surfaces, samples;
+        internal readonly int left, right, tail, engine, lastEngine;
         readonly float[] cruise;
         readonly Vector3[] arms;
         readonly int[] offsets;
@@ -170,10 +189,8 @@ namespace AzureFront.Flight
             {
                 var s = data.stations[i];
                 ref var a = ref state[i];
-                float demand = Vector3.Dot(s.mix, stick.axes);
-                float target = s.limit_deg > 0 ? s.trim_deg + demand - Mathf.Abs(demand) * s.trim_deg / s.limit_deg : 0;
-                a.deflection = Mathf.MoveTowards(a.deflection, Mathf.Clamp(target, -s.limit_deg, s.limit_deg), s.rate_dps * dt);
-                bool wing = s.id == "WingL" || s.id == "WingR";
+                a.deflection = Mechanism.Deflect(s, a.deflection, stick.axes, dt);
+                bool wing = sys != null && (i == left || i == right);
                 float sweep = wing && sys != null ? Mathf.Cos(sys.sweep * Mathf.Deg2Rad) : 1;
                 int slices = wing ? count : 1;
                 var panel = new PanelLoads.Panel
@@ -182,6 +199,7 @@ namespace AzureFront.Flight
                     normal = normal[i],
                     area = s.area_m2 * sweep / slices,
                     wing = wing,
+                    induced = profile?.induced ?? 0,
 
                     offset = offsets[s.index],
                     count = data.polars[s.index].cl.Length,
@@ -250,17 +268,35 @@ namespace AzureFront.Flight
                 else
                 {
                     var hull = data.hull;
-                    float angle = Vector3.Angle(v, chord[i]);
+                    bool measured = data.dragArea != null && data.dragArea.Length > 1;
+                    float angle = measured ? Mathf.Abs(Mathf.Atan2(-v.y, v.z) * Mathf.Rad2Deg) : Vector3.Angle(v, chord[i]);
                     int k = 1;
                     while (k < hull.Length - 1 && hull[k].deg < angle) k++;
                     var p = hull[k - 1];
                     var q = hull[k];
                     float cd = Mathf.Lerp(p.cd, q.cd, Mathf.InverseLerp(p.deg, q.deg, angle));
                     float area = s.area_m2 * cd + (sys != null && sys.Extended ? .72f : 0);
+                    // The measured curve already includes airframe and mounted store drag.
+                    if (measured)
+                    {
+                        var curve = data.dragArea;
+                        int j = 1;
+                        while (j < curve.Length - 1 && curve[j].speed_mps < speed) j++;
+                        var low = curve[j - 1];
+                        var high = curve[j];
+                        area += Mathf.Lerp(low.cd, high.cd, Mathf.InverseLerp(low.speed_mps, high.speed_mps, speed));
+                    }
                     a.force = a.drag = v * (-.5f * Density * area * speed);
                     a.force.x -= .5f * Density * v.x * Mathf.Abs(v.x) * s.area_m2;
-                    // Lifting body contribution vanishes at the original level trim.
-                    a.force.y -= .5f * Density * v.y * (Mathf.Abs(v.y) * .4f + Mathf.Abs(v.z) * .65f) * s.area_m2;
+                    // Residual lift acts normal to the flow. See Docs/FighterChecks/Seablaze.md.
+                    if (measured && v.y < 0)
+                    {
+                        float cl = Mathf.Lerp(p.cl, q.cl, Mathf.InverseLerp(p.deg, q.deg, angle));
+                        float attached = (state[left].integrity + state[right].integrity) * .5f;
+                        a.lift = new Vector3(0, v.z, -v.y) * (.5f * Density * speed * cl * attached);
+                        a.force += a.lift;
+                    }
+                    else if (!measured) a.force.y -= .5f * Density * v.y * (Mathf.Abs(v.y) * .4f + Mathf.Abs(v.z) * .65f) * s.area_m2;
                 }
             }
             int cursor = 0;
@@ -269,7 +305,7 @@ namespace AzureFront.Flight
                 ref var a = ref state[i];
                 if (i < surfaces)
                 {
-                    int slices = i < 2 ? count : 1;
+                    int slices = i == left || i == right ? count : 1;
                     a.alpha = 0;
                     a.lift = a.drag = Vector3.zero;
                     for (int j = 0; j < slices; j++, cursor++)

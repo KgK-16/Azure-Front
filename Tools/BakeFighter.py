@@ -140,6 +140,9 @@ def bake(folder=SOURCE, aircraft="TwinFin"):
         raise ValueError('Systems.json: expected three animated legs')
     a['jets'] = [dict(points=g) for g in engines.values()]
     a['hull'] = bodies[sections['Body']['profile']]
+    # Control law settings live in the vehicle registration.
+    for key in ['rollReference', 'trimSlope', 'bodySlope', 'thrustCorrection', 'trimCurve', 'mouseGain', 'bankGain', 'assist', 'roll', 'pitch', 'yaw', 'maxG', 'minG', 'upper', 'lower', 'bank']:
+        profile.pop(key, None)
     return json.dumps(a, separators=(',', ':'), allow_nan=False).encode()
 
 

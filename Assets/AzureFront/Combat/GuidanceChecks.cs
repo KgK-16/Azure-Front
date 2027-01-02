@@ -13,12 +13,12 @@ namespace AzureFront.Combat
             var radar = new DetectionManager(null, 3, 2);
             for (int i = 0; i < 3; i++)
             {
-                radar.units[i] = DetectableComponent.Create(ContactType.Spear, i == 2 ? 1 : 0);
+                radar.units[i] = DetectableComponent.Create(ContactType.Airship, i == 2 ? 1 : 0);
                 radar.units[i].radiating = true;
                 radar.units[i].heat = 1;
                 radar.units[i].forward = Vector3.forward;
                 radar.units[i].position = Vector3.up * 100;
-                if (i < 2) radar.sensors[i] = SensorComponent.Create(ContactType.Spear);
+                if (i < 2) radar.sensors[i] = SensorComponent.Create(ContactType.Airship);
             }
             radar.units[2].position += Vector3.forward * 1000;
             radar.sensors[0].radar = 100;
@@ -44,8 +44,8 @@ namespace AzureFront.Combat
                     seeker.Sample(shot, out _);
                     return seeker.Tracking;
                 }
-                var semi = Make(Round.SemiActive);
-                var active = Make(Round.Active);
+                var semi = Make(WeaponRegistry.Find("SemiActive"));
+                var active = Make(WeaponRegistry.Find("Active"));
                 Require(track.IsDetected && radar.Paints(1, 2) && !radar.Paints(0, 2) && !Lock(semi), "ally only");
                 radar.sensors[0].radar = 5000;
                 radar.Step(333);
@@ -60,7 +60,7 @@ namespace AzureFront.Combat
                 Require(!Lock(semi), "no stale paint on restart");
                 radar.Step(533);
                 Require(Lock(semi), "fresh source ping");
-                var kinds = new[] { Round.Heat, Round.Active, Round.SemiActive, Round.Emitter, Round.Camera, Round.Glide };
+                var kinds = new[] { WeaponRegistry.Find("Heat"), WeaponRegistry.Find("Active"), WeaponRegistry.Find("SemiActive"), WeaponRegistry.Find("Emitter"), WeaponRegistry.Find("Camera"), WeaponRegistry.Find("Glide") };
                 foreach (var kind in kinds)
                 {
                     obj.transform.forward = Vector3.forward;
@@ -71,7 +71,7 @@ namespace AzureFront.Combat
                 }
                 obj.transform.forward = Vector3.forward;
                 track.Velocity = Vector3.right * 10;
-                foreach (var kind in new[] { Round.Heat, Round.Active, Round.SemiActive, Round.Emitter, Round.Camera })
+                foreach (var kind in new[] { WeaponRegistry.Find("Heat"), WeaponRegistry.Find("Active"), WeaponRegistry.Find("SemiActive"), WeaponRegistry.Find("Emitter"), WeaponRegistry.Find("Camera") })
                 {
                     var launched = Make(kind);
                     Require(launched.Sample(shot, out var lead) && lead.x > track.Position.x &&
@@ -98,7 +98,7 @@ namespace AzureFront.Combat
                 Require(Lock(active) && active.AimPoint == radar.units[2].position, "history cleared");
                 var flare = new Flare { owner = 2, heat = 3 };
                 flare.point.position = radar.units[2].position;
-                var ir = new Guidance(Armament.Get(Round.Heat).store, 0, track, radar, new[] { flare }, null);
+                var ir = new Guidance(Armament.Get(WeaponRegistry.Find("Heat")).store, 0, track, radar, new[] { flare }, null);
                 Require(Lock(ir) && !ir.Decoyed, "one frame is insufficient");
                 for (int i = 0; i < 18; i++) Lock(ir);
                 flare.serial++;

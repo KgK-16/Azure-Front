@@ -1,3 +1,5 @@
+using AzureFront.Flight;
+using AzureFront.Audio;
 using System;
 using System.IO;
 using UnityEngine;
@@ -9,7 +11,7 @@ namespace AzureFront.Lab
 {
     public sealed partial class MainMenu : MonoBehaviour
     {
-        const string Volume = "AzureFront.Volume", Limit = "AzureFront.FrameLimit";
+        const string Limit = "AzureFront.FrameLimit";
         static readonly int[] Rates = { 60, 100, 120, 144, -1 };
         PanelSettings panel;
         internal VisualElement card;
@@ -20,12 +22,12 @@ namespace AzureFront.Lab
         Action back;
         bool loading;
         int craft;
-        bool fighter => craft != 0;
-        string VehicleName => craft switch { 1 => FighterModel.Name, 2 => FighterModel.Recon, _ => "S-70 Spear" };
+        VehicleSpec Selected => VehicleRegistry.Playable[craft];
+        bool fighter => Selected.Aircraft;
+        string VehicleName => Selected.label;
 
         public static void ApplyPreferences()
         {
-            AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetInt(Volume, 100) / 100f);
             int cap = PlayerPrefs.GetInt(Limit, 100);
             Application.targetFrameRate = Array.IndexOf(Rates, cap) >= 0 ? cap : 100;
         }
@@ -141,9 +143,9 @@ namespace AzureFront.Lab
             Button vehicle = null, scheme = null;
             vehicle = Option("vehicle", VehicleName, () =>
             {
-                craft = (craft + 1) % 3;
+                craft = (craft + 1) % VehicleRegistry.Playable.Count;
                 vehicle.text = VehicleName;
-                scheme.style.display = fighter ? DisplayStyle.Flex : DisplayStyle.None;
+                scheme.style.display = fighter && Selected.fbw.enabled ? DisplayStyle.Flex : DisplayStyle.None;
             }, "CHANGE");
             scheme = Option("flightControls", FighterGuidance.Name(selection), () =>
             {
@@ -151,49 +153,58 @@ namespace AzureFront.Lab
                 PlayerPrefs.SetInt(FighterGuidance.ModeKey, (int)selection);
                 scheme.text = FighterGuidance.Name(selection);
             }, "CONTROLS");
-            scheme.style.display = fighter ? DisplayStyle.Flex : DisplayStyle.None;
+            scheme.style.display = fighter && Selected.fbw.enabled ? DisplayStyle.Flex : DisplayStyle.None;
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             page.Add(scroll);
-            int maps = 0;
+            foreach (var map in MapRegistry.All)
+                scroll.Add(Option(map.SessionKey, map.label, () => Launch(map), "MAP"));
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
-                int index = i;
-                string path = SceneUtility.GetScenePathByBuildIndex(i);
-                string scene = Path.GetFileNameWithoutExtension(path);
-                string caption = scene == "FlightLab" ? "Test Range" : scene;
-                string category = scene == "Fjord" || scene == SunriseOcean.SceneName ? "MAP" : "RANGE";
-                var entry = Option(scene, caption, () => Launch(index), category);
-                if (category == "MAP") scroll.contentContainer.Insert(maps++, entry);
-                else scroll.Add(entry);
+                string scene = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i));
+                bool template = false;
+                foreach (var map in MapRegistry.All) if (map.Scene == scene) { template = true; break; }
+                if (!template) scroll.Add(Option(scene, scene == "FlightLab" ? "Test Range" : scene,
+                    () => Launch(null,scene), "RANGE"));
             }
             Option("back", "Back", Singleplayer, "ESC");
         }
 
-        void Launch(int index)
+        void Launch(MapDefinition map, string scene = null)
         {
             if (loading) return;
-            new LaunchRequest(fighter ? Scenario.Fighter : Scenario.Range, recon: craft == 2).Queue();
+            new LaunchRequest(fighter ? Scenario.Fighter : Scenario.Range, vehicle: Selected, mapId: map?.id).Queue();
             if (fighter) FighterGuidance.Mode = FighterGuidance.Saved;
             loading = true;
             section.text = "LOADING";
             page.SetEnabled(false);
-            SceneManager.LoadSceneAsync(index);
+            SceneManager.LoadSceneAsync(map?.Scene ?? scene);
+        }
+
+        void AudioPage()
+        {
+            Page("AUDIO", Settings);
+            page.AddToClassList("settings");
+            var mixer = Resources.Load<UnityEngine.Audio.AudioMixer>("Front");
+            foreach (var channel in FrontMix.Channels)
+            {
+                var slider = new SliderInt(channel,0,100) { value = FrontMix.Level(channel) };
+                var value = new Label(slider.value + "%");
+                slider.Add(value);
+                slider.RegisterValueChangedCallback(e =>
+                {
+                    FrontMix.Set(mixer,channel,e.newValue,true);
+                    value.text = e.newValue + "%";
+                });
+                page.Add(slider);
+            }
+            Option("back","Back",Settings,"ESC");
         }
 
         void Settings()
         {
             Page("SETTINGS", Home);
             page.AddToClassList("settings");
-            var volume = new SliderInt("Volume", 0, 100) { value = Mathf.RoundToInt(AudioListener.volume * 100) };
-            var readout = new Label(volume.value + "%");
-            volume.Add(readout);
-            volume.RegisterValueChangedCallback(e =>
-            {
-                AudioListener.volume = e.newValue / 100f;
-                PlayerPrefs.SetInt(Volume, e.newValue);
-                readout.text = e.newValue + "%";
-            });
-            page.Add(volume);
+            Option("audio","Audio",AudioPage,">");
             string Rate() => Application.targetFrameRate < 0 ? "UNLIMITED" : Application.targetFrameRate + " FPS";
             Option("limit", "Frame limit", () =>
             {

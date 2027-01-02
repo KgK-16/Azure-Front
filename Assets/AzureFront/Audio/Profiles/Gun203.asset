@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a27306391b31d847af479961fbbc73f, type: 3}
+  m_Name: Gun203
+  m_EditorClassIdentifier: AzureFront.Audio::AzureFront.Audio.WeaponCue
+  eventId: weapons.naval.203.shot
+  mode: 0
+  layers:
+  - role: 0
+    clip: {fileID: 8300000, guid: b5f1b13aa55fb074386f14930c66abf8, type: 3}
+    gain: 1
+  - role: 1
+    clip: {fileID: 8300000, guid: 1a5095f07fca67d44aad40c1a77bbc76, type: 3}
+    gain: 1
+  - role: 2
+    clip: {fileID: 8300000, guid: f56b59feb0914304780437c4f325d81d, type: 3}
+    gain: 1

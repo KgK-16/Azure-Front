@@ -10,12 +10,14 @@ Unity 6.3 LTS (6000.3.28f1), URP, Windows x64. Open the **Azure Front** root in 
 
 Normal launch shows an empty Sunrise Ocean. Choose Singleplayer for PvE Skirmish, Quick battle or Sandbox. Escape ends the solo flight and returns to the menu after closing any HUD settings or chart. Exit closes the player. Multiplayer is locked in the menu. Use launch flags for local multiplayer.
 
-Settings adjusts master volume, frame limit (60, 100, 120, 144 FPS or unlimited), display settings and Combat HUD. Volume and frame limit apply immediately and are saved locally. Settings > Cloud quality cycles Low, Medium (default) and High. The choice updates the sky preview immediately and persists for both maps. Combat HUD shares settings with F4 in flight. Back or Escape returns to the previous menu.
+Settings adjusts audio, frame limit (60, 100, 120, 144 FPS or unlimited), display settings and Combat HUD. Settings > Audio saves Music, Interface, Effects and Voice independently. Each defaults to the previous master level. The [weapon audio bank](Docs/Audio.md) contains 203 mm and continuous gun recordings. PULL UP remains visual until a replacement is supplied. Settings > Cloud quality cycles Low, Medium (default) and High. The choice updates the sky preview immediately and persists for both maps. Combat HUD shares settings with F4 in flight. Back or Escape returns to the previous menu.
 
 Press **F5** or select **Settings > Performance** to cycle Off (default), FPS and Detailed. The choice carries across scenes and launches. The expanded readout shows the average time per frame and the worst frame in the last five seconds. Each bar shows the slowest frame in 100 ms. Amber starts above 16.67 ms and red above 33.34 ms. A frame cap of 100 FPS sets a 10 ms target.
 
 - GAME shows the game process CPU share, busiest 3D engine load for the game and resident RAM.
 - PC shows total CPU load, the busiest Windows 3D engine across applications and used/total physical RAM. Memory is in GiB. A dash means a sample is pending or unavailable.
+
+Settings > Display > Anti-aliasing cycles Off, FXAA, SMAA Medium (default) and SMAA High. This choice applies immediately and persists independently of the resolution preview.
 
 Open Settings > Display to choose Fullscreen (exclusive), Borderless or Windowed. Use the arrows to select a resolution reported by the monitor. Fullscreen offers available refresh rates. Borderless fills the desktop at its refresh rate and scales the game image to fit. Apply starts a 15-second preview. If the system substitutes another mode, MODE UNAVAILABLE appears with the actual mode. Keep saves the actual mode locally. Revert, Escape or timeout restores the previous mode. Explicit -screen- arguments bypass the saved preference.
 
@@ -53,33 +55,55 @@ Recordings contain the host's tactical picture. They cannot restore a live battl
 | Deployment sensors | Guaranteed contact distance, adaptive target scans, low-altitude radar range percentage |
 | Your fleet / Enemy fleet | Hull and engine HP, hull armor, speed, weapon damage, main reload duration, radar signature, radar and optical range, AI engagement distance, decision interval, evasion and targeting priority |
 
-The white chevron is your ship. Green and coral indicate friendly and hostile AI. The diagram shows relative positions looking forward along your formation heading. Defaults, 1 vs 1 and 5 vs 5 reset all fields. Copy from other fleet copies the other side's characteristics without changing counts. Your fleet settings include your ship except for AI behavior. Aircraft are available in Sandbox only.
+The deployment preview uses your combat palette. By default your ship is green, allies are blue and enemies are red. The diagram shows relative positions looking forward along your formation heading. Defaults, 1 vs 1 and 5 vs 5 reset all fields. Copy from other fleet copies the other side's characteristics without changing counts. Your fleet settings include your ship except for AI behavior. Aircraft are available in Sandbox only.
 
 Eliminate the opposing fleet to win. At the time limit, the side with more surviving ships wins. If neither fleet has ammunition that can penetrate the opposing hulls, the battle waits for rounds in flight and compares the fraction of initial fleet hull HP remaining. In unlimited battles after hull damage, ten minutes of unchanged total hull HP also triggers this comparison. Ties draw. You can command surviving allies after losing your own ship.
 
 AI ships low on AP return to their launch area or a friendly Fjord site for 50 seconds of resupply. They resume their previous orders afterward. The result shows the match seed. **R** starts a fresh encounter with the same rules. **Alt + R** repeats the deployment and pilot settings. For a seeded default encounter use `-afDuel -afSeed 851` and add `-afOcean` for Sunrise Ocean.
 
+### Chart and missile contacts
+
+On the ship chart (M), scroll over the map to zoom from 1x to 32x around the pointer. Hold the middle mouse button and drag to pan. Zoom out completely to recenter. While placing a command with RMB, the wheel still adjusts altitude.
+
+Local missile contacts appear as directional triangles on the chart. Hover to read the name below and speed in km/h and altitude in meters alongside. In flight, small diamonds double in size for selected or incoming missiles. A missile targeting you pulses between enemy and danger colors three times per second. A selected threat retains the pulse inside a steady player-colored square.
+
+In Skirmish targeting mode use LMB under the crosshair or on the map, then RMB to remove the newest lock. In solo Sandbox, middle-click a centered hostile missile to select it or click again to clear. On Spear you can also use LMB on a hostile missile on the chart or in missile mode in flight, and RMB to clear. G returns to the normal target cycle. The network guest and replay feed only carries store positions.
+
+Settings > Combat HUD or F4 opens the display editor. In Instruments, use the arrows to choose a ship group or aircraft readout. Toggle visibility, cycle the nine anchors and use the sliders for size (50–200%) and horizontal and vertical offsets. Changing the anchor resets both offsets. This instrument resets only the current group. Defaults resets the entire HUD. Apply saves changes. Cancel or Escape discards the preview. Flight continues during editing. Center marks are visual only and aiming stays at screen center.
+
+Middle-click also selects detected drones and ground targets on the range. Selected targets use the player color. On the chart, hover over a contact to read its name, speed and altitude.
+
+Palette and scale offers five HEX fields. Interface defaults to #FFFFFF, player and locks to #12FF45, enemies to #FF1239, danger to #FCDF03 and allies to #0C6EF7. Apply saves them across launches.
+
 ### Combat controls
 
-**Tab** toggles targeting and command in flight or on the **M** chart. 1 / 2 select the main guns or CIWS, F cycles them and Space toggles automatic fire for the current group. B switches AP and HE in flight view. Use AP against armored hulls. Store selection, launch, radar, flare and CIWS designation remain available on the chart.
+**Tab** toggles targeting and command in flight or on the **M** chart. 1 / 2 select the main guns or CIWS. F cycles main guns, CIWS and missiles. Space toggles automatic fire in a gun mode. In missile mode, lock contacts with LMB, remove the newest with RMB and press Space once for one missile per eligible target, newest first. S-70 launches four seconds apart. A new selection does not modify a running salvo. B switches AP and HE in flight view. Use AP against armored hulls. Store selection, launch, radar, flare and CIWS designation remain available on the chart.
 
 | Mode | Action |
 |---|---|
 | Targeting | Center a detected enemy and click LMB, or click it on the chart. RMB removes the newest lock. |
-| Command, chart | LMB selects a green ally. LMB on empty terrain orders it there at its current altitude, with at least 100 m clearance over sea or destination terrain, up to the flight ceiling. |
+| Command, chart | LMB selects an ally. LMB on empty terrain orders it there at its current altitude, with at least 100 m clearance over sea or destination terrain, up to the flight ceiling. |
 | Command, chart | Hold RMB at the destination and scroll to adjust altitude by 100 m per step. Release RMB to send. LMB during the preview cancels. |
 | Command, chart | With an ally selected, LMB on a detected hostile assigns an attack without changing the route. |
 | Command, either view | Green curves show approximate routes. WP marks a destination. Dashes connect an ally to its detected target. Labels show HP, km/h and altitude in meters. |
 
 Radar, optics and close-range detection check each target together. The scan queue prioritizes incoming rounds and nearby, closing or designated contacts. A first return can show a contact before fire is authorized. Missed returns reduce confidence and the marker follows the last known velocity. Destroyed ships disappear immediately.
 
-Settings > Combat HUD > Markers (also F4 in flight) adjusts marker scale independently at 25%, 50%, 75% or 100%. Apply saves the setting. The chart arrow shows the latest radar bearing. Yellow indicates a return and gray indicates illumination only. A lost contact suspends fire until detection resumes. Escape closes the chart or returns to the menu. Sandbox teleport, failure keys and scene shortcuts are disabled in battle. See [combat details](Docs/Decisions/Duel.md).
+Settings > Combat HUD > Palette and scale > Markers (also F4 in flight) adjusts marker scale independently at 25%, 50%, 75% or 100%. Apply saves the setting. The chart arrow shows the latest radar bearing. Danger color indicates a return and interface color indicates illumination only. A lost contact suspends fire until detection resumes. Escape closes the chart or returns to the menu. Sandbox teleport, failure keys and scene shortcuts are disabled in battle. See [combat details](Docs/Decisions/Duel.md).
+
+## Vehicle selection
+
+Sandbox reads [vehicle descriptions](Assets/AzureFront/Lab/Resources/Vehicles) in order. For a direct launch use `-afLab -afVehicle af20` or `-afOcean -afVehicle seablade`. The current playable IDs are `s70`, `seablade`, `recon` and `af20`. Both peers in a fighter pair must select the same ID. The legacy `-afRecon` flag remains available. Range targets are registered separately from player seats. See [vehicle authoring](Docs/Fighter/Vehicles.md).
+
+## AF-20 Seablaze · direct flight
+
+In **Singleplayer > Sandbox** press **Change** three times from Spear, then select an arena. [AF-20 Seablaze](Docs/FighterChecks/Seablaze.md) starts at 1,000 m, 810 km/h and 16% throttle. W/S controls pitch, A/D roll, Q/E yaw and Shift/Ctrl throttle. Hold LMB and drag to orbit. Release to keep the viewing angle. RMB centers behind the current heading. Scroll to zoom. F selects flaps down or up, G toggles gear and B brakes. I and L are inactive. No automatic trim or incidence limiter applies. Independent pilot exposure is enabled. Neutral controls do not hold level flight.
 
 ## XFA Seablade 6.1 and XFA Recon · solo flight
 
 Open **Singleplayer > Sandbox**, use **Change** to cycle from **S-70 Spear** to **XFA Seablade 6.1** or **XFA Recon** and select **Keyboard** or **Mouse assist** on the Controls row before choosing an arena. The menu remembers the scheme. Both fighters start at 3,000 m. Seablade starts at 540 km/h and about 14.6% throttle. [Recon](Docs/Fighter/Transfers.md) starts at 450 km/h and about 11.8% throttle. Scene changes keep the aircraft. Returning to the menu restores Spear as the default. Direct launch flags still select Spear.
 
-**Keyboard** is the default for new preferences. In **Mouse assist**, use the following controls. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold RMB to look around without moving that target. Release RMB to recenter the view.
+**Keyboard** is the default for new preferences. In **Mouse assist**, use the following controls. Move the mouse to point the command ring. The small wing-shaped mark shows the actual nose direction. A stationary mouse holds the target in world space. Hold LMB to orbit without steering. The view stays at the chosen world angle on release. Unheld mouse motion resumes steering. Tap RMB to resume the guided camera.
 
 | Input | Fighter action |
 |---|---|
@@ -97,14 +121,14 @@ Open **Singleplayer > Sandbox**, use **Change** to cycle from **S-70 Spear** to 
 | A / D | Bank left / right |
 | Q / E | Yaw left / right |
 | Shift / Ctrl | Increase / decrease throttle |
-| Mouse / RMB | Keyboard always orbits with the mouse. Tap RMB to center. Mouse assist uses held RMB for free look |
+| Hold LMB / RMB | Drag to orbit and release to keep the angle. Tap RMB to recenter |
 | Wheel | Zoom |
 | R / H | Restart in trim / toggle hints |
-| F2 / F3 | Range or Fjord / Ocean or Fjord |
+| F2 / F3 | Toggle Test Range / Cycle registered maps |
 | F4 / F5 | HUD settings / performance |
 | Esc | Close settings or return to menu |
 
-Keyboard has free look. Mouse guidance yields each held axis to the keyboard and resumes smoothly on release. Both use rate feedback. L leaves the normal rate commands and trim active. Sustained extreme positive g can black out the pilot for 3.5 seconds. The test range has a 4 km strip centered on X=0, Z=0. Open water is an impact boundary. Fighters support local ordnance training. PvE and network fighters remain unavailable. See the [foundation and limits](Docs/Fighter/Foundation.md).
+The keyboard camera follows position independently of aircraft attitude. Mouse guidance yields each held axis to the keyboard and resumes smoothly on release. Both use rate feedback. L leaves the normal rate commands and trim active. High positive g narrows vision and drains color. Negative g reddens the screen. At full exposure controls lock for 3.5 seconds, including the final fade. The test range has a 4 km strip centered on X=0, Z=0. Open water is an impact boundary. Fighters support local ordnance training. PvE and network fighters remain unavailable. See the [foundation and limits](Docs/Fighter/Foundation.md).
 
 ## Choose a flight · Spear
 
@@ -114,7 +138,7 @@ Keyboard has free look. Mouse guidance yields each held axis to the keyboard and
 | [Sunrise Ocean](Assets/AzureFront/Ocean/Sunrise%20Ocean.unity) | `-afOcean` | Open water, no land, bases or targets |
 | [Test range](Assets/AzureFront/FlightLab.unity) | `-afLab` | Six armor plates and a stationary start 210 m above the sea |
 
-In solo flight F2 opens the range or returns to Fjord. F3 opens Sunrise Ocean from either scene and returns from the ocean to Fjord. Switching scenes restarts the flight. M opens a map in Fjord or Sunrise Ocean. Click to move Spear in solo play. M or Esc closes the map. R in flight restores the entry state. Map viewing does not pause simulation.
+In solo flight F2 opens the range or returns to Fjord. F3 cycles [registered maps](Docs/Maps.md) in package order. The default order is Fjord, Sunrise Ocean and [Straits](Docs/Decisions/Straits.md), a 500 × 500 km archipelago with roads, bridges and ports. City and airfield sites are graded only. Switching restarts the flight. M opens the current world chart. Click empty map space to move Spear in solo play. M or Esc closes the map. R in flight restores the entry state. Map viewing does not pause simulation.
 
 Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedural shading supplies ripples and highlights. Both maps have fixed sky lighting, high cirrus, a static cloud layer and height-dependent haze. The sky extends the horizon visually. Water collision stays at Y=0. Player probes and benchmarks require a build with the `AF_DIAGNOSTICS` scripting define. The standard player excludes them.
 
@@ -141,7 +165,7 @@ Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedura
 | 3 / 4 | Disable right aft / right midship turbine |
 | Mouse / wheel | Full orbit on both axes / zoom. Moving the mouse up lowers the camera |
 | LMB | Fire the selected mount. Hold for continuous fire |
-| F | Switch main battery / CIWS |
+| F | Cycle main battery, CIWS and missiles in local play. Space in missile mode fires at the selected Sandbox target. |
 | B | Switch AP / HE and select the main battery. Ammo is chosen at firing time |
 | Hold RMB | Free look with both mounts locked to the hull. Release to resume tracking |
 | C | Toggle the azimuth belt and markers without interrupting aim |
@@ -150,13 +174,13 @@ Sunrise Ocean spans 75 × 75 km using four vertices and two triangles. Procedura
 | F5 | Cycle the performance overlay in the menu or in flight |
 | R / Esc | Reset the local ship, rounds and timers / close settings or chart, return to menu in solo, quit in network mode |
 
-Flight continues while editing. Type six HEX digits with an optional #, drag opacity from 1 to 100%, and select size (25/50/75/100%). Apply saves locally across scenes and launches. Defaults previews #97FF72, 90% opacity and 100% size. Previously saved zero opacity loads as 90%. The chart and settings stay full size. The compass scales its markings while keeping the aiming radius fixed.
+Flight continues while editing. Type six HEX digits with an optional #, drag opacity from 1 to 100%, and select size (25/50/75/100%). Apply saves locally across scenes and launches. Defaults previews white interface ink, 90% opacity and 100% size. Previously saved zero opacity loads as 90%. The chart and settings stay full size. The compass scales its markings while keeping the aiming radius fixed.
 
-The HEX color also applies to menu text, lines and chart markings. HUD panels stay near the screen corners as resolution and scale change. The left tape shows altitude above sea level with 10 m ticks, 50 m labels, signed vertical speed in m/s and normal load in G. The right tape shows combined turbine thrust as a percentage of maximum installed thrust. Lever shows the throttle command. Speed is in km/h.
+The Interface color also applies to menu text, lines and chart markings. HUD panels stay near the screen corners as resolution and scale change. The left tape shows altitude above sea level with 10 m ticks, 50 m labels, signed vertical speed in m/s and normal load in G. The right tape shows combined turbine thrust as a percentage of maximum installed thrust. Lever shows the throttle command. Speed is in km/h.
 
 ## Navigation and aim
 
-The horizontal ring (green by default) passes through the ship center. North is 000° along world +Z and east is 090° along +X. Labels are spaced 30° apart with 5° marks. Symbols lie on a world-aligned sphere of radius 63.8 m.
+The horizontal ring (white by default) passes through the ship center. North is 000° along world +Z and east is 090° along +X. Labels are spaced 30° apart with 5° marks. Symbols lie on a world-aligned sphere of radius 63.8 m.
 
 | Symbol | Meaning |
 |---|---|
@@ -181,10 +205,14 @@ The host receives a unit view direction. Both mounts aim from their own pivots a
 
 ## Local ordnance and service
 
+All 16 S-70 cells start with ASM-11. In the solo test range press Y to deploy the drone, wait for a valid track and press K once. The cover opens for half a second. N selects another cell. Start the local player with `-afMissileTrace` to draw sampled missile paths in cyan. Each flight slot retains its last path until reuse.
+
+[Weapon profiles](Docs/Weapons.md) define the available loads. Alt + P cycles compatible stores on the selected station. Alt + R cycles uniform aircraft kits accepted by every station and the default layout.
+
 | Input | Action |
 |---|---|
 | N / K | Select next station / release one store. A guided round needs an eligible contact. The next loaded station is selected on release. |
-| Alt + K | Skirmish salvo from the selected cell onward, one compatible missile per designation, newest first. |
+| Alt + K | Same timed Skirmish salvo as Space in missile mode. K alone requests a single launch and shares the cooldown. |
 | O / Z | Toggle radar / release one of 16 heat decoys. Recon has optics only. |
 | Y | Sandbox only. Place or remove a stationary training target 1.5 km ahead. Wait for LOCK. |
 | U | Sandbox requests an inbound IR shot from the trainer. In Skirmish designate the nearest detected hostile round within 3 km for CIWS. Space controls firing permission. |
@@ -226,7 +254,7 @@ Reference distances calibrate horizontal flight from a stationary carrier in fre
 
 ### Tune one parameter
 
-Select [Spear.asset](Assets/AzureFront/Spear.asset). Try **Mass → Kilograms** at 5,000,000. Restart Play to recreate the body and repeat the acceleration run. Restore 4,000,000 and restart again. Asset changes can persist after exiting Play. To preserve the baseline, duplicate the asset first and assign the copy to Setup on the Azure Front object.
+Select [Spear.asset](Assets/AzureFront/Lab/Resources/Spear.asset). Try **Mass → Kilograms** at 5,000,000. Restart Play to recreate the body and repeat the acceleration run. Restore 4,000,000 and restart again. Asset changes can persist after exiting Play. To preserve the baseline, duplicate the asset in Resources and reference its name in a separate airship registration.
 
 | Inspector field | Baseline | Meaning |
 |---|---:|---|

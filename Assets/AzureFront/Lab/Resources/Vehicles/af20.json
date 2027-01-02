@@ -1,0 +1,267 @@
+{
+  "id": "af20",
+  "label": "AF-20 Seablaze",
+  "order": 30,
+  "kind": "aircraft",
+  "model": "Seablaze",
+  "physics": "SeablazeFlight",
+  "radar": 60000,
+  "signature": 0.8,
+  "visual": 0.5,
+  "pilot": {
+    "enabled": true,
+    "tunnel": 7,
+    "grey": 8,
+    "positiveLimit": 9,
+    "positiveSeconds": 24,
+    "negativeComfort": 4,
+    "negativeLimit": 5,
+    "negativeSeconds": 18,
+    "recovery": 3.5,
+    "fade": 0.65
+  },
+  "fbw": {
+    "enabled": false,
+    "rollReference": 3.24,
+    "trimSlope": 0.055,
+    "bodySlope": 0.0205,
+    "thrustCorrection": 1,
+    "trimCurve": [
+      0,
+      0
+    ],
+    "mouseGain": 2.1,
+    "bankGain": 1.6,
+    "assist": 0.85,
+    "roll": 2.45,
+    "pitch": 0.78,
+    "yaw": 0.32,
+    "maxG": 9,
+    "minG": 3,
+    "upper": 13,
+    "lower": -11,
+    "bank": 81,
+    "referenceLiftAngle": 2.45
+  },
+  "mechanism": {
+    "automaticFlaps": false,
+    "flapRate": 0.65,
+    "brakeRate": 1.25,
+    "gearSeconds": 5,
+    "gearLimit": 135,
+    "fullFlapSpeed": 67,
+    "cleanSpeed": 109,
+    "flapDegrees": -15,
+    "slatDegrees": 30,
+    "surfaceSign": -1,
+    "splitDegrees": 80,
+    "surfaces": [
+      "WingL",
+      "WingR",
+      "TailL",
+      "TailR",
+      "Fin"
+    ],
+    "engines": [
+      "EngineL",
+      "EngineR"
+    ],
+    "wingIds": [
+      "WingL",
+      "WingR"
+    ],
+    "tailId": "TailL",
+    "propJoints": [],
+    "flapJoints": [
+      7,
+      8
+    ],
+    "slatJoints": [
+      9,
+      10
+    ],
+    "doorStart": 11,
+    "lowerStart": 18,
+    "cleanStart": false,
+    "externalPylons": false,
+    "tailBreak": false,
+    "actuators": [
+      {
+        "station": "WingL",
+        "limit": 30,
+        "rate": 150,
+        "trim": 0,
+        "mix": {
+          "x": 0.0,
+          "y": 30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "WingR",
+        "limit": 30,
+        "rate": 150,
+        "trim": 0,
+        "mix": {
+          "x": 0.0,
+          "y": -30.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailL",
+        "limit": 10,
+        "rate": 50,
+        "trim": 0,
+        "mix": {
+          "x": -10.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "TailR",
+        "limit": 10,
+        "rate": 50,
+        "trim": 0,
+        "mix": {
+          "x": -10.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "station": "Fin",
+        "limit": 30,
+        "rate": 150,
+        "trim": 0,
+        "mix": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -30.0
+        }
+      }
+    ]
+  },
+  "hullHp": 500,
+  "stationHp": 400,
+  "hullSize": {
+    "x": 9,
+    "y": 3,
+    "z": 13
+  },
+  "decoy": "Flare",
+  "launchTicks": 12,
+  "otherLaunchTicks": 350,
+  "hardpoints": [
+    {
+      "mount": "External",
+      "load": "BlazeIR",
+      "allowed": [
+        "BlazeIR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeIR",
+      "allowed": [
+        "BlazeIR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    },
+    {
+      "mount": "External",
+      "load": "BlazeAR",
+      "allowed": [
+        "BlazeAR",
+        "Glide",
+        "Bomb"
+      ],
+      "tags": [
+        "standard-missile"
+      ]
+    }
+  ],
+  "cannon": {
+    "ammo": "APDS20",
+    "muzzle": {
+      "x": 5.62e-05,
+      "y": -0.708332,
+      "z": 7.6795746
+    },
+    "capacity": 300,
+    "interval": 2,
+    "burst": 20,
+    "pause": 25,
+    "spread": 0.3
+  }
+}

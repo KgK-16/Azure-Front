@@ -32,11 +32,11 @@ namespace AzureFront.Lab
         {
             // Targets at phases 50, 100 and 150 use radar, optics and proximity respectively.
             var manager = new Sensors.DetectionManager(null, 4, 1);
-            manager.sensors[0] = Sensors.SensorComponent.Create(Sensors.ContactType.Spear);
+            manager.sensors[0] = Sensors.SensorComponent.Create(Sensors.ContactType.Airship);
             for (int i = 0; i < 4; i++)
             {
                 ref var unit = ref manager.units[i];
-                unit = Sensors.DetectableComponent.Create(Sensors.ContactType.Spear, i == 0 ? 0 : 1);
+                unit = Sensors.DetectableComponent.Create(Sensors.ContactType.Airship, i == 0 ? 0 : 1);
                 unit.position = new Vector3(0, 1000, i == 0 ? 0 : i == 1 ? 15000 : i == 2 ? 9000 : 3000);
                 if (i >= 2) unit.baseline = 0;
                 if (i == 3) unit.visual = 0;

@@ -152,7 +152,7 @@ namespace AzureFront.Lab
             yield return Submit("sandbox");
             Check(Button("vehicle").text == "S-70 Spear", "Spear default");
             yield return Submit("vehicle");
-            Check(Button("vehicle").text == FighterModel.Name, "fighter selected");
+            Check(Button("vehicle").text == AzureFront.Flight.VehicleRegistry.Default(true).label, "fighter selected");
             yield return Shot("Sandbox");
             yield return Submit("FlightLab");
             yield return Arena("FlightLab");

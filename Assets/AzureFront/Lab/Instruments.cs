@@ -8,20 +8,22 @@ namespace AzureFront.Lab
     public sealed partial class Instruments : System.IDisposable
     {
         public readonly HudSettings Settings;
+        internal readonly HudContacts Contacts;
         HudStyle Style => Settings.Style;
         readonly PanelSettings panel = ScriptableObject.CreateInstance<PanelSettings>();
         readonly UIDocument document;
+        internal VisualElement PilotOverlay => flight;
         readonly VisualElement flight = new() { name = "flight" };
-        readonly FjordMap fjord;
+        readonly VehicleSpec shipType;
+        readonly MapView worldMap;
         readonly bool solo;
         readonly Label status, heading, course, speed, height, bank, vertical, throttle, timing;
         readonly Label assist, weapon, load, hull, report, hints, footer, waiting;
         readonly Label[,] turbines = new Label[4, 3];
         readonly Label[] marks = new Label[7];
         readonly Label thrust, loadFactor, altitudeSet;
-        readonly VisualElement topLeft = new() { name = "topLeft" }, topRight = new() { name = "topRight" };
-        readonly VisualElement bottomLeft = new() { name = "bottomLeft" }, bottomRight = new() { name = "bottomRight" };
-        readonly VisualElement center = new(), bottom = new(), alt = new(), powerScale = new();
+        readonly VisualElement topLeft, topRight, bottomLeft, bottomRight, center, alt, powerScale, sight;
+        readonly VisualElement[] groups;
         float tapeAltitude, thrustFraction;
         bool tapesReady;
         int lastBand = int.MinValue;
@@ -31,6 +33,7 @@ namespace AzureFront.Lab
         float nextUpdate;
         int previousWidth, previousHeight;
         float lastScale;
+        string chartInk;
 
         static void Place(VisualElement element, float x, float y, float w, float h)
         {
@@ -52,9 +55,10 @@ namespace AzureFront.Lab
             return l;
         }
 
-        public Instruments(GameObject owner, FjordMap terrain, bool single)
+        public Instruments(GameObject owner, MapView terrain, bool single, VehicleSpec vehicle)
         {
-            fjord = terrain;
+            shipType = vehicle;
+            worldMap = terrain;
             solo = single;
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("HudTheme");
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
@@ -69,54 +73,54 @@ namespace AzureFront.Lab
             root.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("Airborne"));
             root.styleSheets.Add(Resources.Load<StyleSheet>("HudFlight"));
             root.Add(flight);
-            flight.generateVisualContent += Lines;
-            foreach (var group in new[] { topLeft, topRight, bottomLeft, bottomRight, center, bottom, alt, powerScale })
-                flight.Add(group);
-            const TextAnchor left = TextAnchor.MiddleLeft, right = TextAnchor.MiddleRight;
-            status = Text(topLeft, 0, 4, 430, 18, left);
-            timing = Text(topLeft, 0, 31, 430, 16, left);
-            assist = Text(topRight, 0, 4, 438, 18, right);
-            hull = Text(topRight, 0, 31, 438, 17, right);
-            heading = Text(center, 124, 3, 112, 25);
-            course = Text(center, 40, 49, 280, 16);
-            speed = Text(center, 0, 86, 360, 25);
-            Text(alt, 0, 0, 140, 17).text = "ALT M";
-            height = Text(alt, 4, 155, 116, 27);
-            altitudeSet = Text(alt, 0, -23, 140, 15);
-            vertical = Text(alt, 0, 310, 140, 19);
-            loadFactor = Text(alt, 0, 337, 140, 19);
-            for (int i = 0; i < marks.Length; i++) marks[i] = Text(alt, 28, 0, 80, 16, right);
-            Text(powerScale, 100, -8, 140, 17).text = "THRUST";
-            thrust = Text(powerScale, 122, 0, 114, 24);
-            for (int i = 0; i <= 5; i++)
-                Text(powerScale, 0, 291 - i * 52, 78, 16, right).text = (20 * i).ToString();
-            bank = Text(powerScale, 100, 337, 140, 17);
-            throttle = Text(bottomLeft, 0, 0, 350, 18, left);
-            Text(bottomLeft, 0, 35, 46, 16, left).text = "ENG";
-            string[] headings = { "POWER", "TILT", "YAW" };
-            for (int i = 0; i < 4; i++)
+            HudLayout.Mount("HudShip",flight);
+            groups = new VisualElement[flight.childCount];
+            for (int i = 0; i < groups.Length; i++) groups[i] = flight[i];
+            VisualElement Panel(string id)
             {
-                Text(bottomLeft, 0, 60 + i * 23, 46, 16, left).text = $"{i + 1} {(i < 2 ? 'L' : 'R')}";
-                for (int j = 0; j < 3; j++)
-                {
-                    if (i == 0) Text(bottomLeft, 50 + j * 76, 35, 72, 16, right).text = headings[j];
-                    turbines[i, j] = Text(bottomLeft, 50 + j * 76, 60 + i * 23, 72, 16, right);
-                }
+                var group = flight.Q(id);
+                group.generateVisualContent += ctx => Lines(ctx,group);
+                return group;
             }
-            weapon = Text(bottomRight, 0, 0, 442, 19, right);
-            load = Text(bottomRight, 0, 39, 442, 17, right);
-            report = Text(bottomRight, 0, 76, 442, 15, TextAnchor.UpperRight);
-            report.AddToClassList("instrument-reports");
-            report.style.height = StyleKeyword.Null;
-            hints = Text(bottom, 170, 0, 560, 15);
-            hints.AddToClassList("instrument-help");
-            hints.style.height = StyleKeyword.Null;
-            hints.text = "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nARROWS NOZZLES   I ASSIST   1-4 FAILURE   R RESET\nLMB FIRE   F MOUNT   B AP/HE   RMB FREE LOOK\nC RING   V SIDE   H HELP   ESC " + (solo ? "MENU" : "QUIT");
-            footer = Text(bottom, 0, 119, 900, 15);
+            topLeft = Panel("status");
+            topRight = Panel("defense");
+            bottomLeft = Panel("engines");
+            bottomRight = Panel("weapons");
+            center = Panel("heading");
+            alt = Panel("altitude");
+            powerScale = Panel("power");
+            sight = Panel("sight");
+            Label Field(string id) => flight.Q<Label>(id);
+            status = Field("status");
+            timing = Field("timing");
+            assist = Field("assist");
+            hull = Field("hull");
+            heading = Field("heading");
+            course = Field("course");
+            speed = Field("speed");
+            height = Field("height");
+            altitudeSet = Field("altitudeSet");
+            vertical = Field("vertical");
+            loadFactor = Field("loadFactor");
+            thrust = Field("thrust");
+            bank = Field("bank");
+            throttle = Field("throttle");
+            weapon = Field("weapon");
+            load = Field("load");
+            report = Field("report");
+            hints = Field("hints");
+            footer = Field("footer");
+            inventory = Field("inventory");
+            ordnance = Field("ordnance");
+            for (int i = 0; i < marks.Length; i++) marks[i] = Field("mark" + i);
+            for (int i = 0; i < 4; i++)
+                for (int j = 0; j < 3; j++) turbines[i,j] = Field($"turbine{i}_{j}");
+            hints.text = "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nARROWS NOZZLES   I ASSIST   1-4 FAILURE   R RESET\nLMB FIRE   F WEAPON   SPACE SALVO   B AMMO   RMB FREE LOOK\nC RING   V SIDE   H HELP   ESC " + (solo ? "MENU" : "QUIT");
             waiting = Text(root, 0, 48, Screen.width, 19);
 
             waiting.text = "CLIENT   /   WAITING FOR HOST";
             BuildChart(root);
+            Contacts = new HudContacts(root);
             waiting.BringToFront();
             host.AddComponent<HudPerformance>().Attach(root, false);
             Settings = new HudSettings(root, true);
@@ -128,30 +132,25 @@ namespace AzureFront.Lab
         {
             flight.style.color = Style.Ink;
             waiting.style.color = Style.Ink;
-            LayoutChart();
-            flight.MarkDirtyRepaint();
+            ApplyDuelInk();
+            if (lastScale > 0)
+            {
+                Layout();
+                lastScale = Style.Scale;
+            }
+            if (chartInk != Style.hex) { chartInk = Style.hex; LayoutChart(); }
+            foreach (var group in groups) group.MarkDirtyRepaint();
         }
 
-        float w, h, margin, side, inset;
-        void Layout(float fit)
+
+        void Layout()
         {
+            float fit = Mathf.Max(.01f, Mathf.Min(Screen.width / 1360f, Screen.height / 760f));
             float scale = fit * Style.Scale;
-            w = Screen.width / scale;
-            h = Screen.height / scale;
-            margin = 30 / Style.Scale;
-            inset = 24 / Style.Scale;
-            side = w * .255f;
+            float w = Screen.width / scale, h = Screen.height / scale;
             Place(flight, (Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
             flight.style.scale = new Scale(new Vector3(scale, scale, 1));
-            Place(topLeft, margin, inset, 430, 64);
-            Place(topRight, w - margin - 438, inset, 438, 64);
-            Place(bottomLeft, margin, h - inset - 159, 350, 159);
-            Place(bottomRight, w - margin - 442, h - inset - 159, 442, 159);
-            Place(center, w / 2 - 180, inset, 360, 128);
-            Place(bottom, w / 2 - 450, h - inset - 142, 900, 142);
-            Place(alt, side - 140, h / 2 - 173, 240, 380);
-            Place(powerScale, w - side - 100, h / 2 - 173, 240, 380);
-            flight.MarkDirtyRepaint();
+            foreach (var group in groups) Style.Item(group.name).Place(group,w,h,Style.Scale);
         }
 
         public void ResetMotion()
@@ -186,7 +185,8 @@ namespace AzureFront.Lab
             if (!tapesReady || Mathf.RoundToInt(thrustValue * 100) != Mathf.RoundToInt(thrustFraction * 100))
                 thrust.text = $"{thrustValue * 100:F0}%";
             tapesReady = true;
-            flight.MarkDirtyRepaint();
+            alt.MarkDirtyRepaint();
+            powerScale.MarkDirtyRepaint();
             tapeAltitude = state.position.y;
             thrustFraction = thrustValue;
             int first = Mathf.FloorToInt(tapeAltitude / 50f) - 3;
@@ -205,7 +205,7 @@ namespace AzureFront.Lab
 
         }
 
-        void Lines(MeshGenerationContext ctx)
+        void Lines(MeshGenerationContext ctx, VisualElement group)
         {
             var pen = ctx.painter2D;
             pen.lineWidth = 1.6f;
@@ -225,28 +225,41 @@ namespace AzureFront.Lab
                 pen.LineTo(new Vector2(x + sign * 16, y + 21));
                 pen.ClosePath();
             }
-            float cx = w / 2, cy = h / 2;
-            for (int sign = -1; sign <= 1; sign += 2)
+            float cy = 173, side = 140;
+            if (group == topLeft) Line(0,0,204,0);
+            if (group == topRight) Line(234,0,438,0);
+            if (group == bottomLeft) Line(0,31,276,31);
+            if (group == bottomRight) Line(166,31,442,31);
+            if (group == center)
             {
-                float x = cx + sign * 52, edge = sign < 0 ? margin : w - margin;
-                Line(edge, inset, edge - sign * 204, inset);
-                Line(edge, h - inset - 128, edge - sign * 276, h - inset - 128);
-                Line(x, inset, x, inset + 42);
-                Line(x, inset + 21, x + sign * 122, inset + 21);
-                Line(cx + sign * 8, cy, cx + sign * 22, cy);
-                Line(cx, cy + sign * 8, cx, cy + sign * 17);
+                Line(128,0,232,0);
+                Line(128,42,232,42);
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    float x = 180 + sign * 52;
+                    Line(x,0,x,42);
+                    Line(x,21,x + sign * 122,21);
+                }
             }
-            Line(cx - 52, inset, cx + 52, inset);
-            Line(cx - 52, inset + 42, cx + 52, inset + 42);
-            Line(side, cy - 130, side, cy + 130);
-            Pointer(side, cy, -1);
-            int start = Mathf.CeilToInt((tapeAltitude - 130) / 10f);
-            for (int i = start; i * 10 <= tapeAltitude + 130; i++)
+            if (group == sight)
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Line(24 + sign * 8,20,24 + sign * 22,20);
+                    Line(24,20 + sign * 8,24,20 + sign * 17);
+                }
+            if (group == alt)
             {
-                float dy = tapeAltitude - i * 10;
-                if (Mathf.Abs(dy) > 22) Line(side, cy + dy, side - (i % 5 == 0 ? 22 : 9), cy + dy);
+                Line(side, cy - 130, side, cy + 130);
+                Pointer(side, cy, -1);
+                int start = Mathf.CeilToInt((tapeAltitude - 130) / 10f);
+                for (int i = start; i * 10 <= tapeAltitude + 130; i++)
+                {
+                    float dy = tapeAltitude - i * 10;
+                    if (Mathf.Abs(dy) > 22) Line(side, cy + dy, side - (i % 5 == 0 ? 22 : 9), cy + dy);
+                }
             }
-            float axis = w - side, current = cy + 130 - thrustFraction * 260;
+            if (group != powerScale) { pen.Stroke(); return; }
+            float axis = 100, current = cy + 130 - thrustFraction * 260;
             Line(axis, cy - 130, axis, cy + 130);
             for (int i = 0; i <= 20; i++)
             {
@@ -300,11 +313,10 @@ namespace AzureFront.Lab
         internal void Draw(FlightState s, string mode, bool help, SpearSetup ship, PilotCommand pilot, GunStatus gun,
             bool world, bool map, bool live, bool hidden, IHudSource panel = null, string linkError = null)
         {
-            float fit = Mathf.Max(.01f, Mathf.Min(Screen.width / 1360f, Screen.height / 760f));
             if (previousWidth != Screen.width || previousHeight != Screen.height || lastScale != Style.Scale)
             {
                 previousWidth = Screen.width; previousHeight = Screen.height; lastScale = Style.Scale;
-                Layout(fit);
+                Layout();
                 Settings.Layout(true);
                 waiting.style.width = Screen.width;
                 LayoutChart();
@@ -313,14 +325,13 @@ namespace AzureFront.Lab
             waiting.style.display = live || hidden ? DisplayStyle.None : DisplayStyle.Flex;
             chart.style.display = map ? DisplayStyle.Flex : DisplayStyle.None;
             flight.style.display = live && !map && !hidden ? DisplayStyle.Flex : DisplayStyle.None;
-            if (map) DrawChart(s.position, live);
             if (!live || map || hidden) { nextUpdate = 0; return; }
             hints.style.display = help ? DisplayStyle.Flex : DisplayStyle.None;
             UpdateTapes(s);
             if (Time.unscaledTime < nextUpdate) return;
             nextUpdate = Time.unscaledTime + 0.05f;
             if (panel != null) Stores(panel);
-            status.text = "SPEAR  /  " + mode;
+            status.text = shipType.label + "  /  " + mode;
             timing.text = $"{ship.mass.Tonnes:F0} T" + (s.accelerationTime > 0 ?
                 $"    0-{ship.cruiseKmh:F0} KM/H  {s.accelerationTime:F2}s" : "");
             assist.text = (s.assist ? "ASSIST" : "MANUAL") + (pilot.freeLook && commandLabel == null ? "   MOUNTS LOCKED" : "");
@@ -342,19 +353,22 @@ namespace AzureFront.Lab
                 turbines[i, 1].text = $"{s.tilt[i]:F1}°";
                 turbines[i, 2].text = $"{s.swivel[i]:F1}°";
             }
-            weapon.text = pilot.gatling ? "CIWS  /  20 MM APDS" : "MAIN  /  2 x 203 MM  " + (pilot.highExplosive ? "HE" : "AP");
-            load.text = s.hullHp <= 0 ? "" : pilot.gatling ? $"FIRED {gun.smallShots}" :
+            var guns = GunSet.Current;
+            bool missiles = panel is HudArmament armament && armament.Missiles;
+            weapon.text = missiles ? "MISSILES  /  SPACE SALVO" : pilot.gatling ? $"CIWS  /  {guns.smallName}" :
+                $"MAIN  /  {guns.mainName}  {(pilot.highExplosive ? guns.AlternateLabel : guns.PrimaryLabel)}";
+            load.text = s.hullHp <= 0 ? "" : missiles ? "N NEXT CELL   K SINGLE" : pilot.gatling ? $"FIRED {gun.smallShots}" :
                 $"L {Reload(gun.left)}   R {Reload(gun.right)}" + (gun.delay > 0 ? $"   WAIT {gun.delay * SimulationTime.Step:F2}s" : "");
             report.text = Hit(gun);
             string terrain = "";
             if (world)
             {
                 var p = s.position;
-                float agl = p.y - (fjord ? Mathf.Max(0, fjord.Height(p)) : 0);
+                float agl = p.y - (Mathf.Max(0, worldMap.Terrain?.Height(p) ?? 0));
                 terrain = $"{agl:F0} M AGL    M MAP    ";
-                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) > FjordMap.Radius) terrain += "OUTSIDE MAP    ";
+                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) > worldMap.Definition.Radius) terrain += "OUTSIDE MAP    ";
             }
-            footer.text = terrain + (solo && commandLabel == null ? "F2 RANGE/FJORD    F3 OCEAN/FJORD    " : "") + "F4 HUD    F5 FPS";
+            footer.text = terrain + (solo && commandLabel == null ? "F2 RANGE/MAP    F3 NEXT MAP    " : "") + "F4 HUD    F5 FPS";
         }
 
         public void Dispose()

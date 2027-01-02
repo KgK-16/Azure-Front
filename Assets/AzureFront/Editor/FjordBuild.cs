@@ -42,7 +42,7 @@ namespace AzureFront.Editor
                     map.stands.format != TextureFormat.RGBA32 || map.stands.mipmapCount != 1)
                     throw new System.Exception("Invalid woodland records");
                 var raw = map.heights.bytes;
-                var sites = JsonUtility.FromJson<FjordMap.Layout>(map.layout.text).sites;
+                var sites = JsonUtility.FromJson<MapDefinition.Layout>(map.layout.text).sites;
                 if (raw.Length != 2 * FjordMap.N * FjordMap.N || sites.Length != 8)
                     throw new System.Exception("Invalid grid or base count");
                 foreach (var s in sites)

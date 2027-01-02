@@ -159,16 +159,16 @@ namespace AzureFront.Lab
                             if (hybrid) aim.y += Noise() * 6;
                             else aim.y = aim.magnitude * (0.008f + Noise() * 0.008f);
                         }
-                        sweep?.Fire(muzzle, aim.normalized * Ammunition.For(Round.APDS20).speed, Round.APDS20);
+                        sweep?.Fire(muzzle, aim.normalized * Ammunition.For(GunSet.Current.Small).speed, GunSet.Current.Small);
                         foreach (var t in trials)
-                            t.range.InjectForBench(muzzle, aim.normalized * Ammunition.For(Round.APDS20).speed, Round.APDS20);
+                            t.range.InjectForBench(muzzle, aim.normalized * Ammunition.For(GunSet.Current.Small).speed, GunSet.Current.Small);
                     }
                     if ((tick + i * 20) % (Battery.Reload / 2) == 0)
                     {
                         var aim = ships[i ^ 2] + drift[i ^ 2] * time - start;
-                        sweep?.Fire(start, aim.normalized * Ammunition.For(Round.AP203).speed, Round.AP203);
+                        sweep?.Fire(start, aim.normalized * Ammunition.For(GunSet.Current.Main).speed, GunSet.Current.Main);
                         foreach (var t in trials)
-                            t.range.InjectForBench(start, aim.normalized * Ammunition.For(Round.AP203).speed, Round.AP203);
+                            t.range.InjectForBench(start, aim.normalized * Ammunition.For(GunSet.Current.Main).speed, GunSet.Current.Main);
                     }
                 }
                 int sample = tick - Warm;

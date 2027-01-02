@@ -22,7 +22,9 @@ namespace AzureFront.Editor
             Require<SceneAsset>(ScenePath);
             Require<SceneAsset>(FjordBuild.Path);
             Require<SceneAsset>(Dir + "Ocean/Sunrise Ocean.unity");
-            Require<SpearSetup>(Dir + "Spear.asset");
+            VehicleRegistry.Validate();
+            AzureFront.Lab.HudLayout.Validate();
+            foreach (var vehicle in VehicleRegistry.Playable) AzureFront.Lab.FighterModel.Validate(vehicle);
             Require<Material>(Dir + "Surface.mat");
             Require<BattleTuning>(Dir + "Lab/Resources/BattleTuning.asset");
             Require<UnityEngine.InputSystem.InputActionAsset>(Dir + "Lab/Resources/HudControls.inputactions");
@@ -31,6 +33,29 @@ namespace AzureFront.Editor
             var report = BuildPipeline.BuildPlayer(new[] { FjordBuild.Path, ScenePath, Dir + "Ocean/Sunrise Ocean.unity" },
                 "Builds/Windows/Azure Front.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("Windows build failed");
+        }
+
+        public static void RenderReview()
+        {
+            FjordBuild.Check();
+            bool original = PlayerSettings.enableFrameTimingStats;
+            try
+            {
+                PlayerSettings.enableFrameTimingStats = true;
+                BuildReview();
+            }
+            finally { PlayerSettings.enableFrameTimingStats = original; }
+        }
+
+        static void BuildReview()
+        {
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                scenes = new[] { FjordBuild.Path, ScenePath, Dir + "Ocean/Sunrise Ocean.unity" },
+                locationPathName = "Builds/RenderReview/Review.exe",
+                target = BuildTarget.StandaloneWindows64,
+                extraScriptingDefines = new[] { "AF_DIAGNOSTICS" }
+            });
+            if (report.summary.result != BuildResult.Succeeded) throw new System.Exception("Review build failed");
         }
 
         public static void VerifyAndBuild()

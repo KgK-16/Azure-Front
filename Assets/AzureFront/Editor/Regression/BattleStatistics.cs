@@ -25,10 +25,10 @@ namespace AzureFront.Editor
             SceneManager.SetActiveScene(scene);
             var prior = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
-            var setup = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Spear.asset"));
+            var setup = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<SpearSetup>("Assets/AzureFront/Lab/Resources/Spear.asset"));
             try
             {
-                var rules = new SkirmishRules { arena = Arena.SunriseOcean };
+                var rules = new SkirmishRules { mapId = MapRegistry.SeaId };
                 var battle = new FjordDuel(null, rules, seed);
                 var ships = new SpearFlight[battle.Count];
                 var poses = new FlightState[battle.Count];

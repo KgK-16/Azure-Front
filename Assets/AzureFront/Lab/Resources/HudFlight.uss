@@ -4,5 +4,9 @@
 }
 .instrument-small { font-size: 15px; }
 .instrument-primary { font-size: 25px; }
-.instrument-reports { height: 78px; }
-.instrument-help { height: 108px; }
+.air-readout {
+    position: absolute;
+    margin: 0;
+    padding: 5px 12px;
+    background-color: rgba(6,19,28,0.68);
+}

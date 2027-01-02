@@ -68,7 +68,7 @@ namespace AzureFront.Lab
             card.parent.Insert(card.parent.IndexOf(card) + 1, lobby);
             var head = Child(lobby, new VisualElement(), "head");
             Child(head, new Label("SINGLEPLAYER   /   PVE SKIRMISH"), "title");
-            Child(head, new Label("S-70 SPEAR     /     LOCAL"), "kicker");
+            Child(head, new Label(AzureFront.Flight.VehicleRegistry.Default(false).label.ToUpperInvariant() + "     /     LOCAL"), "kicker");
             var body = Child(lobby, new VisualElement(), "body");
             var left = Child(body, new VisualElement(), "controls");
             var bar = Child(left, new VisualElement(), "bar");
@@ -111,7 +111,10 @@ namespace AzureFront.Lab
             var r = draft;
             if (index == 0)
             {
-                Choice(a, "arena", "Map", () => (int)r.arena, v => r.arena = (Arena)v, new[] { "Fjord", "Sunrise Ocean" });
+                var maps = MapRegistry.All;
+                var labels = new string[maps.Count];
+                for (int i = 0; i < labels.Length; i++) labels[i] = maps[i].label;
+                Choice(a, "arena", "Map", () => MapRegistry.Index(r.Map.id), v => r.mapId = maps[v].id, labels);
                 Number(a, "allies", "Allied AI", () => r.allies, v => r.allies = v, 0, 7, 1);
                 Number(a, "opponents", "Enemy AI", () => r.opponents, v => r.opponents = v, 1, 8, 1);
                 Choice(a, "formation", "Formation", () => (int)r.formation, v => r.formation = (Formation)v, Formations);
@@ -185,11 +188,11 @@ namespace AzureFront.Lab
         void RefreshLobby()
         {
             var r = draft;
-            summary.text = (r.arena == Arena.Fjord ? "FJORD" : "SUNRISE OCEAN") + $"     {r.Side}  VS  {r.opponents}";
+            summary.text = r.Map.label.ToUpperInvariant() + $"     {r.Side}  VS  {r.opponents}";
             brief.text = $"YOU + {r.allies} ALLIES     /     {r.opponents} HOSTILE\n{r.gap} KM   /   {Formations[(int)r.formation].ToUpperInvariant()}\n\n" +
                 (tab == 0 ? (r.minutes == 0 ? "Eliminate the opposing fleet." : $"{r.minutes} min. Most survivors win. Equal counts draw.") +
                     " Start height clears the terrain up to the flight ceiling. Low flight applies below 50 m." :
-                (tab == 1 ? "Ship settings include your S-70. " : "Settings apply to all enemies. ") +
+                (tab == 1 ? "Ship settings include your ship. " : "Settings apply to all enemies. ") +
                 "Shorter intervals mean faster AI responses. A lower signature reduces detection range.");
             diagram.MarkDirtyRepaint();
         }
@@ -220,7 +223,7 @@ namespace AzureFront.Lab
                 Vector3 p = draft.Offset(i);
                 Vector2 c = center + new Vector2(p.x, -p.z) * (88 / span);
                 float sign = i < draft.Side ? 1 : -1;
-                pen.strokeColor = i == 0 ? Color.white : sign > 0 ? new Color(.39f, 1, .65f) : new Color(1, .48f, .37f);
+                pen.strokeColor = i == 0 ? hud.Style.player : sign > 0 ? hud.Style.ally : hud.Style.enemy;
                 pen.lineWidth = i == 0 ? 3 : 2;
                 pen.BeginPath();
                 pen.MoveTo(c + new Vector2(-5, sign * 4));

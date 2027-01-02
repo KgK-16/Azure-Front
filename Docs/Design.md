@@ -1,6 +1,14 @@
 # Azure Front game design
 
-These are design decisions. See [area notes](START.md) for what ships and [the player guide](../README.md) for controls. Azure Front takes place in ASCW. The art direction is stylized realism. Gameplay references include Nuclear Option and Broken Arrow.
+These are design decisions. See [area notes](START.md) for what ships and [the player guide](../README.md) for controls. Azure Front takes place in ASCW. The [visual direction](VisualStyle.md) is atmospheric stylized realism with restrained hard-surface vehicles, vivid skies and readable terrain at altitude. Visual quality and mission grading must preserve simulation outcomes and sensor rules. World lights remain separate from HUD contacts. Gameplay references include Nuclear Option and Broken Arrow.
+
+## Content boundary
+
+Add supported vehicle and weapon variants through game data. Extend shared code for new mechanics. S-70 uses timed lids and optical ShallowArc stores with cold rise, pitch-over and delayed ignition through [weapon profiles](Weapons.md).
+
+## Loadout rules
+
+[Weapon profiles](Weapons.md) use stable IDs. Each station accepts the union of named stores and matching tags. Uniform kits must fit every station. Gun feeds and countermeasures use separate bindings.
 
 ## Local formation flight
 
@@ -10,11 +18,11 @@ A separate pair of players can fly the same fighter over Sunrise Ocean. The host
 
 An untimed skirmish that has already lost hull HP can end in stalemate after ten minutes without a change in total hull HP. Compare each side's remaining fraction of its starting hull HP. This uses the same scoring rule as ammunition exhaustion. The timeout is independent of remaining stores. The solo S-70 range has two ground targets with destructible modules. They are training targets without production or territory logic.
 
-The commander distributes detected targets twice a second by default. Explicit orders and the selected attacker response have priority. Route planning applies to move and service destinations on Fjord. It uses terrain blocks and the last observed enemy positions available when the order is planned. The captain can override the intended altitude to avoid terrain or nearby allies. See [Skirmish](Decisions/Duel.md).
+The commander distributes detected targets twice a second by default. Explicit orders and the selected attacker response have priority. Maps using supported terrain templates are registered through [external packages](Maps.md). Straits includes divided highways, two-lane roads, bridges, tunnel portals and artificial harbors. Level reservations for cities and aviation do not provide service. Route planning applies to move and service destinations on maps with terrain. It uses terrain blocks and the last observed enemy positions available when the order is planned. The captain can override the intended altitude to avoid terrain or nearby allies. See [Skirmish](Decisions/Duel.md).
 
 ## Visual direction
 
-Use URP with art-directed realism, static weather and a grade for each lighting setup. Keep the sky and aerial perspective readable from sea level to 10 km. This is a camera envelope, independent of vehicle flight limits. Combine high sky detail with static cloud volumes and baked lighting. No volumetric light shafts or vehicle wakes in clouds.
+Use the shared [world camera policy](Decisions/Rendering.md) for depth and anti-aliasing. Keep visible particle submission independent of physical lifetime. Use URP with art-directed realism, static weather and a grade for each lighting setup. Keep the sky and aerial perspective readable from sea level to 10 km. This is a camera envelope, independent of vehicle flight limits. Combine high sky detail with static cloud volumes and baked lighting. No volumetric light shafts or vehicle wakes in clouds.
 
 Later stages include Gerstner waves, local rain or snow, engine jets and lit combat effects with gun smoke and persistent missile trails. A distant trail can use a flat ribbon. Water impacts use splash effects without deforming the sea. Lift chambers need no special effect.
 
@@ -24,7 +32,9 @@ Open on an empty Sunrise Ocean. Singleplayer offers a configurable S-70 PvE enco
 
 ## Combat interface
 
-Use a fighter HUD visual language for combat information, with thin lines and nonzero adjustable opacity. Use Airborne Regular for screen titles and text, simple technical lettering for 3D instruments and one shared ink color for the HUD, menus and chart markings. No outlines, glow or text shadows. Keep peripheral information anchored to the edges when HUD size changes. The left altitude tape moves past a fixed readout. Put vertical speed and normal G beside it. Show thrust percentage on the right and speed as a number in km/h. Use UI Toolkit for screen displays and menus. World-space instruments use meshes and shaders. Tracers, explosions and other physical effects belong to graphics. Derive every reading from simulation state, settings, input or measured geometry. Hide unavailable readings. Never fill gaps with decorative data or copy readings from a reference.
+Keep instrument placement, marker profiles and display defaults in game assets. A supported vehicle or missile inherits its class symbol unless an ID override is present. The tactical layer uses the local sensor picture. Layout customization affects presentation only and must preserve aim, detection and flight behavior. See [HUD authoring](Areas/07.md).
+
+Use a fighter HUD visual language for combat information, with thin lines and nonzero adjustable opacity. Use Airborne Regular for screen titles and text, simple technical lettering for 3D instruments and shared interface ink for the HUD, menus and chart markings. Use separate configurable player, enemy, danger and ally colors. A selected incoming missile keeps its threat pulse inside a steady player-colored frame. No outlines, glow or text shadows. Keep peripheral information anchored to the edges when HUD size changes. The left altitude tape moves past a fixed readout. Put vertical speed and normal G beside it. Show thrust percentage on the right and speed as a number in km/h. Use UI Toolkit for screen displays and menus. World-space instruments use meshes and shaders. Tracers, explosions and other physical effects belong to graphics. Derive every reading from simulation state, settings, input or measured geometry. Hide unavailable readings. Never fill gaps with decorative data or copy readings from a reference.
 
 ## Match
 
@@ -52,7 +62,7 @@ Use mass centers for both ends of a detection line. Guarantee detection within 5
 
 A carrier has a shared most-recent-first target stack. Designation assigns the current group. Each group retains its target and automatic fire permission across switches. Guns lead the target mass center. Loss suspends fire and extrapolates from the last observation. Recovery restores authorized fire. Destruction removes the target. See [PvE Skirmish](Decisions/Duel.md) for controls and tuning.
 
-A missile salvo launches one missile per selected target. Local salvo allocation uses most recent designations first and skips incompatible or empty cells. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. IR distraction can interrupt tracking. Only the original designation can be reacquired.
+A missile salvo launches one missile per eligible selected target. S-70 local player launches are spaced four seconds apart. F cycles main guns, CIWS and missiles. Space in missile mode snapshots the selection and queues a salvo. Local salvo allocation uses most recent designations first and skips incompatible or empty cells. Automatic fire persists when switching groups. Player CIWS only attacks targets selected in the world or on the map. IR distraction can interrupt tracking. Only the original designation can be reacquired.
 
 ## Ammunition and power
 
@@ -65,6 +75,8 @@ Each side starts with its own configured hull pool. Elimination ends combat. The
 ## Motion and damage
 
 [XFA Recon](Fighter/Transfers.md) shares the solo fighter controls. Its five surfaces, one contra-rotating propeller assembly and body apply seven loads about the marked mass center.
+
+[AF-20 Seablaze](FighterChecks/Seablaze.md) is the direct-control transfer reference in solo Sandbox. Its keyboard commands drive actuators without FBW, incidence protection or automatic flap deployment. All three aircraft apply independent positive and negative pilot exposure. Only sustained loads impair vision, with a gradual fade before loss of control. S-70 opts out. See [vehicle profiles](Fighter/Vehicles.md).
 
 Seablade and Recon share [keyboard-first FBW](Fighter/Foundation.md) and mouse guidance at 50 Hz. L toggles incidence protection only. Physical actuators determine travel time. One rigidbody carries the loads. Wing subdivisions are capped at three per side. Fuel changes mass in quarter steps without shifting trim mass location. Stores and structural removal change balance. Detached groups disappear without independent debris bodies. Local training routes proxy hits to the nearest surviving station.
 

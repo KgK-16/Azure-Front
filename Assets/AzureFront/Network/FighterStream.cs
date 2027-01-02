@@ -24,7 +24,7 @@ namespace AzureFront.Network
         internal FighterStream(bool guest, string scene, string model, AircraftMotion own, AircraftMotion other)
         {
             this.guest = guest; this.own = own; this.other = other;
-            link = new LocalLink(guest, scene, "flight1|" + model + "|" + JsonUtility.ToJson(own.solver.data), null, this);
+            link = new LocalLink(guest, scene, "flight2|" + WeaponRegistry.Manifest + model + "|" + JsonUtility.ToJson(own.solver.data), null, this);
         }
 
         internal void ResetPeer()
@@ -137,7 +137,7 @@ namespace AzureFront.Network
             var q = a.rotation; w.Write(q.x); w.Write(q.y); w.Write(q.z); w.Write(q.w);
             var s = a.solver.systems;
             w.Write(s.gear); w.Write(s.gearBroken); w.Write(s.flap); w.Write(s.brake); w.Write(s.sweep);
-            w.Write(s.load); w.Write(s.exposure); w.Write(s.unconscious); w.Write(s.darkness); w.Write(s.fuel);
+            w.Write(s.pilot.load); w.Write(s.pilot.exposure); w.Write(s.pilot.unconscious); w.Write(s.pilot.strain); w.Write(s.fuel);
             foreach (float litres in s.contents) w.Write(litres);
             foreach (var p in a.solver.state)
             {
@@ -155,7 +155,7 @@ namespace AzureFront.Network
             s.unit.SetHealth(0, a.crashed ? 0 : s.unit.definition.modules[0].hp);
             a.command.Apply(s);
             s.gear = Number(r); s.gearBroken = r.ReadBoolean(); s.flap = Number(r); s.brake = Number(r); s.sweep = Number(r);
-            s.load = Number(r); s.exposure = Number(r); s.unconscious = Number(r); s.darkness = Number(r); s.fuel = Number(r);
+            s.pilot.load = Number(r); s.pilot.exposure = Number(r); s.pilot.unconscious = Number(r); s.pilot.strain = Number(r); s.fuel = Number(r);
             for (int i = 0; i < s.contents.Length; i++) s.contents[i] = Number(r);
             for (int i = 0; i < a.solver.state.Length; i++)
             {

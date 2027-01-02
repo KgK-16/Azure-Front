@@ -1,33 +1,41 @@
+using System;
 using UnityEngine;
 
 namespace AzureFront
 {
-    public static class RangeUnits
+    [Serializable]
+    public sealed class RangeUnits
     {
-        public static UnitDef Tank() => new()
+        [Serializable]
+        public struct Part
         {
-            kind = UnitClass.Tank,
-            motion = MotionKind.Ground,
-            massKg = 46000,
-            signature = .45f,
-            visual = .7f,
-            modules = new[] {
-                new ModuleDef("Hull",ModuleKind.Hull,850,3,new Bounds(new Vector3(0,1.2f,0),new Vector3(4,2,8))),
-                new ModuleDef("Turret",ModuleKind.Turret,350,2,new Bounds(new Vector3(0,2.7f,0),new Vector3(3,1.3f,4)),0),
-                new ModuleDef("Power unit",ModuleKind.Engine,160,1,new Bounds(new Vector3(0,2.2f,-3),new Vector3(3,.7f,2)),0)
-            },
-            mounts = new[] { new MountDef { axis = new Vector3(0, 2.8f, 1.9f), barrels = 1, yawRate = 30, pitchRate = 15, ceiling = 22 } }
-        };
-        public static UnitDef Depot() => new()
+            public string id, color;
+            public ModuleKind kind;
+            public int hp, armour;
+            public Vector3 center, size;
+        }
+
+        public Part[] modules, details;
+        public MountDef[] mounts;
+        public Vector3 home, path;
+        public float mass;
+        public string color;
+
+        public UnitDef Create(UnitClass kind, float signature, float visual)
         {
-            kind = UnitClass.Building,
-            motion = MotionKind.Static,
-            signature = 1,
-            visual = 1,
-            modules = new[] {
-                new ModuleDef("Depot",ModuleKind.Hull,2200,1,new Bounds(Vector3.up*5,new Vector3(30,10,18))),
-                new ModuleDef("Relay",ModuleKind.Sensor,180,0,new Bounds(new Vector3(9,13,0),new Vector3(3,6,3)),0)
+            var result = new UnitDef
+            {
+                kind = kind, motion = path.y > 0 ? MotionKind.Ground : MotionKind.Static,
+                massKg = mass, signature = signature, visual = visual,
+                modules = new ModuleDef[modules.Length], mounts = mounts
+            };
+            for (int i = 0; i < modules.Length; i++)
+            {
+                var part = modules[i];
+                result.modules[i] = new ModuleDef(part.id, part.kind, part.hp, part.armour,
+                    new Bounds(part.center, part.size), i == 0 ? -1 : 0);
             }
-        };
+            return result;
+        }
     }
 }

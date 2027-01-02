@@ -24,7 +24,7 @@ namespace AzureFront.Combat
         readonly DetectionManager sensors;
         readonly Track contact;
         readonly Flare[] flares;
-        readonly TerrainCollider terrain;
+        readonly ITerrain terrain;
         readonly int source;
         public readonly StoreSpec spec;
         public int Target => contact?.Slot ?? -1;
@@ -44,7 +44,7 @@ namespace AzureFront.Combat
         readonly BattleTuning tuning = BattleTuning.Current;
 
         public Guidance(StoreSpec spec, int source, Track contact, DetectionManager sensors,
-            Flare[] flares, TerrainCollider terrain)
+            Flare[] flares, ITerrain terrain)
         {
             this.spec = spec; this.source = source; this.contact = contact;
             if (spec.seeker == Seeker.IR) challenges = new Challenge[flares.Length];
@@ -57,13 +57,24 @@ namespace AzureFront.Combat
             }
         }
 
+        // Refresh the launch cue only from a visible team track.
+        internal Vector3 DepartureCue(OrdnanceFlight round, float seconds)
+        {
+            if (contact != null && contact.IsAlive && contact.IsDetected)
+            {
+                known = contact.Position;
+                motion = contact.Velocity;
+            }
+            return round.Preview(known + motion * seconds, motion);
+        }
+
         bool Visible(Vector3 p, Vector3 forward, Vector3 delta, float reach)
         {
             float sq = delta.sqrMagnitude;
             float dot = Vector3.Dot(forward, delta);
             if (reach <= 0 || sq > reach * reach || dot < 0 || dot * dot < spec.coneCos * spec.coneCos * sq)
                 return false;
-            return !terrain || sq < .01f || !terrain.Raycast(new Ray(p, delta), out _, Mathf.Sqrt(sq));
+            return terrain == null || sq < .01f || !terrain.Raycast(new Ray(p, delta), out _, Mathf.Sqrt(sq));
         }
 
         bool Observe(Vector3 p, Vector3 forward)

@@ -25,7 +25,7 @@ namespace AzureFront.Lab
                 FighterGuidance.Mode = FighterGuidance.Scheme.Keyboard;
                 using var log = new StreamWriter("Logs/DuelProbe.csv");
                 log.WriteLine("weapon,range,yaw,keys,flareTick,radarOffTick,mutual,owner,age,lockTicks,divertTick,lostTick,minCenterM,hp0,hp1,active,flareCount");
-                foreach (var kind in new[] { Round.Heat, Round.Active, Round.SemiActive })
+                foreach (var kind in new[] { WeaponRegistry.Find("Heat"), WeaponRegistry.Find("Active"), WeaponRegistry.Find("SemiActive") })
                 {
                     foreach (int yaw in new[] { 0, 90, 180 })
                         foreach (int range in new[] { 1000, 3000, 5000 })
@@ -37,7 +37,7 @@ namespace AzureFront.Lab
                     Trial(scene, log, kind, 3000, 180, false, 50, -1, true);
                 }
                 foreach (int tick in new[] { 0, 10, 100, 200, 300, 400, 500 })
-                    Trial(scene, log, Round.Heat, 3000, 0, false, tick, -1, false);
+                    Trial(scene, log, WeaponRegistry.Find("Heat"), 3000, 0, false, tick, -1, false);
             }
             finally { Physics.simulationMode = mode; FighterGuidance.Mode = old; }
         }
@@ -83,8 +83,8 @@ namespace AzureFront.Lab
                     boxes[i].size = new Vector3(9, 3, 13);
                     hp[i] = new Vitality { owner = i, hp = 500 };
                     world.BindActor(boxes[i], hp[i]);
-                    radar.units[i] = DetectableComponent.Create(ContactType.Seablade, i);
-                    radar.sensors[i] = SensorComponent.Create(ContactType.Seablade);
+                    radar.units[i] = DetectableComponent.Create(AzureFront.Flight.VehicleRegistry.Default(true), i);
+                    radar.sensors[i] = SensorComponent.Create(AzureFront.Flight.VehicleRegistry.Default(true));
                 }
                 var ops = new CombatOperations(world, radar, 2, Volume, (_, _, _) => { }, jets[0].solver.systems);
                 // Bypass fleet AI. Feed the second aircraft rack into the same release path.

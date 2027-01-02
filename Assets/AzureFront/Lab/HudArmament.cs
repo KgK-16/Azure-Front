@@ -12,8 +12,6 @@ namespace AzureFront.Lab
         Label inventory, ordnance;
         internal void Stores(IHudSource panel)
         {
-            inventory ??= Text(topLeft, 0, 57, 530, 15, TextAnchor.MiddleLeft);
-            ordnance ??= Text(topLeft, 0, 80, 600, 15, TextAnchor.MiddleLeft);
             var snapshot = panel.Snapshot;
             inventory.text = snapshot.inventory;
             ordnance.text = snapshot.status;
@@ -27,7 +25,7 @@ namespace AzureFront.Lab
         HudBattle Chart(FlightState[] view);
     }
 
-    internal sealed class HudArmament : IHudSource
+    internal sealed class HudArmament : IHudSource, System.IDisposable
     {
         HudBattle chart;
         public HudBattle Chart(FlightState[] view)
@@ -38,56 +36,100 @@ namespace AzureFront.Lab
             return chart.Capture(duel, view);
         }
         public EventBuffer Events => simulation.world.frame.events;
+        internal bool sandboxMissiles;
+        internal bool Missiles => simulation.duel?.control[0].Missiles ?? sandboxMissiles;
         internal string Status => ops.Status();
         public (string inventory, string status) Snapshot => (Inventory, Status);
         readonly Shapes art;
         readonly Transform[] decoys, models;
         readonly Transform[] pylons;
+        readonly string[] modelKeys;
+        readonly Camera camera;
+        RocketSmoke smoke;
+        readonly MissileTrace[] traces;
+
+        // Opt-in diagnostic. Retain the last path per slot until it is reused.
+        sealed class MissileTrace
+        {
+            readonly LineRenderer line;
+            OrdnanceFlight owner;
+            int tick;
+
+            public MissileTrace(Shapes art)
+            {
+                line = new GameObject("Missile trace").AddComponent<LineRenderer>();
+                line.sharedMaterial = art.Paint("35F6E5");
+                line.useWorldSpace = true;
+                line.widthMultiplier = .45f;
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                line.receiveShadows = false;
+            }
+
+            public void Sample(OrdnanceFlight flight)
+            {
+                if (owner != flight)
+                {
+                    owner = flight;
+                    line.positionCount = 1;
+                    line.SetPosition(0, flight.previous);
+                    tick = -1;
+                }
+                if (flight.Age == tick || line.positionCount >= 4096) return;
+                tick = flight.Age;
+                int index = line.positionCount++;
+                line.SetPosition(index, flight.Position);
+            }
+        }
         internal readonly LocalCombat simulation;
         internal CombatOperations ops => simulation.ops;
-        internal string Inventory => $"AP {ops.Stock(Round.AP203)}   HE {ops.Stock(Round.HE203)}   CIWS {ops.Stock(Round.APDS20)}   N NEXT   K FIRE   Z FLARE";
+        internal string Inventory => $"{GunSet.Current.PrimaryLabel} {ops.Stock(GunSet.Current.Main)}   {GunSet.Current.AlternateLabel} {ops.Stock(GunSet.Current.Alternate)}   {GunSet.Current.DefenceLabel} {ops.Stock(GunSet.Current.Small)}   N NEXT   K FIRE   Z FLARE";
 
-        public HudArmament(Shapes art, LocalCombat simulation, FighterFlight aircraft = null)
+        public HudArmament(Shapes art, Camera camera, LocalCombat simulation, FighterFlight aircraft = null)
         {
             this.art = art;
             this.simulation = simulation;
             decoys = new Transform[8 * ops.radar.sensors.Length];
             models = new Transform[ops.Flights.Length];
+            modelKeys = new string[models.Length];
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-afMissileTrace") >= 0)
+                traces = new MissileTrace[models.Length];
+            this.camera = camera;
             ops.showFlare = ShowFlare;
             if (simulation.trainer)
-                art.Part(simulation.trainer, "Body", default, new Vector3(14, 6, 12), "EA803E");
+                art.Part(simulation.trainer, "Body", default, VehicleRegistry.Trainer.target.modules[0].size, VehicleRegistry.Trainer.target.color);
             if (simulation.targets != null)
             {
                 art.Part(null, "Target apron", new Vector3(0, -.6f, 650), new Vector3(650, 1, 440), "534F43");
                 foreach (var target in simulation.targets)
                 {
                     var def = target.state.definition;
-                    bool tank = def.kind == UnitClass.Tank;
-                    var root = target.root;
                     foreach (var module in def.modules)
-                        art.Part(root, module.id, module.box.center, module.box.size, tank ? "6D7750" : "A08767");
-                    if (tank)
-                    {
-                        art.Part(root, "Barrel", def.mounts[0].axis + Vector3.forward * 2, new Vector3(.28f, .28f, 4), "323632");
-                        for (int i = -1; i <= 1; i += 2)
-                            art.Part(root, "Track", new Vector3(i * 2, .68f, 0), new Vector3(.74f, 1.35f, 8.2f), "323632");
-                    }
-                    else
-                    {
-                        art.Part(root, "Roof", Vector3.up * 10, new Vector3(31, .5f, 19), "584E47");
-                        for (int i = -1; i <= 1; i++)
-                            art.Part(root, "Door", new Vector3(i * 9, 3, -9.1f), new Vector3(7, 6, .25f), "363D42");
-                    }
+                        art.Part(target.root, module.id, module.box.center, module.box.size, target.layout.color);
+                    foreach (var part in target.layout.details)
+                        art.Part(target.root, part.id, part.center, part.size, part.color);
                 }
             }
             if (aircraft == null) return;
             var sys = aircraft.solver.systems;
-            if (sys.profile.prop)
+            if (sys.mechanism.externalPylons)
             {
                 pylons = new Transform[sys.racks.Length];
                 for (int i = 0; i < pylons.Length; i++) pylons[i] = art.Part(aircraft.body.transform, "Store",
                     sys.racks[i].position, new Vector3(.3f, .3f, 2), "758391");
             }
+        }
+
+        public void Dispose()
+        {
+            ops.showFlare -= ShowFlare;
+            smoke?.Dispose();
+        }
+
+        internal void ClearEffects()
+        {
+            smoke?.Clear();
+            foreach (var model in models) if (model) model.gameObject.SetActive(false);
+            foreach (var flare in decoys) if (flare) flare.gameObject.SetActive(false);
         }
 
         public void DrawModels(bool frozen)
@@ -101,26 +143,45 @@ namespace AzureFront.Lab
                     if (models[i] && models[i].gameObject.activeSelf) models[i].gameObject.SetActive(false);
                     continue;
                 }
-                if (!models[i])
+                if (traces != null && flight.profile.kind == OrdnanceKind.Missile)
+                    (traces[i] ??= new MissileTrace(art)).Sample(flight);
+                var data = WeaponRegistry.Data(flight.load);
+                if (!models[i] || modelKeys[i] != data.model)
                 {
-                    var root = models[i] = new GameObject("Store model").transform;
-                    art.Part(root, "Body", default, new Vector3(.35f, .35f, 2.4f), "E6EBF0");
-                    art.Part(root, "Tail", Vector3.back, new Vector3(1, .1f, .4f), "FD963F");
+                    if (models[i]) Object.Destroy(models[i].gameObject);
+                    modelKeys[i] = data.model;
+                    if (string.IsNullOrEmpty(data.model))
+                    {
+                        var root = models[i] = new GameObject("Store model").transform;
+                        art.Part(root, "Body", default, new Vector3(.35f, .35f, 2.4f), "E6EBF0");
+                        art.Part(root, "Tail", Vector3.back, new Vector3(1, .1f, .4f), "FD963F");
+                    }
+                    else
+                    {
+                        if (!art.stores.TryGetValue(data.model, out var template))
+                        {
+                            template = new GameObject(data.model).transform;
+                            template.gameObject.SetActive(false);
+                            FighterModel.Load(template, art, data.model);
+                            art.stores.Add(data.model, template);
+                        }
+                        models[i] = Object.Instantiate(template);
+                    }
                 }
                 var model = models[i];
                 if (!model.gameObject.activeSelf) model.gameObject.SetActive(true);
-                model.SetPositionAndRotation(Vector3.Lerp(flight.previous, flight.Position, alpha),
-                    flight.shape ? flight.shape.transform.rotation : flight.Velocity.sqrMagnitude > .001f ? Quaternion.LookRotation(flight.Velocity) : Quaternion.identity);
+                Vector3 forward = flight.target.signature.forward;
+                var rotation = forward.sqrMagnitude > .001f ? Quaternion.LookRotation(forward,
+                    Mathf.Abs(forward.y) > .999f ? Vector3.right : Vector3.up) : Quaternion.identity;
+                if (flight.departure != null)
+                    rotation = Quaternion.Slerp(flight.previousPose, flight.pose, alpha);
+                model.SetPositionAndRotation(Vector3.Lerp(flight.previous, flight.Position, alpha), rotation);
+                if (!frozen && flight.profile.kind == OrdnanceKind.Missile)
+                    (smoke ??= new RocketSmoke(models.Length)).Sample(i, flight, model, data.length > 0 ? data.length : 2.4f);
             }
+            smoke?.Draw(camera, frozen ? 0 : Time.deltaTime);
             if (pylons != null)
                 for (int i = 0; i < pylons.Length; i++) pylons[i].gameObject.SetActive(ops.Loaded(i));
-        }
-
-        public void Draw(GunneryView effects, bool frozen)
-        {
-            DrawModels(frozen);
-            var world = simulation.world;
-            effects.Draw(world.frame, 0, false, world.StepIndex);
         }
 
         void ShowFlare(int i, Vector3 position, bool active)

@@ -16,7 +16,7 @@ namespace AzureFront.Lab
         string[] allyNames, selectedNames;
         int fleetSize, blueCount, lastSecond = -1;
         Label battleClock;
-        static readonly Color Friendly = new(.39f, 1, .65f);
+        Color Friendly => Style.ally;
         float markerScale;
         int selectedShip;
         bool showOrders;
@@ -34,12 +34,11 @@ namespace AzureFront.Lab
             public string details;
         }
 
-        static readonly Color Amber = new(1, .83f, .2f);
-        static readonly Color Hostile = new(1, .38f, .25f);
+        Color Amber => Style.danger;
         static readonly Color Backing = new(.025f, .055f, .085f, .86f);
         static readonly string[] Orders ={
-            "203 HOLD    /    CIWS HOLD", "203 AUTO    /    CIWS HOLD",
-            "203 HOLD    /    CIWS AUTO", "203 AUTO    /    CIWS AUTO"
+            "MAIN HOLD    /    CIWS HOLD", "MAIN AUTO    /    CIWS HOLD",
+            "MAIN HOLD    /    CIWS AUTO", "MAIN AUTO    /    CIWS AUTO"
         };
 
         bool remotePicture;
@@ -73,10 +72,10 @@ namespace AzureFront.Lab
                 label.style.whiteSpace = WhiteSpace.NoWrap;
                 tags[i] = new Tag { text = label };
             }
-            hints.text = "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\n1 MAIN   2 CIWS   TAB COMMAND   B AP/HE\nLMB LOCK   RMB POP   SPACE AUTO FIRE\nM MAP   H HELP   R RESTART   ESC MENU";
+            hints.text = "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nF MAIN / CIWS / MISSILES   TAB COMMAND   B AMMO\nLMB LOCK   RMB POP   SPACE AUTO / SALVO\nM MAP   H HELP   R RESTART   ESC MENU";
             if (remote) hints.text = replay ? "REPLAY    M MAP    H HELP    ESC QUIT" :
-                "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nLMB FIRE   F MOUNT   B AP/HE   RMB FREE LOOK\nK LAUNCH   Z DECOY   M MAP   ESC QUIT";
-            legend.text = "LMB  Lock contact      RMB  Pop      1 / 2  Group      Space  Auto fire      M  Close";
+                "W/S ALT   A/D HDG   Q/E ROLL   SHIFT/CTRL THR\nLMB FIRE   F MOUNT   B AMMO   RMB FREE LOOK\nK LAUNCH   Z DECOY   M MAP   ESC QUIT";
+            legend.text = "LMB  Lock contact      RMB  Pop      F  Weapon      Space  Auto / Salvo      M  Close";
             arrow = Box(chart, Color.white);
             for (int i = -1; i <= 1; i += 2)
             {
@@ -101,7 +100,22 @@ namespace AzureFront.Lab
             selectedLabel.style.backgroundColor = Backing;
             commandLabel = Text(overlay, 0, 0, 340, 16);
             commandLabel.style.backgroundColor = Backing;
-            commandLabel.style.color = Amber;
+            ApplyDuelInk();
+        }
+
+        void ApplyDuelInk()
+        {
+            if (commandLabel == null) return;
+            battleClock.style.color = crosshair.style.color = selectedLabel.style.color =
+                commandLabel.style.color = Style.SolidInk;
+        }
+
+        internal AzureFront.Sensors.Track PickContact(Vector2 point, bool map, Match.FjordDuel duel)
+        {
+            int ship = PickShip(point, false);
+            float best = 12 * 12;
+            if (ship >= 0) best = Mathf.Min(best, (tags[ship].point - point).sqrMagnitude);
+            return Contacts.Pick(point, map, ref best) ?? (ship >= 0 ? duel.Contact(ship) : null);
         }
 
         internal int PickShip(Vector2 point, bool allies)
@@ -122,7 +136,7 @@ namespace AzureFront.Lab
             return -1;
         }
 
-        static Vector2 Project(Camera cam, bool map, Vector3 world, out bool edge)
+        Vector2 Project(Camera cam, bool map, Vector3 world, out bool edge)
         {
             if (map) { edge = false; return Pixel(world); }
             Vector3 p = cam.WorldToScreenPoint(world);
@@ -181,11 +195,7 @@ namespace AzureFront.Lab
                 Vector2 c = tag.point;
                 pen.strokeColor = tag.color;
                 pen.BeginPath();
-                pen.MoveTo(c + new Vector2(-size, -size));
-                pen.LineTo(c + new Vector2(size, -size));
-                pen.LineTo(c + new Vector2(size, size));
-                pen.LineTo(c + new Vector2(-size, size));
-                pen.ClosePath();
+                if (i >= fleetSize) HudContacts.Box(pen,c,size);
                 if (i == selectedShip || i >= fleetSize)
                 {
                     pen.MoveTo(c - Vector2.right * size * 1.5f);
@@ -194,27 +204,28 @@ namespace AzureFront.Lab
                     pen.LineTo(c + Vector2.up * size * 1.5f);
                 }
                 var anchor = new Vector2(Mathf.Clamp(c.x, tag.bounds.xMin, tag.bounds.xMax), tag.bounds.center.y);
-                if (tag.captioned && (anchor - c).sqrMagnitude > 500)
+                bool leader = tag.captioned && (anchor - c).sqrMagnitude > 500;
+                if (leader)
                 {
                     pen.MoveTo(c);
                     pen.LineTo(anchor);
                 }
-                pen.Stroke();
+                if (leader || i == selectedShip || i >= fleetSize) pen.Stroke();
                 if (!showOrders || i >= blueCount) continue;
                 var waypoint = tags[fleetSize + i];
                 if (waypoint.visible)
                 {
-                    pen.strokeColor = Friendly;
+                    pen.strokeColor = Style.player;
                     pen.BeginPath();
                     pen.MoveTo(c);
                     pen.QuadraticCurveTo(bends[i], waypoint.point);
                     pen.Stroke();
                 }
                 int target = links[i];
-                if (target < 0 || !tags[target].visible) continue;
+                if (target <= 0 || target >= fleetSize || !tags[target].visible) continue;
                 Vector2 delta = tags[target].point - c;
                 int steps = Mathf.Clamp(Mathf.CeilToInt(delta.magnitude / 12), 1, 96);
-                pen.strokeColor = new Color(.8f, 1, .86f, .75f);
+                pen.strokeColor = Friendly;
                 pen.BeginPath();
                 for (int k = 0; k < steps; k++)
                 {
@@ -227,16 +238,18 @@ namespace AzureFront.Lab
 
         internal void DrawDuel(HudBattle duel, Camera camera, bool map, int tick)
         {
+
             var warning = duel.warning;
             float fade = warning.duration == 0 ? 0 : 1 - (tick - warning.tick) / (float)warning.duration;
             arrow.style.display = map && fade > 0 && duel.Result == null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (map && fade > 0 && !MapView.Bounds.Contains(Pixel(duel.own))) arrow.style.display = DisplayStyle.None;
             if (map && fade > 0)
             {
                 Vector2 dir = new Vector2(warning.bearing.x, -warning.bearing.z).normalized;
                 Vector2 mid = Pixel(duel.own) + dir * 42;
                 Place(arrow, mid.x - 32, mid.y - 1, 64, 2);
                 arrow.style.rotate = new Rotate(new Angle(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, AngleUnit.Degree));
-                Color tint = warning.painted ? Amber : Color.gray;
+                Color tint = warning.painted ? Amber : Style.SolidInk;
                 arrow.style.backgroundColor = tint;
                 arrow[0].style.backgroundColor = arrow[1].style.backgroundColor = tint;
                 arrow.style.opacity = fade;
@@ -267,19 +280,22 @@ namespace AzureFront.Lab
                     var tag = tags[i];
                     Vector3 world = marker.position;
                     Vector2 pixel = Project(camera, map, world, out tag.edge);
-                    if (map && !FjordMap.Bounds.Contains(pixel)) continue;
+                    if (map && !MapView.Bounds.Contains(pixel)) continue;
+                    marker.symbol = HudLayout.Data.Symbol(shipType.kind,shipType.id);
+                    marker.label = shipType.label;
+                    marker.ally = ally;
+                    marker.locked |= selectedShip == i;
+                    var tone = Contacts.Add(marker,pixel,tag.edge);
                     if (!ally)
                     {
                         bool locked = marker.locked;
                         int bin = Mathf.Min(distances.Length - 1, Mathf.RoundToInt((world - duel.own).magnitude * .01f));
-                        var tone = locked ? Amber : Hostile;
-                        tone.a = Mathf.Lerp(.2f, 1, marker.quality);
                         ShowTag(i, pixel, tone, locked ? locks[bin] : distances[bin], false, map);
                         continue;
                     }
                     if (showOrders && (tag.details == null || tick / 10 != lastDetails))
                     {
-                        int speed = Mathf.RoundToInt(marker.speed * 3.6f);
+                        int speed = Mathf.RoundToInt(marker.velocity.magnitude * 3.6f);
                         int altitude = Mathf.RoundToInt(world.y);
                         if (tag.hp != marker.hp || tag.speed != speed || tag.altitude != altitude)
                         {
@@ -289,7 +305,7 @@ namespace AzureFront.Lab
                             tag.details = $"A{i}   {tag.hp} HP\n{speed} KM/H   {altitude} M";
                         }
                     }
-                    ShowTag(i, pixel, i == selectedShip ? Amber : Friendly, showOrders ? tag.details : allyNames[i], showOrders, map);
+                    ShowTag(i, pixel, tone, showOrders ? tag.details : allyNames[i], showOrders, map);
                     var ai = duel.markers[i];
                     links[i] = ai.target;
                 }
@@ -306,6 +322,7 @@ namespace AzureFront.Lab
                     var waypoint = tags[id];
                     Vector3 goal = preview ? duel.pending : ai.goal;
                     Vector2 end = Project(camera, map, goal, out waypoint.edge);
+                    if (map && !MapView.Bounds.Contains(end)) continue;
                     Vector3 bend = preview ? Vector3.Lerp(ai.position, goal, .5f) : ai.steering;
                     bends[i] = Project(camera, map, bend, out _);
                     int height = Mathf.RoundToInt(goal.y);
@@ -314,7 +331,7 @@ namespace AzureFront.Lab
                         waypoint.altitude = height;
                         waypoint.details = $"WP{i}   {height} M";
                     }
-                    ShowTag(id, end, preview ? Amber : Friendly, waypoint.details, false, map);
+                    ShowTag(id, end, Style.player, waypoint.details, false, map);
                 }
             }
             for (int i = 1; i < tags.Length; i++)
@@ -322,14 +339,14 @@ namespace AzureFront.Lab
             paths.MarkDirtyRepaint();
             if (remotePicture)
             {
-                legend.text = "TEAM CONTACTS    /    M CLOSE";
+                legend.text = "TEAM CONTACTS    /    WHEEL ZOOM    /    MMB DRAG    /    M CLOSE";
                 selectedLabel.style.display = DisplayStyle.None;
                 commandLabel.style.display = DisplayStyle.None;
                 crosshair.style.display = DisplayStyle.None;
                 return;
             }
             legend.text = duel.Result != null ? "M Close    R New match    Alt+R Same seed" : duel.commandMode ? "TAB Targeting    LMB Ally > Move / Enemy    RMB + Wheel Altitude" :
-                "TAB Command    LMB Lock    RMB Pop    1 / 2 Group    Space Auto fire";
+                "Wheel Zoom    MMB Drag    TAB Command    LMB Lock    RMB Pop    F Weapon    Space Fire";
             float width = duel.Result == null ? 340 : 590;
             Place(commandLabel, map ? 8 : x - width * .5f, map ? 8 : y + 78, width, 25);
             Place(selectedLabel, map ? Screen.width - 348 : x - 170, map ? 8 : y + 103, 340, 22);
@@ -341,10 +358,11 @@ namespace AzureFront.Lab
                 return;
             }
             bool assigned = duel.assigned;
-            selectedLabel.text = duel.group == 0 ? (assigned ? "1 MAIN   /   TRACK" : "1 MAIN   /   NO TARGET") :
+            selectedLabel.text = duel.group == 2 ? $"MISSILES   /   {duel.locks} TARGETS   SPACE SALVO" :
+                duel.group == 0 ? (assigned ? "1 MAIN   /   TRACK" : "1 MAIN   /   NO TARGET") :
                 (assigned ? "2 CIWS   /   TRACK" : "2 CIWS   /   NO TARGET");
             if (duel.Result != null) commandLabel.text = duel.Summary + "  /  R RESTART";
-            else if (duel.lost) commandLabel.text = "CONTACT LOST    /    FIRE HELD";
+            else if (duel.lost && duel.group != 2) commandLabel.text = "CONTACT LOST    /    FIRE HELD";
             else commandLabel.text = Orders[duel.orders];
         }
     }
